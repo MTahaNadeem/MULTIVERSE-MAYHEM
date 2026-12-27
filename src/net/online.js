@@ -1,0 +1,274 @@
+// Online screens: host a game (you run the match) or join one with a room code. Up to eight
+// fighters; any slot can be you (keyboard or gamepad), another player online, or the AI.
+// Everything other peers send is untrusted: names are shown as text, fighter ids and numbers
+// are checked against the built-in roster and ranges before use.
+import { FIGHTERS } from '../data/fighters.js';
+import { ARENAS } from '../data/arenas.js';
+import { MODES } from '../sim/match.js';
+import { FORMATS, DEVICES, deviceLabel } from '../ui/app.js';
+import { CONTROL_HELP } from '../input/input.js';
+import { TEAM_COLORS } from '../render/view.js';
+import { h, toast, chips, select, field, fighterSwatch, shuffle } from '../ui/dom.js';
+import { NetHost, NetInput, ClientSession } from './netplay.js';
+import { localRoomProvider } from './localroom.js';
+import { store } from '../game/store.js';
+
+const ONLINE_FORMATS = ['1v1', '2v2', 'ffa3', 'ffa4', 'coop'];
+const LOCAL_DEVICES = DEVICES.filter(([d]) => d !== 'ai');
+const cleanName = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 20) : '') || 'Player';
+const fighter = (id) => FIGHTERS.find((f) => f.id === id);
+const myPeer = (room) => room.peers().find((p) => p.isMe && p.sameTab)?.peer;
+
+let provider = null, providerTried = false;
+async function getProvider() {
+  if (provider || providerTried) return provider;
+  providerTried = true;
+  if (new URLSearchParams(location.search).has('localnet')) return (provider = localRoomProvider());
+  const c = window.claude;
+  if (c && typeof c.use === 'function') provider = await c.use('room').catch(() => null);
+  return provider;
+}
+
+function leaveNet(app) {
+  const net = app.net; if (!net) return;
+  app.net = null;
+  try { net.unsub?.(); net.host?.stop(); net.client?.end(); } catch { /* ignore */ }
+  net.room.leave().catch(() => {});
+}
+
+export async function onlineScreen(app) {
+  leaveNet(app);
+  app.startAttract();
+  const back = h('button', { class: 'btn ghost small', onclick: () => app.home() }, '← Back');
+  const body = h('div', { class: 'panel' }, h('p', { class: 'sub' }, 'Connecting to the room…'));
+  app.show(h('div', { class: 'screen' }, h('div', { class: 'top' }, back, h('h2', {}, 'Play online')), body));
+  const prov = await getProvider();
+  if (!body.isConnected) return;
+  if (!prov) {
+    body.replaceChildren(h('p', {}, 'Online play is not available here.'),
+      h('p', { class: 'sub' }, 'It works when the game is opened from its Claude link by signed-in people it has been shared with. Everyone in the same game needs the page open at the same time.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn hot', onclick: () => app.setupScreen() }, 'Play on this computer instead')));
+    return;
+  }
+  const S = app.settings;
+  const nick = h('input', { type: 'text', maxlength: 20, value: S.nick || '', placeholder: 'Your name in the lobby' });
+  const code = h('input', { type: 'text', maxlength: 8, placeholder: 'Room code', style: { textTransform: 'uppercase', width: '160px' } });
+  const name = () => { S.nick = cleanName(nick.value); store.saveSettings(S); return S.nick; };
+  body.replaceChildren(
+    field('Name shown to other players', nick),
+    h('div', { class: 'row', style: { marginTop: '14px' } },
+      h('button', { class: 'btn hot', onclick: () => hostGame(app, prov, name()) }, 'Host a game'),
+      h('span', { class: 'muted' }, 'or'), code,
+      h('button', { class: 'btn', onclick: () => { const c = code.value.trim().toLowerCase(); if (!/^[a-z0-9]{4,8}$/.test(c)) { toast('Enter the code the host gave you.'); return; } joinGame(app, prov, c, name()); } }, 'Join')),
+    h('p', { class: 'sub', style: { marginTop: '14px' } }, 'The host runs the match on their computer and everyone else sees it live. A fast connection on the host side helps. Players who leave mid-match stand still until the round ends.'),
+    prov.local ? h('p', { class: 'sub' }, 'Test mode: other tabs of this page on this computer act as the other players.') : null);
+}
+
+// ---- host ---------------------------------------------------------------------------------
+async function hostGame(app, prov, nick) {
+  const code = Array.from({ length: 5 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('');
+  let room;
+  try { room = await prov.join('mm-' + code); } catch (e) { toast('Could not open a room: ' + (e.code || e.message)); return; }
+  const net = app.net = { role: 'host', room, code, nick, matchNo: 0, view: 'lobby', sig: '', cfg: { format: '1v1', heroes: 3, mode: 'balanced', bestOf: 3, slots: [] } };
+  fitHostSlots(net);
+  net.cfg.slots[0].who = 'h:kbA';
+  // Only the lobby reacts to the room: during a match the slots are fixed, and players' input
+  // updates (many a second) must not make the host re-send anything.
+  net.unsub = room.onPeers(() => { if (app.net !== net || net.view !== 'lobby') return; assign(net); publishMeta(net); if (lobbySig(net) !== net.sig) hostLobby(app); });
+  net.tick = () => { if (net.host && app.session?.match) net.host.send(app.session); };
+  publishMeta(net);
+  hostLobby(app);
+}
+
+function fitHostSlots(net) {
+  const c = net.cfg, F = FORMATS[c.format], teams = F.teams(c.heroes);
+  const old = c.slots, used = new Set(old.map((s) => s.id));
+  const free = shuffle(FIGHTERS.filter((f) => !used.has(f.id)));
+  c.slots = teams.map((t, i) => ({ team: t, id: old[i]?.id || (free.shift() || FIGHTERS[i % FIGHTERS.length]).id, who: old[i]?.who || 'a', difficulty: F.boss && i === teams.length - 1 ? 'hard' : old[i]?.difficulty || 'normal' }));
+  if (F.boss) c.slots[c.slots.length - 1].who = 'a';
+}
+const playersOf = (net) => net.room.peers().filter((p) => !p.isMe && p.kind !== 'agent' && p.presence?.mmp && typeof p.presence.mmp === 'object').map((p) => ({ peer: p.peer, name: cleanName(p.presence.mmp.name), pick: fighter(p.presence.mmp.pick)?.id || null, guest: p.guest }));
+
+function assign(net) {
+  const ps = playersOf(net), live = new Set(ps.map((p) => p.peer)), F = FORMATS[net.cfg.format];
+  for (const s of net.cfg.slots) if (!s.who.startsWith('h:') && s.who !== 'a' && !live.has(s.who)) s.who = 'a';
+  const taken = new Set(net.cfg.slots.map((s) => s.who));
+  for (const p of ps) {
+    if (taken.has(p.peer)) continue;
+    const slot = net.cfg.slots.find((s, i) => s.who === 'a' && !(F.boss && i === net.cfg.slots.length - 1));
+    if (slot) { slot.who = p.peer; taken.add(p.peer); }
+  }
+  for (const s of net.cfg.slots) { const p = ps.find((x) => x.peer === s.who); if (p?.pick) s.id = p.pick; }
+}
+const lobbySig = (net) => JSON.stringify([playersOf(net), net.cfg]);
+
+function metaFor(net, st, extra = {}) {
+  const c = net.cfg, F = FORMATS[c.format], hc = F.handicap ? F.handicap(c.heroes) : {};
+  return { v: 1, name: net.nick, st, n: net.matchNo, cfg: { mode: c.mode, bestOf: c.bestOf, ids: c.slots.map((s) => s.id), teams: c.slots.map((s) => s.team), who: c.slots.map((s) => (s.who.startsWith('h:') ? 'h' : s.who)), hc: c.slots.map((s, i) => hc[i] || null), ...extra } };
+}
+// Sent only when it changes: presence reaches newcomers by itself, and the room's send budget
+// (about 40 a second for presence and events together) is needed for the match snapshots.
+function publishMeta(net, st = net.view === 'lobby' ? 'lobby' : 'play', extra) {
+  const meta = metaFor(net, st, extra || net.metaExtra), json = JSON.stringify(meta);
+  if (json === net.metaJson) return;
+  net.metaJson = json; net.meta = meta;
+  net.room.presence({ mmh: meta }).catch((e) => console.warn('presence', e));
+}
+
+function hostLobby(app) {
+  const net = app.net; if (!net || net.role !== 'host') return;
+  net.view = 'lobby'; net.sig = lobbySig(net);
+  const c = net.cfg, F = FORMATS[c.format], ps = playersOf(net);
+  const rerender = () => { assign(net); publishMeta(net); hostLobby(app); };
+  const whoOptions = (i) => [['a', 'AI'], ...LOCAL_DEVICES.map(([d, l]) => ['h:' + d, 'You · ' + l]), ...ps.map((p) => [p.peer, p.name + (p.guest ? ' (guest)' : '')])].filter(([w]) => !(F.boss && i === c.slots.length - 1) || w === 'a');
+  const slotCard = (s, i) => {
+    const d = fighter(s.id), remote = !s.who.startsWith('h:') && s.who !== 'a';
+    const label = F.boss ? (s.team === 0 ? `HERO ${i + 1}` : 'BOSS') : c.format.startsWith('ffa') || c.format === '1v1' ? `FIGHTER ${i + 1}` : `TEAM ${s.team + 1}`;
+    return h('div', { class: 'slot', style: { '--tc': TEAM_COLORS[s.team % 8] } }, h('div', { class: 'teamtag' }, label),
+      h('button', { class: 'who', type: 'button', disabled: remote, onclick: () => app.picker(s.id, (id) => { s.id = id; rerender(); }) },
+        h('div', { class: 'dot', style: { background: fighterSwatch(d) } }), h('div', {}, h('b', {}, d.name), h('span', {}, remote ? 'their pick' : d.style))),
+      field('Controlled by', select(whoOptions(i), s.who, (v) => { for (const o of c.slots) if (o !== s && o.who === v && v !== 'a') o.who = 'a'; s.who = v; rerender(); })));
+  };
+  app.show(h('div', { class: 'screen' },
+    h('div', { class: 'top' }, h('button', { class: 'btn ghost small', onclick: () => { leaveNet(app); onlineScreen(app); } }, '← Leave'), h('h2', {}, 'Hosting'), h('div', { class: 'grow' })),
+    h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Room code: tell the other players'), h('h2', { class: 'winner', style: { letterSpacing: '6px' } }, net.code.toUpperCase()),
+      h('p', { class: 'sub' }, ps.length ? `In the room: you, ${ps.map((p) => p.name).join(', ')}` : 'Waiting for players… They open this game, choose Play online and enter the code.')),
+    h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Format'),
+      chips(ONLINE_FORMATS.map((k) => [k, FORMATS[k].label]), c.format, (v) => { c.format = v; fitHostSlots(net); rerender(); }),
+      F.boss ? h('div', { style: { marginTop: '10px' } }, chips([[2, '2 heroes'], [3, '3 heroes'], [4, '4 heroes']], c.heroes, (v) => { c.heroes = v; fitHostSlots(net); rerender(); })) : null),
+    h('div', { class: 'slots' }, c.slots.map(slotCard)),
+    h('div', { class: 'panel row', style: { gap: '24px' } },
+      h('div', {}, h('p', { class: 'label' }, 'Mode'), chips(Object.entries(MODES), c.mode, (v) => { c.mode = v; publishMeta(net); })),
+      h('div', {}, h('p', { class: 'label' }, 'Rounds'), chips([[1, 'Best of 1'], [3, 'Best of 3'], [5, 'Best of 5']], c.bestOf, (v) => { c.bestOf = v; publishMeta(net); }))),
+    net.lastResult ? h('p', { class: 'sub' }, 'Last match: ' + net.lastResult) : null,
+    h('div', { class: 'row' }, h('button', { class: 'btn hot', onclick: () => startHostMatch(app) }, 'Start match')),
+  ));
+}
+
+function startHostMatch(app) {
+  const net = app.net, c = net.cfg, F = FORMATS[c.format], hc = F.handicap ? F.handicap(c.heroes) : {};
+  const devs = c.slots.filter((s) => s.who.startsWith('h:')).map((s) => s.who);
+  if (new Set(devs).size !== devs.length) { toast('Each of your local players needs their own controls.'); return; }
+  const remote = c.slots.map((s) => (!s.who.startsWith('h:') && s.who !== 'a' ? s.who : null));
+  const names = Object.fromEntries(playersOf(net).map((p) => [p.peer, p.name]));
+  let pn = 0;
+  const playerLabels = c.slots.map((s) => (s.who.startsWith('h:') ? 'P' + ++pn : remote[c.slots.indexOf(s)] ? (names[s.who] || 'ONLINE').toUpperCase().slice(0, 10) : ''));
+  const seed = (Math.random() * 1e9) >>> 0;
+  net.matchNo++;
+  net.host = new NetHost(net.room, remote, net.matchNo);
+  net.view = 'play'; net.metaExtra = { seed, labels: playerLabels };
+  publishMeta(net, 'play', net.metaExtra);
+  const back = () => { net.host?.stop(); net.host = null; net.metaExtra = null; app.endSession(); app.mode = 'menu'; net.view = 'lobby'; publishMeta(net, 'lobby'); hostLobby(app); };
+  app.startMatch({
+    slots: c.slots.map((s, i) => ({ def: fighter(s.id), team: s.team, control: s.who === 'a' ? 'ai' : s.who.startsWith('h:') ? 'human' : 'remote', difficulty: s.difficulty, handicap: hc[i] })),
+    settings: { mode: c.mode, bestOf: c.bestOf, seed }, devices: c.slots.map((s) => (s.who.startsWith('h:') ? s.who.slice(2) : null)),
+    remote: true, playerLabels,
+    remoteInput: (side) => net.host.inputFor(side), onSimEvent: (e) => net.host?.onSimEvent(e),
+    onEnd: (result) => {
+      const s = result.summary, teams = app.teamNames(s);
+      net.lastResult = `${s.winner >= 0 ? teams[s.winner] : 'Nobody'} won ${s.wins.join('-')}`;
+      app.resultsScreen(result, back);
+    },
+    onQuit: back,
+  });
+}
+
+// ---- player -------------------------------------------------------------------------------
+async function joinGame(app, prov, code, nick) {
+  let room;
+  try { room = await prov.join('mm-' + code); } catch (e) { toast('Could not join: ' + (e.code || e.message)); return; }
+  const net = app.net = { role: 'client', room, code, nick, pick: shuffle(FIGHTERS)[0].id, device: 'kbA', n: 0, hostPeer: null, view: 'lobby', sig: '' };
+  room.presence({ mmp: { name: nick, pick: net.pick } }).catch(() => {});
+  net.unsub = room.onPeers(() => { if (app.net === net) clientUpdate(app, net); });
+  net.tick = (dt, inp) => {
+    if (!net.client) return;
+    const hp = net.room.peers().find((p) => p.peer === net.hostPeer);
+    const pkt = hp?.presence?.mms;
+    if (pkt && pkt !== net.lastPkt) { net.lastPkt = pkt; net.client.receive(pkt); }
+    net.input?.update(inp, app.view);
+  };
+  clientLobby(app);
+  setTimeout(() => { if (app.net === net && !net.hostPeer) clientLobby(app); }, 4000);
+}
+
+function readMeta(p) {
+  const m = p?.presence?.mmh;
+  if (!m || m.v !== 1 || typeof m.cfg !== 'object') return null;
+  const c = m.cfg, n = Array.isArray(c.ids) ? c.ids.length : 0;
+  if (n < 2 || n > 8 || !c.ids.every((id) => fighter(id)) || !Array.isArray(c.teams) || c.teams.length !== n || !c.teams.every((t) => Number.isInteger(t) && t >= 0 && t < 8)) return null;
+  if (new Set(c.teams).size < 2 || !Array.isArray(c.who) || c.who.length !== n) return null;
+  const hc = (Array.isArray(c.hc) ? c.hc : []).map((x) => (x && typeof x === 'object' ? { hp: clampN(x.hp, 0.5, 6, 1), power: clampN(x.power, 0.5, 2, 1), size: clampN(x.size, 0.8, 1.5, 1) } : null));
+  return {
+    name: cleanName(m.name), st: m.st === 'play' ? 'play' : 'lobby', n: Number.isInteger(m.n) ? m.n : 0,
+    cfg: { mode: MODES[c.mode] ? c.mode : 'balanced', bestOf: [1, 3, 5].includes(c.bestOf) ? c.bestOf : 3, ids: c.ids, teams: c.teams, who: c.who.map((w) => (typeof w === 'string' ? w : 'a')), hc, seed: Number.isInteger(c.seed) ? c.seed : 1, labels: Array.isArray(c.labels) ? c.labels.map((l) => (typeof l === 'string' ? l.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 10) : '')) : [] },
+  };
+}
+const clampN = (v, lo, hi, d) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+
+function clientUpdate(app, net) {
+  const hosts = net.room.peers().filter((p) => !p.isMe && p.kind !== 'agent' && readMeta(p));
+  let hp = hosts.find((p) => p.peer === net.hostPeer) || hosts[0];
+  if (!hp) {
+    if (net.hostPeer) { net.hostPeer = null; stopClientMatch(app, net); toast('The host left the room.'); clientLobby(app); }
+    return;
+  }
+  net.hostPeer = hp.peer;
+  const meta = readMeta(hp);
+  net.meta = meta;
+  if (meta.st === 'play' && meta.n !== net.n) startClientMatch(app, net, meta);
+  else if (meta.st === 'lobby' && net.client) { stopClientMatch(app, net); clientLobby(app); }
+  else if (net.view === 'lobby') { const sig = JSON.stringify([meta, net.pick, net.device]); if (sig !== net.sig) clientLobby(app); }
+}
+
+function clientLobby(app) {
+  const net = app.net; if (!net || net.role !== 'client') return;
+  net.view = 'lobby';
+  const meta = net.meta, me = myPeer(net.room);
+  net.sig = JSON.stringify([meta, net.pick, net.device]);
+  const names = Object.fromEntries(net.room.peers().map((p) => [p.peer, p.isMe ? 'You' : cleanName(p.presence?.mmp?.name)]));
+  const setPick = (id) => { net.pick = id; net.room.presence({ mmp: { name: net.nick, pick: id } }).catch(() => {}); clientLobby(app); };
+  app.show(h('div', { class: 'screen' },
+    h('div', { class: 'top' }, h('button', { class: 'btn ghost small', onclick: () => { leaveNet(app); onlineScreen(app); } }, '← Leave'), h('h2', {}, 'Room ' + net.code.toUpperCase())),
+    h('div', { class: 'panel' }, meta ? h('div', {},
+      h('p', {}, `Host: ${meta.name} · ${MODES[meta.cfg.mode]} · best of ${meta.cfg.bestOf}`),
+      h('div', { class: 'slots', style: { marginTop: '10px' } }, meta.cfg.ids.map((id, i) => h('div', { class: 'slot', style: { '--tc': TEAM_COLORS[meta.cfg.teams[i] % 8] } },
+        h('div', { class: 'teamtag' }, `TEAM ${meta.cfg.teams[i] + 1}`), h('b', {}, fighter(id).name),
+        h('span', { class: 'muted' }, meta.cfg.who[i] === 'a' ? 'AI' : meta.cfg.who[i] === 'h' ? meta.name + ' (host)' : meta.cfg.who[i] === me ? 'You' : names[meta.cfg.who[i]] || 'Player')))),
+      h('p', { class: 'sub' }, meta.cfg.who.includes(me) ? 'You are in. Waiting for the host to start…' : 'No free slot for you yet: the host can give you one, or you will watch.'))
+      : h('p', { class: 'sub' }, 'Looking for the host… If nothing shows up, check the code.')),
+    h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Your controls'),
+      chips(LOCAL_DEVICES.map(([d, l]) => [d, l]), net.device, (v) => { net.device = v; }), h('p', { class: 'sub', style: { marginTop: '8px' } }, CONTROL_HELP[net.device.startsWith('pad') ? 'pad' : net.device] || '')),
+    h('h3', {}, 'Your fighter'),
+    h('div', { class: 'grid' }, FIGHTERS.map((d) => h('button', { class: 'card' + (d.id === net.pick ? ' sel' : ''), type: 'button', onclick: () => setPick(d.id) },
+      h('div', { class: 'sw', style: { background: fighterSwatch(d) } }), h('div', { class: 'nm' }, d.name), h('div', { class: 'st' }, d.style)))),
+    h('p', { class: 'sub' }, 'Online games use the built-in fighters so everyone has the same roster.'),
+  ));
+}
+
+function startClientMatch(app, net, meta) {
+  stopClientMatch(app, net);
+  const c = meta.cfg, me = myPeer(net.room), mine = c.who.indexOf(me);
+  const defs = c.ids.map(fighter), sizes = c.hc.map((x) => x?.size ?? 1);
+  const info = {
+    defs, teams: c.teams, sizes, arena: ARENAS[0], names: defs.map((d) => d.name), ids: c.ids, teamCount: new Set(c.teams).size, bestOf: c.bestOf, seed: c.seed,
+    controls: c.who.map((w, i) => (i === mine ? 'human' : w === 'a' ? 'ai' : 'remote')), devices: c.who.map((w, i) => (i === mine ? net.device : null)),
+    playerLabels: c.who.map((w, i) => (i === mine ? 'YOU' : c.labels[i] || '')), heights: defs.map((d, i) => (d.look?.height ?? 1) * sizes[i]),
+  };
+  app.endSession();
+  net.n = meta.n;
+  net.client = new ClientSession({ view: app.view, audio: app.audio, info, hudSettings: app.hudSettings(), matchNo: meta.n });
+  app.view.director.playerCam = mine >= 0 && app.settings.camera !== 'cinematic';
+  app.view.director.shakeScale = app.settings.shake;
+  net.input = mine >= 0 ? new NetInput(net.room, net.device) : null;
+  net.lastPkt = null;
+  app.session = net.client; app.mode = 'online'; net.view = 'play';
+  const help = mine >= 0 ? h('div', { class: 'helpwrap' }, h('div', { class: 'help' }, h('b', {}, `You are ${defs[mine].name} · ${deviceLabel(net.device)}: `), CONTROL_HELP[net.device.startsWith('pad') ? 'pad' : net.device])) : null;
+  app.show([h('div', { class: 'ingame-bar live' }, h('button', { class: 'btn small', onclick: () => { leaveNet(app); app.endSession(); app.mode = 'menu'; onlineScreen(app); } }, 'Leave'), mine < 0 ? h('span', { class: 'help' }, 'Watching') : null), help], { ingame: true });
+  if (help) setTimeout(() => { if (help.isConnected) help.style.opacity = '0'; }, 12000);
+}
+
+function stopClientMatch(app, net) {
+  if (!net.client) return;
+  if (app.session === net.client) { app.session = null; app.mode = 'menu'; }
+  net.client.end(); net.client = null; net.input?.room.presence({ mmi: null }).catch(() => {}); net.input = null;
+}

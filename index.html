@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MULTIVERSE MAYHEM</title>
+<meta name="claude:search" content="A browser 3D fighting game where AI fighters battle on a rainy neon rooftop, one on one, in teams or four-way free-for-alls, with up to four local players on keyboard and gamepads. It records short vertical highlight reels with title cards for Reels, Shorts and TikTok. Also known as an AI battle simulator or who-would-win arena.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="stage"><canvas id="gl"></canvas><canvas id="hud"></canvas><div id="shade"></div></div>
+<main id="ui"><div class="boot"><h1>MULTIVERSE MAYHEM</h1><p id="bootmsg">Loading the arena…</p></div></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

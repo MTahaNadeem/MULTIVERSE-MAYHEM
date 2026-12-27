@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>View test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font:12px monospace;color:#fff} canvas{display:block;width:100%;height:100%} #info{position:fixed;left:8px;top:8px;background:rgba(0,0,0,.6);padding:6px 8px;white-space:pre}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas><div id="info">loading</div>
+<script type="module">
+import { Match } from '../src/sim/match.js';
+import { FIGHTERS } from '../src/data/fighters.js';
+import { DT } from '../src/sim/util.js';
+import { BattleView } from '../src/render/view.js';
+const q = new URLSearchParams(location.search);
+const n = +(q.get('n') || 2), quality = q.get('q') || 'high', seed = +(q.get('seed') || 7);
+const ids = (q.get('f') || '').split(',').filter(Boolean);
+const pick = ids.length ? ids.map((id) => FIGHTERS.find((f) => f.id === id)) : FIGHTERS.slice().sort(() => Math.random() - 0.5).slice(0, n);
+const teams = (q.get('teams') || '').split(',').filter(Boolean).map(Number);
+const slots = pick.map((def, i) => ({ def, team: teams.length ? teams[i] : i }));
+const match = new Match(slots, { mode: q.get('mode') || 'balanced', seed, introTime: +(q.get('intro') ?? 6.5) });
+const canvas = document.getElementById('c');
+const view = new BattleView(canvas, quality);
+view.attach({ defs: match.sourceDefs, teams: match.settings.teams, sizes: slots.map((s) => s.handicap?.size ?? 1), arena: match.arena });
+const fit = () => view.resize(innerWidth, innerHeight); addEventListener('resize', fit); fit();
+window.__view = view; window.__match = match;
+let last = performance.now(), acc = 0, frames = 0, fpsT = 0, fps = 0, speed = +(q.get('speed') || 1), paused = false;
+addEventListener('keydown', (e) => { if (e.key === ' ') paused = !paused; if (e.key === 'f') speed = speed === 1 ? 4 : 1; });
+window.__stepTo = (sec) => { while (match.time < sec && !match.done) { const k = match.eventLog.length; match.step(DT); view.push(match.snapshot(), sec - match.time < 0.5 ? match.eventLog.slice(k) : []); } };
+function loop(t) {
+  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  if (!paused && !match.done) {
+    acc += dt * view.director.timeScale * speed;
+    let steps = 0;
+    while (acc >= DT && steps < 12) { const k = match.eventLog.length; match.step(DT); view.push(match.snapshot(), match.eventLog.slice(k)); acc -= DT; steps++; }
+  }
+  view.frame(dt, Math.min(1, acc / DT));
+  frames++; fpsT += dt; if (fpsT > 0.5) { fps = frames / fpsT; frames = 0; fpsT = 0; }
+  const s = view.cur;
+  document.getElementById('info').textContent = `fps ${fps.toFixed(0)}  t ${match.time.toFixed(1)}  ${match.phase}  round ${match.round}  wins ${match.wins}\n` + (s ? s.f.map((f, i) => `${match.sourceDefs[i].id.padEnd(9)} t${f.tm} ${f.st.padEnd(8)} hp ${Math.round(f.hp)}`).join('\n') : '') + `\ncalls ${view.renderer.info.render.calls} tris ${view.renderer.info.render.triangles}`;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

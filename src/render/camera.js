@@ -1,0 +1,271 @@
+// Camera director: keeps every standing fighter in frame for any aspect ratio (9:16 reels,
+// 16:9, 1:1), cuts to cinematic shots for intros, ultimates, KOs and victories, and adds
+// trauma-based shake, zoom punches and slow motion requests. Matches that people play use the
+// steady player camera instead (playerCam): one fixed viewing side, so the controls never turn.
+
+import * as THREE from 'three';
+
+const V = () => new THREE.Vector3();
+const wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+const smooth = (cur, target, rate, dt) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
+
+export class Director {
+  constructor(camera) {
+    this.cam = camera; this.aspect = camera.aspect;
+    this.pos = new THREE.Vector3(0, 7, 16); this.look = new THREE.Vector3(0, 1, 0);
+    this.az = 0; this.dist = 14; this.elev = 0.38; this.baseFov = 42; this.fov = 42;
+    this.trauma = 0; this.punch = 0; this.t = 0;
+    this.shot = null; this.shotT = 0; this.lastUltShot = -99;
+    this.timeScale = 1; this.slowT = 0; this.slowTo = 1;
+    this.featured = -1; this.introOrder = [];
+    this.auto = true; this.free = null;
+    this.playerCam = false; this.fixedAz = 0;
+  }
+  setAspect(a) { this.aspect = a; }
+  portrait() { return this.aspect < 0.9; }
+
+  // In the player camera, shake and zoom punches are softened and slow motion is kept for the
+  // round-ending knockout only, so the fight stays readable and the controls never slow down.
+  addTrauma(k) { this.trauma = Math.min(1, this.trauma + k * (this.playerCam ? 0.4 : 1)); }
+  zoomPunch(k) { this.punch = Math.min(6, this.punch + k * (this.playerCam ? 0.3 : 1)); }
+  slowMo(scale, dur, force) { if (this.playerCam && !force) return; this.slowTo = scale; this.slowT = dur; }
+
+  cut(shot) { this.shot = shot; this.shotT = 0; this.snapNext = true; }
+
+  // ---- reacting to the fight ----------------------------------------------------------------
+  onEvent(e, ctx) {
+    switch (e.type) {
+      case 'introStart': this.startIntro(e.dur, ctx); break;
+      case 'roundStart': this.shot = null; this.featured = -1; this.snapNext = true; break;
+      case 'hit': {
+        const k = e.ult ? 0.35 : e.heavy ? 0.3 : e.crit ? 0.25 : Math.min(0.18, e.dmg / 400);
+        this.addTrauma(k);
+        if (e.heavy || e.crit || e.ult) this.zoomPunch(e.ult ? 3 : 2);
+        break;
+      }
+      case 'parry': this.addTrauma(0.15); this.zoomPunch(1.5); this.slowMo(0.35, 0.35); break;
+      case 'explosion': this.addTrauma(Math.min(0.6, 0.15 + (e.radius || 2) * 0.06)); break;
+      case 'implode': case 'beamClashEnd': this.addTrauma(0.5); break;
+      case 'beamClash': this.addTrauma(0.3); break;
+      case 'wallSlam': this.addTrauma(0.25); break;
+      case 'coverDestroyed': this.addTrauma(0.2); break;
+      case 'land': if (e.hard) this.addTrauma(0.15); break;
+      case 'transform': this.addTrauma(0.4); break;
+      case 'cast':
+        if (!this.playerCam && e.ult && ctx.phase === 'fight' && this.t - this.lastUltShot > 4 && !this.shot) {
+          this.lastUltShot = this.t;
+          this.cut({ kind: 'ult', side: e.side, dur: Math.min(1.6, (e.castTime || 0.6) + 0.35), side0: Math.random() < 0.5 ? 1 : -1 });
+          this.slowMo(0.6, (e.castTime || 0.6) * 0.8);
+        }
+        break;
+      case 'transformStart':
+        if (!this.playerCam && ctx.phase === 'fight' && !this.shot) this.cut({ kind: 'ult', side: e.side, dur: 1.1, side0: 1 });
+        break;
+      case 'ko': {
+        this.addTrauma(0.6); this.zoomPunch(4);
+        if (ctx.isRoundEndingKo(e)) { this.cut({ kind: 'ko', side: e.side, by: e.by, dur: 2.6, a0: this.az }); this.slowMo(0.25, 1.4, true); }
+        else this.slowMo(0.45, 0.5);
+        break;
+      }
+      case 'roundEnd':
+        if (e.winners && e.winners.length) this.pendingVictory = { at: this.t + (this.shot && this.shot.kind === 'ko' ? 1.4 : 0.9), sides: e.winners, final: e.final };
+        break;
+      case 'matchEnd': this.pendingVictory = { at: this.t + 0.4, sides: e.winners, final: true }; break;
+      default: break;
+    }
+  }
+
+  startIntro(dur, ctx) {
+    const n = ctx.snap.f.length;
+    const wide = 1.3, outro = 0.7;
+    const each = Math.max(0.8, (dur - wide - outro) / n);
+    this.cut({ kind: 'intro', dur, wide, each, n });
+  }
+
+  // ---- per frame -----------------------------------------------------------------------------
+  update(dt, snap, ctx) {
+    this.t += dt;
+    if (this.slowT > 0) { this.slowT -= dt; this.timeScale = smooth(this.timeScale, this.slowTo, 20, dt); }
+    else this.timeScale = smooth(this.timeScale, 1, 6, dt);
+    if (this.pendingVictory && this.t >= this.pendingVictory.at) { const v = this.pendingVictory; this.pendingVictory = null; this.cut({ kind: 'victory', sides: v.sides, dur: 99, final: v.final }); }
+    const want = { pos: V(), look: V(), fov: this.baseFov, rate: 3.2 };
+    let shot = this.shot;
+    if (shot) { this.shotT += dt; if (this.shotT > shot.dur) { this.shot = shot = null; } }
+    if (snap && (snap.mp === 'countdown' || snap.mp === 'fight') && shot && (shot.kind === 'victory' || shot.kind === 'intro')) this.shot = shot = null;
+    this.featured = -1;
+    if (this.free) this.freeCam(want);
+    else if (shot && snap) this.shotCam(shot, snap, ctx, want);
+    else if (snap) this.playCam(dt, snap, ctx, want);
+    if (this.snapNext) { this.pos.copy(want.pos); this.look.copy(want.look); this.fov = want.fov; this.snapNext = false; }
+    else {
+      const a = 1 - Math.exp(-want.rate * dt);
+      this.pos.lerp(want.pos, a); this.look.lerp(want.look, Math.min(1, a * 1.4)); this.fov += (want.fov - this.fov) * a;
+    }
+    // shake and punch
+    this.trauma = Math.max(0, this.trauma - dt * 1.5);
+    this.punch = Math.max(0, this.punch - dt * 14);
+    const s = this.trauma * this.trauma * (this.shakeScale ?? 1), T = this.t * 28;
+    const nx = Math.sin(T * 1.1) * 0.6 + Math.sin(T * 2.3 + 1.3) * 0.4, ny = Math.sin(T * 1.7 + 0.7) * 0.6 + Math.sin(T * 2.9 + 2.1) * 0.4;
+    const cam = this.cam;
+    cam.position.copy(this.pos);
+    cam.lookAt(this.look);
+    cam.translateX(nx * s * 0.35); cam.translateY(ny * s * 0.25);
+    cam.rotateZ(Math.sin(T * 1.3 + 0.4) * s * 0.04);
+    cam.fov = this.fov - this.punch;
+    cam.aspect = this.aspect; cam.updateProjectionMatrix();
+  }
+
+  freeCam(want) { want.pos.copy(this.free.pos); want.look.copy(this.free.look); want.rate = 12; }
+
+  living(snap) { const out = []; snap.f.forEach((f, i) => { if (f.st !== 'ko') out.push(i); }); return out.length ? out : snap.f.map((f, i) => i); }
+
+  fightCam(dt, snap, ctx, want) {
+    const idx = this.living(snap), F = snap.f;
+    const pts = idx.map((i) => new THREE.Vector3(F[i].x, Math.max(0, F[i].y) + 0.9 * (F[i].sc || 1) * ctx.heightOf(i), F[i].z));
+    // include big active hazards (gravity wells, beams) so they stay readable
+    for (const b of snap.b) pts.push(new THREE.Vector3(b.x + b.dx * b.len * 0.5, 1, b.z + b.dz * b.len * 0.5));
+    const c = V(); for (const p of pts) c.add(p); c.multiplyScalar(1 / pts.length);
+    // principal axis of the spread (ground plane)
+    let sxx = 0, szz = 0, sxz = 0;
+    for (const p of pts) { const dx = p.x - c.x, dz = p.z - c.z; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; }
+    const spread = Math.sqrt((sxx + szz) / pts.length);
+    const axis = 0.5 * Math.atan2(2 * sxz, sxx - szz); // angle of the main axis from +x toward +z
+    // camera looks across the main axis; portrait shots look more along it so fighters stack
+    const off = this.portrait() ? 0.62 : 0.22;
+    const perpA = Math.atan2(-Math.sin(axis), Math.cos(axis)); // yaw (atan2(x,z)) of the axis normal
+    const cands = [perpA + off, perpA - off, perpA + Math.PI + off, perpA + Math.PI - off];
+    if (spread < 1.2) cands.push(this.az);
+    let best = this.az, bd = 1e9;
+    for (const a of cands) { const d = Math.abs(wrap(a - this.az)); if (d < bd) { bd = d; best = a; } }
+    const maxTurn = (spread < 1.5 ? 0.25 : 0.7) * dt;
+    this.az += Math.max(-maxTurn, Math.min(maxTurn, wrap(best - this.az)));
+    this.az = wrap(this.az);
+    const elev = (this.portrait() ? 0.5 : 0.36) + Math.min(0.12, (idx.length - 2) * 0.05);
+    const dir = new THREE.Vector3(Math.sin(this.az) * Math.cos(elev), Math.sin(elev), Math.cos(this.az) * Math.cos(elev));
+    // fit all points: distance so each point plus a margin is inside both half-angles
+    const fov = this.baseFov * (this.portrait() ? 1.08 : 1);
+    const tanV = Math.tan((fov * Math.PI) / 360), tanH = tanV * this.aspect;
+    const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize();
+    const up = new THREE.Vector3().crossVectors(dir, right).normalize();
+    // centre the frame on the points' extents in camera space
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (const p of pts) { const r = V().subVectors(p, c); const x = r.dot(right), y = r.dot(up); minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+    const look = c.clone().addScaledVector(right, (minX + maxX) / 2).addScaledVector(up, (minY + maxY) / 2);
+    const mx = 1.6, my = 1.3;
+    let d = 0;
+    for (const p of pts) {
+      const r = V().subVectors(p, look);
+      const x = Math.abs(r.dot(right)) + mx, y = Math.abs(r.dot(up)) + my, z = r.dot(dir);
+      d = Math.max(d, x / tanH + z, y / tanV + z);
+    }
+    const minD = this.portrait() ? 9 : 7.5;
+    d = Math.max(minD, Math.min(30, d));
+    this.dist = smooth(this.dist, d, d > this.dist ? 4 : 1.6, dt);
+    look.y = Math.max(0.9, Math.min(look.y, 2.2));
+    want.look.copy(look); want.pos.copy(look).addScaledVector(dir, this.dist);
+    want.pos.y = Math.max(1.2, want.pos.y);
+    want.fov = fov; want.rate = 3.4;
+  }
+
+  playCam(dt, snap, ctx, want) { if (this.playerCam) this.steadyCam(dt, snap, ctx, want); else this.fightCam(dt, snap, ctx, want); }
+
+  // Player camera: always looks from the same side, from higher up, and only pans and zooms to
+  // keep every standing fighter in frame. Up on a stick or key is always up the screen.
+  steadyCam(dt, snap, ctx, want) {
+    const idx = this.living(snap), F = snap.f;
+    // each fighter's feet (with the ring round them) and head (with the player tag above);
+    // jumps count half, so a leap does not yank the frame
+    const pts = [];
+    for (const i of idx) {
+      const y0 = Math.max(0, F[i].y) * 0.5, h = 1.8 * (F[i].sc || 1) * ctx.heightOf(i);
+      pts.push(new THREE.Vector3(F[i].x, y0, F[i].z), new THREE.Vector3(F[i].x, y0 + h + 0.7, F[i].z));
+    }
+    const az = (this.az = this.fixedAz);
+    const elev = this.portrait() ? 0.92 : 0.78;
+    const dir = new THREE.Vector3(Math.sin(az) * Math.cos(elev), Math.sin(elev), Math.cos(az) * Math.cos(elev));
+    const fov = this.baseFov * (this.portrait() ? 1.08 : 1);
+    const tanV = Math.tan((fov * Math.PI) / 360), tanH = tanV * this.aspect;
+    const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize();
+    const up = new THREE.Vector3().crossVectors(dir, right).normalize();
+    const c = V(); for (const p of pts) c.add(p); c.multiplyScalar(1 / pts.length);
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (const p of pts) { const r = V().subVectors(p, c); const x = r.dot(right), y = r.dot(up); minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+    const look = c.clone().addScaledVector(right, (minX + maxX) / 2).addScaledVector(up, (minY + maxY) / 2);
+    const mx = 2.2, my = 2.0;
+    let d = 0;
+    for (const p of pts) {
+      const r = V().subVectors(p, look), z = r.dot(dir);
+      d = Math.max(d, (Math.abs(r.dot(right)) + mx) / tanH + z, (Math.abs(r.dot(up)) + my) / tanV + z);
+    }
+    d = Math.max(this.portrait() ? 13 : 11, Math.min(34, d));
+    // widen fast (a fighter running at the edge of the frame), close in slowly
+    this.dist = smooth(this.dist, d, d > this.dist ? 6 : 1, dt);
+    look.y = Math.max(0.6, Math.min(look.y, 1.6));
+    want.look.copy(look); want.pos.copy(look).addScaledVector(dir, this.dist);
+    want.fov = fov; want.rate = 4.5;
+  }
+
+  // The frame player input is read in: fixed in the player camera, otherwise the live camera.
+  controlFrame() {
+    if (!this.playerCam) return { pos: this.pos, look: this.look };
+    return { pos: { x: Math.sin(this.fixedAz), z: Math.cos(this.fixedAz) }, look: { x: 0, z: 0 } };
+  }
+
+  shotCam(shot, snap, ctx, want) {
+    const F = snap.f, k = this.shotT / shot.dur;
+    if (shot.kind === 'intro') {
+      const t = this.shotT;
+      if (t < shot.wide) {
+        const a = -0.6 + t * 0.35;
+        want.pos.set(Math.sin(a) * 20, 9 - t * 1.5, Math.cos(a) * 20); want.look.set(0, 1.2, 0); want.fov = 46; want.rate = 2.5;
+        if (t < 0.05) this.snapNext = true;
+        return;
+      }
+      const i = Math.floor((t - shot.wide) / shot.each);
+      if (i < shot.n) {
+        const f = F[i], lt = (t - shot.wide - i * shot.each) / shot.each;
+        this.featured = i;
+        const h = ctx.heightOf(i) * (f.sc || 1);
+        const yaw = f.face + 0.35 - lt * 0.25;
+        const dist = 3.0 * h + 0.6 - lt * 0.5;
+        want.pos.set(f.x + Math.sin(yaw) * dist, 1.0 * h + 0.25 + lt * 0.15, f.z + Math.cos(yaw) * dist);
+        want.look.set(f.x, 1.15 * h, f.z); want.fov = 34; want.rate = 6;
+        if (shot.cutAt !== i) { shot.cutAt = i; this.snapNext = true; }
+        return;
+      }
+      this.playCam(1 / 60, snap, ctx, want); want.rate = 2.2;
+      return;
+    }
+    if (shot.kind === 'ult') {
+      const f = F[shot.side]; if (!f) return;
+      const h = ctx.heightOf(shot.side) * (f.sc || 1);
+      // from the side-front, so the target in front of the caster stays out of the lens
+      const yaw = f.face + shot.side0 * (1.15 - k * 0.2);
+      const dist = 2.2 * h + 1.2 - k * 0.6;
+      want.pos.set(f.x + Math.sin(yaw) * dist, 0.5 * h + k * 0.25, f.z + Math.cos(yaw) * dist);
+      want.look.set(f.x, 1.25 * h, f.z); want.fov = 38; want.rate = 7;
+      return;
+    }
+    if (shot.kind === 'ko') {
+      const f = F[shot.side]; if (!f) return;
+      const a = shot.a0 + 0.9 - k * 1.1;
+      want.pos.set(f.x + Math.sin(a) * 5.5, 1.6 + k * 1.2, f.z + Math.cos(a) * 5.5);
+      want.look.set(f.x, Math.max(0.5, f.y + 0.6), f.z); want.fov = 40; want.rate = 5;
+      if (this.shotT < 0.02) this.snapNext = true;
+      return;
+    }
+    if (shot.kind === 'victory') {
+      const s = shot.sides.filter((i) => F[i]);
+      if (!s.length) return;
+      const c = V(); let face = 0;
+      for (const i of s) { c.x += F[i].x; c.z += F[i].z; face += F[i].face; }
+      c.multiplyScalar(1 / s.length); face /= s.length;
+      const h = Math.max(...s.map((i) => ctx.heightOf(i) * (F[i].sc || 1)));
+      const a = face + 0.3 + Math.sin(this.shotT * 0.3) * 0.35;
+      const dist = (s.length > 1 ? 4.5 + s.length * 0.8 : 3.6) * Math.max(1, h) * (this.portrait() ? 1.25 : 1);
+      want.pos.set(c.x + Math.sin(a) * dist, 0.9 * h + 0.2, c.z + Math.cos(a) * dist);
+      want.look.set(c.x, 1.05 * h, c.z); want.fov = 38; want.rate = 2.5;
+      if (this.shotT < 0.02) this.snapNext = true;
+    }
+  }
+}

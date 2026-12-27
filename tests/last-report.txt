@@ -1,0 +1,44 @@
+MULTIVERSE MAYHEM headless simulation report
+matches: 4536 (balanced, power, chaos; difficulties normal/normal, hard/expert; 2 seed(s) per pairing) in 232.0 s
+finished: 4536/4536
+matches with issues: 0
+deterministic replay of a seed: yes
+rounds: 11074; avg 25.2 s, min 1.6 s, max 71.3 s
+round endings: KO 11060, DRAW 7, SUDDEN DEATH KO 7
+avg match length: 83.1 s
+frozen-AI watchdog triggers: 0 total (0.00 per match)
+longest identical attack/ability run: 7; highest single-action share: 44%
+matches where a fighter landed zero hits: 0
+highlights per match: avg 9.2, min 2
+events per match (avg): hit 101.40, block 5.88, parry 3.55, dodge 3.75, perfectDodge 1.38, counter 3.23, reflect 0.14, absorb 0.01, ultimate 4.11, transform 2.20, beamClash 0.05, coverDestroyed 2.85, wallSlam 0.90, burst 3.40, interrupt 6.33, freeze 0.51, taunt 0.85, chaosEvent 1.00, pickup 0.89
+interaction rules fired (total): electric-wet 5854, area-pops-clones 1858, portal-redirect 575, reflect-projectile 631, absorb-energy 50, gravity-debris 1856, shield-eats-energy-projectile 509, beam-clash 240, fire-thaws-ice 18, ice-extinguishes 4
+balanced-mode wins: kaida 59-49 (55%), brick 50-58 (46%), pockets 50-58 (46%), ronin 66-42 (61%), nova 53-55 (49%), frost 41-67 (38%), chacha 48-60 (44%), sentinel 55-53 (51%), kiko 43-65 (40%), kenzo 68-40 (63%), zaruk 50-58 (46%), tangle 54-54 (50%), jim 69-39 (64%), sunward 61-47 (56%), ren 50-58 (46%), rocco 63-45 (58%), ace 54-54 (50%), sorin 55-53 (51%), skarn 51-57 (47%), nightjar 51-57 (47%), zeke 41-67 (38%), vorgath 49-59 (45%), quip 53-55 (49%), bao 61-47 (56%), tarkon 47-61 (44%), vincent 47-61 (44%), tito 59-49 (55%), paragon 64-44 (59%)
+AI decision mix per fighter (top 7):
+  kaida     approach 28%, circle 22%, combo 20%, heavy 5%, ab1 5%, dashStrike 5%, ab0 4%
+  brick     approach 30%, circle 16%, guard 14%, combo 11%, ab0 6%, dashStrike 5%, ab2 3%
+  pockets   approach 27%, circle 16%, combo 13%, guard 8%, dashStrike 7%, ab3 5%, ab1 4%
+  ronin     circle 33%, approach 22%, combo 11%, guard 7%, dashStrike 6%, pickup 3%, ab1 3%
+  nova      circle 32%, approach 19%, combo 13%, dashStrike 7%, guard 4%, ab2 4%, pickup 4%
+  frost     approach 31%, combo 18%, circle 13%, guard 9%, ab0 7%, ab2 5%, dashStrike 5%
+  chacha    circle 38%, approach 17%, combo 11%, dashStrike 7%, guard 5%, ab0 4%, ab3 3%
+  sentinel  circle 26%, approach 18%, guard 16%, combo 12%, dashStrike 6%, pickup 3%, retreat 3%
+  kiko      approach 26%, circle 16%, combo 13%, guard 8%, dashStrike 7%, ab3 4%, ab1 4%
+  kenzo     circle 33%, approach 20%, combo 11%, guard 7%, dashStrike 5%, ab2 4%, ab3 3%
+  zaruk     approach 35%, circle 17%, combo 13%, guard 8%, ab3 5%, dashStrike 4%, ab0 3%
+  tangle    circle 37%, approach 18%, combo 9%, dashStrike 8%, ab3 7%, guard 5%, ab2 4%
+  jim       approach 31%, circle 17%, guard 15%, combo 11%, ab2 6%, ab0 4%, dashStrike 3%
+  sunward   approach 26%, circle 23%, combo 13%, guard 8%, ab2 6%, dashStrike 6%, ab1 5%
+  ren       approach 29%, circle 24%, combo 19%, heavy 6%, dashStrike 4%, ab3 4%, guard 3%
+  rocco     approach 35%, combo 17%, circle 12%, ab0 6%, dashStrike 6%, heavy 5%, ab1 4%
+  ace       circle 29%, approach 23%, combo 13%, dashStrike 8%, ab1 5%, guard 4%, ab3 4%
+  sorin     approach 31%, circle 21%, combo 15%, dashStrike 5%, ab2 5%, ab1 4%, guard 4%
+  skarn     approach 31%, circle 21%, combo 19%, heavy 5%, dashStrike 5%, ab3 5%, guard 3%
+  nightjar  approach 23%, circle 15%, combo 13%, dashStrike 9%, guard 8%, ab1 6%, ab0 5%
+  zeke      circle 31%, approach 22%, combo 14%, guard 6%, dashStrike 4%, ab3 4%, heavy 4%
+  vorgath   circle 27%, approach 22%, combo 13%, dashStrike 7%, ab3 5%, ab1 5%, guard 4%
+  quip      circle 39%, approach 21%, combo 9%, dashStrike 6%, guard 5%, ab3 4%, ab2 3%
+  bao       approach 32%, combo 19%, circle 19%, ab2 6%, heavy 5%, dashStrike 5%, pickup 3%
+  tarkon    approach 35%, combo 17%, circle 16%, ab3 6%, dashStrike 5%, heavy 5%, ab1 5%
+  vincent   approach 26%, circle 19%, combo 11%, guard 8%, dashStrike 7%, ab3 5%, ab0 5%
+  tito      circle 33%, approach 23%, combo 9%, dashStrike 8%, ab3 7%, guard 5%, ab2 3%
+  paragon   approach 27%, circle 25%, combo 14%, dashStrike 6%, ab2 6%, ab3 4%, guard 4%
