@@ -1,6 +1,10 @@
-# Multiverse Mayhem 1.0 · Green Valley
+# Multiverse Mayhem 1.1
 
-Download **Multiverse-Mayhem-1.0.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Use Low graphics on slower hardware.
+Download **Multiverse-Mayhem-1.1.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Use Low graphics on slower hardware.
+
+## Arenas and sound
+
+Use left and right in arena selection to preview Open Meadow (flat grass), Red Canyon, Frost Peak or Green Valley. Use up and down for the time of day. In a private room, the host chooses the arena for everyone. Each landscape has its own ambience and opening music. Listen for new movement and ability cues during combat.
 
 ## Five laptops
 
@@ -32,6 +36,6 @@ Change bindings in Settings on laptops without a numpad. Local multiplayer suppo
 
 Extract the source ZIP. On Windows with Python 3, double-click Play-local.cmd. Alternatively run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory and open http://127.0.0.1:8080/. Close the terminal to stop serving.
 
-To rebuild the HTML, install Node.js and run `npm install --no-save esbuild@0.25.12`, then `node tools/standalone.cjs Multiverse-Mayhem-1.0.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
+To rebuild the HTML, install Node.js and run `npm install --no-save esbuild@0.25.12`, then `node tools/standalone.cjs Multiverse-Mayhem-1.1.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
 
 Run `node tests/run-sims.mjs --quick --packaged` for the 153 roster pairings and `npm run test:quick` for the team and replay suite. The local network test uses Playwright, peer, and node-turn as optional test dependencies. Serve this folder on 127.0.0.1 port 8951 and run `node tests/five-player.cjs` alongside the built HTML. It uses local signaling and a temporary loopback relay.

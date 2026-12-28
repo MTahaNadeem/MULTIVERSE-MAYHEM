@@ -28,7 +28,7 @@ export class AudioEngine {
     this.noise = this.noiseBuffer(2.5);
     this.world = new WorldSound(c, this.envBus, this.noise); this.score = new Score(c, this.music, this.noise, hall);
     if (c.state === 'suspended') await c.resume().catch(() => {});
-    this.world.fade(1, 2.5); this.score.start(); this.scene(this.place);
+    this.world.fade(1, 2.5); this.score.start(); this.setField(this.field); this.scene(this.place);
     return true;
   }
   stream() { return this.rec ? this.rec.stream : null; }
@@ -143,7 +143,21 @@ export class AudioEngine {
     let out = g; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); out = p; } out.connect(this.voice); const s = c.createGain(); s.gain.value = 0.12; out.connect(s); s.connect(this.verb);
     o.start(t); n.start(t, Math.random()); o.stop(t + d + 0.03); n.stop(t + d + 0.03);
   }
+  setField(id='valley') {
+    this.field=id;
+    if(!this.world)return;
+    const w=this.world,t=this.ctx.currentTime;
+    w.field=id;w.nextGust=0;
+    for(const layer of [w.body,w.spray])layer.g.setTargetAtTime(id==='valley'?layer.vol:0,t,.32);
+  }
   step(ground, pan = 0, k = 1) {
+    if(this.field==='grass')ground='grass';
+    if(this.field==='summit'||this.field==='mesa'){
+      const ice=this.field==='summit';
+      this.hiss({f:ice?4600:2100,f2:ice?1650:540,dur:ice?.13:.17,vol:.073*k,q:.8,pan});
+      this.hiss({f:ice?6200:3000,dur:.06,vol:.04*k,at:.045,pan});
+      ground='dirt';
+    }
     if (!this.ctx) return; const soft = ground === 'grass'; if (ground === 'water') this.hiss({ dur: 0.2, vol: 0.09 * k, f: 1500, f2: 600, q: 0.8, pan, send: 0.08 });
     this.hiss({ dur: soft ? 0.09 : 0.05, vol: (soft ? 0.05 : 0.07) * k, f: soft ? 1700 : ground === 'rock' ? 2600 : 1000, q: 0.6, pan, send: 0.03 }); this.tone({ type: 'sine', f: soft ? 95 : 130, f2: 50, dur: 0.06, vol: 0.06 * k, pan, send: 0 });
   }
@@ -189,6 +203,18 @@ export class AudioEngine {
     if (e.type === 'hit') this.heat = Math.min(1.25, this.heat + (e.ult ? 0.4 : e.heavy || e.crit ? 0.14 : 0.06)); else if (e.type === 'explosion' || e.type === 'cast') this.heat = Math.min(1.25, this.heat + 0.08);
     if (e.type === 'swing' && Math.random() < 0.4) voice(e.side, Math.random() < 0.5 ? 'ha' : 'hu', 0.16); else if (e.type === 'hit' && (e.heavy || e.crit || e.ult)) voice(e.tgt, 'hurt', 0.24); else if (e.type === 'ko') voice(e.side, 'ko', 0.34); else if (e.type === 'cast' && e.ult) voice(e.side, 'ha', 0.36); else if (e.type === 'matchEnd') voice(e.winners?.[0], 'yes', 0.32);
     const p = e.x != null ? pan(e.x, e.z) : 0;
+    if(e.type==='roundStart'){
+      const notes=({grass:[392,494,587],summit:[659,988,1319],mesa:[147,220,294]})[this.field]||[330,415,494];
+      notes.forEach((f,i)=>this.tone({f,type:'triangle',vol:.11,dur:.62,at:i*.105,send:.42}));
+    }
+    if(e.type==='dash')this.hiss({f:3600,f2:190,dur:.17,vol:.13,q:1.2,pan:p});
+    if(e.type==='hit'&&e.combo>=3&&e.combo%3===0)this.tone({f:370+Math.min(e.combo,12)*47,f2:880,dur:.16,vol:.085,pan:p});
+    if(e.type==='abilityFire'){
+      if(e.name==='Anywhere Door') [784,1047,1319].forEach((f,i)=>this.tone({f,dur:.24,at:i*.055,vol:.085}));
+      if(e.mech==='pull')this.tone({type:'triangle',f:1600,f2:120,dur:.2,vol:.15,pan:p});
+      if(e.mech==='gravity')this.tone({f:148,f2:38,dur:.8,vol:.21,send:.42});
+      if(e.mech==='clones')for(let i=-1;i<=1;i++)this.hiss({f:770,f2:3200,dur:.2,pan:i*.7,at:(i+1)*.08,vol:.11});
+    }
     switch (e.type) {
       case 'hit': {
         const k = Math.min(1.6, 0.5 + e.dmg / 70);

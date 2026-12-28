@@ -1,3 +1,7 @@
+# Multiverse Mayhem 1.1
+
+Added three arenas, private room arena synchronization, environmental audio, surface footsteps and combat cues. Tested a five-seat room with two browser clients and three simulated peers on a local relay.
+
 # Green Valley 1.0
 
 - 18 selectable supplied models including Sasuke. Removed the old 28 fighters from the roster. The shared animation skeleton is still required. No source model was provided for Hulk, John Wick or Sukuna.

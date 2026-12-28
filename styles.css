@@ -164,3 +164,7 @@ input[type=text], input[type=number], input[type=search], select, textarea { bac
 .join-line input{text-transform:uppercase;letter-spacing:.1em}
 .panel .winner{user-select:text;overflow-wrap:anywhere;font-size:clamp(21px,4vw,54px)}
 @media(max-height:690px){.sel-left{gap:4px}.sel-desc{display:none}.sel-stats{gap:3px}.sel-skills li b{font-size:14px}.sel-skills li{min-height:16px}.sel-skills ul{gap:1px}.sel-right{gap:5px}.room-entry{gap:10px}.sel-name{font-size:36px}}
+.place{padding:20px 24px;background:linear-gradient(110deg,#111c19c9,transparent);border-left:2px solid #daba79;border-radius:4px}
+.place h2{font-size:clamp(34px,7vh,82px)}
+.place .time:first-child .when{font:600 15px var(--ui);letter-spacing:.14em;text-transform:uppercase;color:#ffdd9c}
+@media(max-height:650px){.place{gap:5px;bottom:9vh;padding:10px 16px}}

@@ -21,6 +21,11 @@ export const ARENAS = [
     puddles: [],
   },
   {
+    id:'grass',name:'Open Meadow',description:'Flat grass to the horizon. No cover or obstacles.',ready:true,radius:19,covers:[],puddles:[],spawns:[{x:-4.5,z:0},{x:4.5,z:0}]
+  },
+  { id:'mesa',name:'Red Canyon',description:'A windswept sand basin surrounded by red sandstone towers.',ready:true,radius:19,covers:[],puddles:[],spawns:[{x:-5,z:0},{x:5,z:0}] },
+  { id:'summit',name:'Frost Peak',description:'Snow falls over a high clearing ringed by pines and alpine peaks.',ready:true,radius:19,covers:[],puddles:[],spawns:[{x:-5,z:0},{x:5,z:0}] },
+  {
     id: 'rooftop', name: 'Neon Rooftop (retired)', radius: 13, rain: true, ready: false,
     description: 'Rain-soaked helipad above a city that never sleeps.',
     spawns: [{ x: -6, z: 0 }, { x: 6, z: 0 }],

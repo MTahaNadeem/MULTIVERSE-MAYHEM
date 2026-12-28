@@ -298,7 +298,18 @@ function demoss(src, amount) {
 }
 
 // ---- the arena ------------------------------------------------------------------------------
+import { field } from './fields.js';
 export class Valley {
+  landscape(id='valley'){
+    if((this.field?.id||'valley')===id)return;
+    this.field?.dispose();
+    this.field=id==='valley'?null:field(this.scene,id);
+    for(const o of this.group.children)if(!o.isLight && o!==this.sun.target){
+      if(this.field){o.userData.fieldHidden=true;o.visible=false}
+      else if(o.userData.fieldHidden){o.visible=true;delete o.userData.fieldHidden}
+    }
+    if(!this.field)this.reset();
+  }
   constructor(scene, arena, q, renderer) {
     this.scene = scene; this.def = arena; this.q = q; this.R = arena.radius || 19;
     this.group = new THREE.Group(); scene.add(this.group);
@@ -685,6 +696,11 @@ export class Valley {
   update(dt, snap, camPos) {
     this.time += dt;
     this.stepMood(dt);
+    if(this.field){
+      this.field.update(dt);
+      for(const o of this.group.children)if(!o.isLight&&o!==this.sun.target){o.visible=false;o.userData.fieldHidden=true}
+      this.sky.material.uniforms.uTime.value=this.time;this.refreshSky();return;
+    }
     WIND.uTime.value = this.time;
     this.sky.material.uniforms.uTime.value = this.time;
     this.refreshSky();
@@ -731,6 +747,7 @@ export class Valley {
   }
 
   dispose() {
+    this.field?.dispose();
     this.disposed = true;
     this.scene.remove(this.group);
     this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });

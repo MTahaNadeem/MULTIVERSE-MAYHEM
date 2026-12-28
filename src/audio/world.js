@@ -25,10 +25,10 @@ export class WorldSound {
     else { L.setPosition(pos.x, pos.y, pos.z); L.setOrientation(dx / d, dy / d, dz / d, 0, 1, 0); }
     if (t > this.nextGust) {
       this.nextGust = t + rand(2.4, 6); this.gust = rand(0.25, 1); const G = this.gust, k = rand(0.7, 1.6);
-      this.wind.g.setTargetAtTime(0.16 + G * 0.36, t, k); this.wind.f.setTargetAtTime(260 + G * 420, t, k);
-      this.grass.g.setTargetAtTime(0.02 + G * 0.075, t + 0.25, k * 0.8); this.leaves.g.setTargetAtTime(0.006 + G * G * 0.05, t + 0.5, k * 0.7); this.leaves.f.setTargetAtTime(3600 + G * 1800, t + 0.4, k);
+      const snow=this.field==='summit',sand=this.field==='mesa'; this.wind.g.setTargetAtTime(0.16 + G * 0.36, t, k); this.wind.f.setTargetAtTime(snow?520+G*720:sand?160+G*180:260+G*420, t, k);
+      this.grass.g.setTargetAtTime(snow?0:sand?.012:0.02 + G * 0.075, t + 0.25, k * 0.8); this.leaves.g.setTargetAtTime(snow?.008:sand?.04:0.006 + G * G * 0.05, t + 0.5, k * 0.7); this.leaves.f.setTargetAtTime(3600 + G * 1800, t + 0.4, k);
     }
-    if (t > this.nextBird) { this.nextBird = t + rand(1.6, 6.5); if (this.level > 0.3) this.bird(t); }
+    if (t > this.nextBird) { this.nextBird = t + rand(1.6, 6.5); if (!['mesa','summit'].includes(this.field)&&this.level > 0.3) this.bird(t); }
   }
   bird(t) {
     const c = this.c, p = c.createPanner(); Object.assign(p, { panningModel: 'equalpower', distanceModel: 'inverse', refDistance: 7, rolloffFactor: 0.9 });

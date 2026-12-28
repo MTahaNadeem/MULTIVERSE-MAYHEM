@@ -4,6 +4,7 @@ import { h } from './dom.js';
 import { store } from '../game/store.js';
 import { GAME } from '../config.js';
 import { MOODS } from '../render/valley.js';
+import { ARENAS } from '../data/arenas.js';
 import { Match } from '../sim/match.js';
 import { studio } from '../models/studio.js';
 import { controlsScreen } from './controls.js';
@@ -35,7 +36,7 @@ export function titleScreen(app) {
 export function mainMenu(app, first = app.menuAt || 0) {
   app.menuWorld(); const stage = app.view.stage; stage.fill = 0.34;
   const at = (i, fn) => () => { app.menuAt = i; fn(); };
-  list(app, { first, foot: h('p', { class: 'fine' }, `GREEN VALLEY    /    18 FIGHTERS    /    1.0`), items: [
+  list(app, { first, foot: h('p', { class: 'fine' }, `4 ARENAS    /    18 FIGHTERS    /    1.1`), items: [
     ['Play', 'Fight alone or with a team against the computer.', 'play', at(0, () => playMenu(app))],
     ['Private multiplayer', 'Create or join a five-player room with an invite code.', 'online', at(1, () => import('../net/online.js').then((m) => m.onlineScreen(app)))],
     ['Local multiplayer', 'Two to four players on this computer.', 'local', at(2, () => localMenu(app))],
@@ -79,6 +80,15 @@ function localMenu(app) {
 // A slow flight over the place where the fight will be. The fighters are already standing there.
 export async function arenaScreen(app, { cfg, back }) {
   app.menuWorld(true); const stage = app.view.stage, valley = app.view.arena;
+  const maps=ARENAS.filter(a=>a.ready), title=h('h2',{}), detail=h('p',{}), counter=h('b',{class:'when'});
+  let index=Math.max(0,maps.findIndex(a=>a.id===app.settings.field));
+  function choose(delta){
+    index=(index+delta+maps.length)%maps.length;
+    const map=maps[index];title.textContent=map.name;detail.textContent=map.description;
+    counter.textContent='Arena '+(index+1)+' / '+maps.length;
+    cfg.settings={...cfg.settings,arena:map.id};app.settings.field=map.id;store.saveSettings(app.settings);
+    valley.landscape(map.id);app.audio.setField(map.id);if(delta)app.audio.ui('switch');
+  }
   const keys = Object.keys(MOODS); let mood = Math.max(0, keys.indexOf(app.settings.mood || 'gold')), busy = false;
   const when = h('b', { class: 'when' }), set = (i) => { mood = (i + keys.length) % keys.length; const k = keys[mood]; when.textContent = MOODS[k].label; app.settings.mood = k; store.saveSettings(app.settings); valley.setMood(k, 2.2); app.audio.ui('move'); };
   const fight = h('button', { class: 'go', 'data-first': '', onclick: () => begin() }, 'Fight');
@@ -86,13 +96,14 @@ export async function arenaScreen(app, { cfg, back }) {
   pad.onpointerdown = (e) => { pad.setPointerCapture(e.pointerId); last = e; }; pad.onlostpointercapture = () => { last = null; };
   pad.onpointermove = (e) => { if (!last || !stage.tour) return; stage.tour.free = 2.5; stage.tour.yaw -= (e.clientX - last.clientX) * 0.004; stage.tour.pitch = Math.max(-0.4, Math.min(0.9, stage.tour.pitch + (e.clientY - last.clientY) * 0.003)); last = e; };
   const root = h('div', { class: 'arena' }, pad, h('div', { class: 'sel-top' }, h('button', { class: 'back', 'aria-label': 'Back', onclick: () => leave() }, '‹'), h('div', {}, h('p', { class: 'eyebrow' }, 'Arena'))),
-    h('div', { class: 'place' }, h('h2', {}, 'Green Valley'), h('p', {}, 'A meadow between cliffs, a waterfall and a winding river. Boulders and trees can be broken.'),
+    h('div', { class: 'place' }, h('div',{class:'time'},h('button',{class:'step','aria-label':'Previous arena',onclick:()=>choose(-1)},'‹'),counter,h('button',{class:'step','aria-label':'Next arena',onclick:()=>choose(1)},'›')), title,detail,
       h('div', { class: 'time' }, h('button', { class: 'step', 'aria-label': 'Earlier light', onclick: () => set(mood - 1) }, '‹'), when, h('button', { class: 'step', 'aria-label': 'Later light', onclick: () => set(mood + 1) }, '›')), fight),
-    hints(['Drag', 'Look round'], ['← →', 'Time of day'], ['Enter', 'Fight'], ['Esc', 'Back']));
-  const leave = () => { if (busy) return; stage.tour = null; valley.setMood('gold', 1.6); app.stageHero(true); back(); };
+    hints(['Drag', 'Look round'], ['← →', 'Arena'], ['↑ ↓','Light'], ['Enter', 'Fight'], ['Esc', 'Back']));
+  choose(0);
+  const leave = () => { if (busy) return; valley.landscape();app.audio.setField('valley');stage.tour = null; valley.setMood('gold', 1.6); app.stageHero(true); back(); };
   const begin = () => { if (busy) return; busy = true; app.audio.ui('fight'); root.classList.add('out'); app.startMatch(cfg); };
   when.textContent = MOODS[keys[mood]].label; valley.setMood(keys[mood], 2.2);
-  app.show(root, { cls: 'arena', back: leave, focus: fight, on: (a) => { if (a === 'left') { set(mood - 1); return true; } if (a === 'right') { set(mood + 1); return true; } return false; }, stick: (x, y, dt) => { if (stage.tour) { stage.tour.free = 2.5; stage.tour.yaw += x * dt * 1.6; stage.tour.pitch = Math.max(-0.4, Math.min(0.9, stage.tour.pitch + y * dt)); } } });
+  app.show(root, { cls: 'arena', back: leave, focus: fight, on: (a) => { if(a==='left'||a==='right'){choose(a==='left'?-1:1);return true} if(a==='up'||a==='down'){set(mood+(a==='up'?1:-1));return true} return false; }, stick: (x, y, dt) => { if (stage.tour) { stage.tour.free = 2.5; stage.tour.yaw += x * dt * 1.6; stage.tour.pitch = Math.max(-0.4, Math.min(0.9, stage.tour.pitch + y * dt)); } } });
   stage.startTour();
   // set the fighters down once the camera has left them
   setTimeout(() => { if (root.isConnected && stage.tour && !busy) stage.field(spotsFor(cfg)).catch((e) => console.error(e)); }, 1500);

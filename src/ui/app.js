@@ -157,7 +157,7 @@ export class App {
     this.mode = 'menu'; this.view.detach(); this.view.ensureWorld();
     const stage = this.view.stage; stage.active = true;
     if (!keepField) { if (stage.tour) stage.tour = null; if (this.view.arena.moodName !== 'gold') this.view.arena.setMood('gold', 2); this.stageHero(); }
-    this.audio.scene?.('menu');
+    this.view.arena.landscape(); this.audio.setField('valley');this.audio.scene?.('menu');
   }
   startAttract() { this.menuWorld(); } // the older screens call it by this name
   // Who stands on the rock in the menus: the fighter this player used last.
@@ -289,7 +289,7 @@ export class App {
     }));
     const settings = { mode: s.mode, bestOf: s.bestOf, roundTime: s.roundTime };
     if (s.seed) settings.seed = Number(s.seed) >>> 0;
-    this.startMatch({ slots, settings, devices: s.slots.map((x) => (x.device === 'ai' ? null : x.device)) });
+    arenaScreen(this,{cfg:{slots,settings,devices:s.slots.map(x=>x.device==='ai'?null:x.device)},back:()=>this.setupScreen()});
   }
 
   // Choose one fighter on the 3D selection screen, then return to the screen that asked.
@@ -307,6 +307,8 @@ export class App {
     this.view.ensureWorld(); const stage = this.view.stage; stage.active = true;
     this.mode = 'loading'; this.lastCfg = cfg; this.failed = false;
     const token = this.loadToken = {}, defs = cfg.slots.map((x) => x.def);
+    cfg.settings={arena:this.settings.field||'valley',...cfg.settings};
+    this.view.arena.landscape(cfg.settings.arena);this.audio.setField(cfg.settings.arena);
     this.view.arena.setMood(this.settings.mood || 'gold', 1.6);
     // everyone takes their place in the meadow while the camera is on its way there
     if (stage.mode !== 'field' || stage.actors.length !== defs.length || defs.some((d, i) => stage.actors[i]?.fv.poolKey !== this.view.pool.key(d))) {

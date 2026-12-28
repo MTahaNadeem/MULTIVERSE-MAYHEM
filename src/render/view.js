@@ -150,7 +150,7 @@ export class BattleView {
 
   attach(info) {
     this.detach();
-    this.ensureWorld(info.arena);
+    this.ensureWorld(); this.arena.landscape(info.arena.id);
     this.info = info;
     // the director picks up from wherever the menu camera is, so there is no cut
     this.director = new Director(this.camera); this.director.setAspect(this.size.w / this.size.h);
@@ -176,7 +176,7 @@ export class BattleView {
       coverIndex: (uid) => parseInt(String(uid).slice(1), 10),
       isRoundEndingKo: (e) => this.isRoundEndingKo(e),
       ghost: () => {},
-      groundAt: (x, z) => heightAt(x, z, info.arena.radius || 19),
+      groundAt: (x, z) => info.arena.id!=='valley'?0:heightAt(x, z, info.arena.radius || 19),
       // is a point inside a standing cover object (camera collision)?
       covers: (x, y, z, pad) => {
         const cv = this.cur?.cv; if (!cv) return false;
@@ -217,7 +217,7 @@ export class BattleView {
     if (!this.info) return;
     for (const f of this.fighters) if (f) this.pool.give(f);
     for (const c of this.clones.values()) { c.root.removeFromParent(); c.dispose(); }
-    this.vfx.clear(); this.arena.reset();
+    this.vfx.clear(); this.arena.landscape(); this.arena.reset();
     this.stage.resume(this.director);
     this.fighters = []; this.rigs = []; this.clones = new Map();
     this.cur = this.prev = this.snap = this.info = this.ctx = null;
