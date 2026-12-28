@@ -1,11 +1,11 @@
 # MULTIVERSE MAYHEM: Who Would Win?
 
-A private browser fighting game for a small group of friends, version 0.8.0-local. The first arena, Green Valley, has stylised daylight, rigged fighters and a third-person camera. You can play yourself or let the AI fight.
+A private browser fighting game for a small group of friends, version 0.8.1-local. The first arena, Green Valley, has stylised daylight, rigged fighters and a third-person camera. You can play yourself or let the AI fight.
 
 - 28 built-in fighters and a local 3D model importer. Each fighter has 4 abilities and an ultimate. 13 can also transform
 - Balanced, Power Scaling and Chaos modes
 - 1v1, 2v2, free-for-all, 2v1 handicap, and co-op against a boss
-- Up to 4 local players on keyboard + mouse, a second keyboard layout and gamepads, plus AI fighters (up to 8 per match)
+- Up to 4 local players on one shared keyboard and gamepads, plus AI fighters (up to 8 per match)
 - Speech bubbles in English, Roman Urdu and Urdu
 - Replays, tournaments and a fighter editor
 
@@ -48,9 +48,12 @@ Press **F3** in game for the measured fps and frame times.
 
 | Player | Controls |
 |---|---|
-| Keyboard + mouse | Move W A S D · Camera mouse (click the game to capture the mouse; Esc releases it) · Light left click (or J) · Heavy right click (or K) · Jump Space (press again in the air to double jump) · Dash Left Shift (hold to sprint) · Dodge Left Ctrl · Block hold F · Grab R · Specials Q E C V · Ultimate X · Transform T · Switch target Tab · Lock-on middle click or Z · Taunt G · Pause Esc |
-| Keyboard, arrows | Move arrows · Light . · Heavy / · Grab ; · Jump Enter · Dash Right Ctrl · Dodge Num 0 · Block hold Right Shift · Abilities 7 8 9 0 · Ultimate - · Transform = · Taunt ' · Switch target \ |
+| Keyboard, playing alone | Move W A S D · Jump Space (press again in the air to double jump) · Dash Num 0 (hold to sprint) · Punch Num 4 · Heavy Num 5 · Block hold Num 6 · Dodge Num 1 · Grab Num 2 · Transform Num 3 · Abilities Num 7 8 9 + · Ultimate Num Enter · Next opponent Num * · Lock camera Num / · Taunt Num . · Pause Esc |
+| Shared keyboard, player 1 | Move W A S D · Jump Space · Dash B · Punch F · Heavy G · Block hold H · Grab R · Dodge T · Transform Y · Abilities 1 2 3 4 · Ultimate N · Next opponent Tab · Lock camera 6 · Taunt 5 · Pause Esc |
+| Shared keyboard, player 2 | Move arrows · Jump Num 0 · Dash Num . · Punch Num 4 · Heavy Num 5 · Block hold Num 6 · Dodge Num 1 · Grab Num 2 · Transform Num 3 · Abilities Num 7 8 9 + · Ultimate Num Enter · Next opponent Num * · Lock camera Num / · Taunt Num - |
 | Gamepad (Xbox) | Move left stick · Camera right stick · Light X · Heavy Y · Jump A · Dodge B · Block hold RB · Dash RT (hold to sprint) · Grab LT · Specials LB + X/Y/B/A · Ultimate LB + RT · Transform LB + LT · Target R3 · Lock-on L3 · Taunt View · Pause Menu |
+
+Every key can be changed: Settings, then **Change keys** (also in Local multiplayer and in the pause menu). There is a ready-made layout for keyboards without a number pad. The mouse does nothing in a fight unless you put a move on it or turn on "Mouse turns the camera" in Settings.
 
 In the air, light attack is an air kick and heavy attack is a slam.
 

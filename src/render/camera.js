@@ -217,6 +217,12 @@ export class Director {
       const maxTurn = (sep < 2 ? 2.2 : 5) * dt;
       this.yaw = wrap(this.yaw + Math.max(-maxTurn, Math.min(maxTurn, wrap(goal - this.yaw) * Math.min(1, dt * 8))));
     } else if (!this.chaseInit) { this.yaw = f.face + Math.PI; this.chaseInit = true; }
+    else if (this.lookIdle > 1.2 && this.ran && dt > 0) {
+      // unlocked and nobody is turning the camera: drift round behind the way the fighter runs
+      const dx = f.x - this.ran.x, dz = f.z - this.ran.z, v = Math.hypot(dx, dz) / dt, g = wrap(Math.atan2(-dx, -dz) - this.yaw);
+      if (v > 1 && v < 40 && Math.abs(g) < 2.3) this.yaw = wrap(this.yaw + g * Math.min(1, dt * 0.9));
+    }
+    this.ran = { x: f.x, z: f.z };
     const pitch = this.pitch + (tg ? Math.max(0, tg.y - f.y) * 0.03 : 0);
     let dist = (3.3 + Math.max(0, Math.min(sep - 3, 10)) * 0.22) * this.zoom * Math.max(0.85, h);
     // Up close, swing round to the side so that your own fighter never hides the other one.

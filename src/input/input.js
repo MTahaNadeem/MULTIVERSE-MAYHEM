@@ -1,5 +1,5 @@
-// Local input. "kbA" is keyboard + mouse (the main layout, with mouse-look); "kbB" is the
-// arrow-key layout so a second person can share the keyboard; up to four gamepads (Xbox layout).
+// Local input. "kbA" is the first person on the keyboard, "kbB" a second person sharing it, plus up
+// to four gamepads (Xbox layout). Nothing is on the mouse unless a player puts it there.
 // Each device produces { x, y, held, pressed, lx, ly } where x/y is the move stick in screen
 // space (y = up/forward), held/pressed are button bit masks and lx/ly is camera look input.
 // Key bindings can be changed; changes are saved in this browser.
@@ -10,53 +10,90 @@ export const BTN = {
   JUMP: 16384, DASH: 32768, LOCK: 65536,
 };
 
+// The actions a player can put on any key, in the groups the "Change keys" screen shows.
+export const ACTIONS = [
+  ['Moving', [['up', 'Forward'], ['down', 'Back'], ['left', 'Left'], ['right', 'Right'], ['JUMP', 'Jump', 'twice for a double jump'], ['DASH', 'Dash', 'hold to sprint'], ['DODGE', 'Dodge']]],
+  ['Fighting', [['LIGHT', 'Punch'], ['HEAVY', 'Heavy attack'], ['BLOCK', 'Block', 'hold'], ['GRAB', 'Grab']]],
+  ['Abilities', [['AB1', 'Ability 1'], ['AB2', 'Ability 2'], ['AB3', 'Ability 3'], ['AB4', 'Ability 4'], ['ULT', 'Ultimate'], ['TRANSFORM', 'Transform']]],
+  ['Other', [['TARGET', 'Next opponent'], ['LOCK', 'Lock camera on opponent'], ['TAUNT', 'Taunt']]],
+];
+// Three keyboard layouts. One player has the whole keyboard (kbA). When two share it, player 1
+// changes to the left-hand keys (kbS) and player 2 has the arrows and the number pad (kbB).
+// Ctrl and Alt are never used, because Ctrl+W would close the game. Neither is Shift with the
+// number pad: Windows lets go of Shift whenever a number-pad key is pressed.
 // Mouse buttons are written as Mouse0 (left), Mouse1 (middle), Mouse2 (right), Mouse3/Mouse4 (side).
 export const DEFAULT_KB = {
   kbA: {
-    label: 'Keyboard + mouse',
-    up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'],
-    LIGHT: ['Mouse0', 'KeyJ'], HEAVY: ['Mouse2', 'KeyK'], GRAB: ['KeyR'], DODGE: ['ControlLeft', 'Mouse3', 'KeyL'], BLOCK: ['KeyF'],
-    JUMP: ['Space'], DASH: ['ShiftLeft'],
-    AB1: ['KeyQ'], AB2: ['KeyE'], AB3: ['KeyC'], AB4: ['KeyV'], ULT: ['KeyX'], TRANSFORM: ['KeyT'], TAUNT: ['KeyG'], TARGET: ['Tab'], LOCK: ['Mouse1', 'KeyZ'], PAUSE: ['Escape'],
+    label: 'Playing alone',
+    up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], JUMP: ['Space'], DASH: ['Numpad0'],
+    LIGHT: ['Numpad4'], HEAVY: ['Numpad5'], BLOCK: ['Numpad6'], DODGE: ['Numpad1'], GRAB: ['Numpad2'], TRANSFORM: ['Numpad3'],
+    AB1: ['Numpad7'], AB2: ['Numpad8'], AB3: ['Numpad9'], AB4: ['NumpadAdd'], ULT: ['NumpadEnter'],
+    TAUNT: ['NumpadDecimal'], TARGET: ['NumpadMultiply'], LOCK: ['NumpadDivide'], PAUSE: ['Escape'],
+  },
+  kbS: {
+    label: 'Sharing: player 1',
+    up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], JUMP: ['Space'], DASH: ['KeyB'],
+    LIGHT: ['KeyF'], HEAVY: ['KeyG'], BLOCK: ['KeyH'], GRAB: ['KeyR'], DODGE: ['KeyT'], TRANSFORM: ['KeyY'],
+    AB1: ['Digit1'], AB2: ['Digit2'], AB3: ['Digit3'], AB4: ['Digit4'], ULT: ['KeyN'],
+    TAUNT: ['Digit5'], TARGET: ['Tab'], LOCK: ['Digit6'], PAUSE: ['Escape'],
   },
   kbB: {
-    label: 'Keyboard (arrows)',
-    up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'],
-    LIGHT: ['Period', 'Numpad1'], HEAVY: ['Slash', 'Numpad2'], GRAB: ['Semicolon', 'Numpad3'], DODGE: ['Numpad0'], BLOCK: ['ShiftRight', 'NumpadEnter'],
-    JUMP: ['Enter'], DASH: ['ControlRight', 'NumpadDecimal'],
-    AB1: ['Digit7', 'Numpad4'], AB2: ['Digit8', 'Numpad5'], AB3: ['Digit9', 'Numpad6'], AB4: ['Digit0', 'Numpad7'], ULT: ['Minus', 'Numpad8'], TRANSFORM: ['Equal', 'Numpad9'], TAUNT: ['Quote'], TARGET: ['Backslash', 'NumpadAdd'], PAUSE: ['Backspace'],
+    label: 'Sharing: player 2',
+    up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], JUMP: ['Numpad0'], DASH: ['NumpadDecimal'],
+    LIGHT: ['Numpad4'], HEAVY: ['Numpad5'], BLOCK: ['Numpad6'], DODGE: ['Numpad1'], GRAB: ['Numpad2'], TRANSFORM: ['Numpad3'],
+    AB1: ['Numpad7'], AB2: ['Numpad8'], AB3: ['Numpad9'], AB4: ['NumpadAdd'], ULT: ['NumpadEnter'],
+    TAUNT: ['NumpadSubtract'], TARGET: ['NumpadMultiply'], LOCK: ['NumpadDivide'],
   },
 };
-const BIND_KEY = 'mm-bindings-v2';
+// The same idea for keyboards without a number pad.
+export const NO_NUMPAD = {
+  kbA: {
+    ...DEFAULT_KB.kbA, LIGHT: ['KeyJ'], HEAVY: ['KeyK'], BLOCK: ['KeyL'], DODGE: ['KeyN'], GRAB: ['Semicolon'], TRANSFORM: ['KeyM'], DASH: ['KeyH'],
+    AB1: ['KeyU'], AB2: ['KeyI'], AB3: ['KeyO'], AB4: ['KeyP'], ULT: ['Enter'], TAUNT: ['BracketLeft'], TARGET: ['Tab'], LOCK: ['KeyY'],
+  },
+  kbB: {
+    ...DEFAULT_KB.kbB, LIGHT: ['Period'], HEAVY: ['Slash'], BLOCK: ['Quote'], DODGE: ['Comma'], GRAB: ['Semicolon'], TRANSFORM: ['Equal'], JUMP: ['Enter'], DASH: ['ShiftRight'],
+    AB1: ['Digit7'], AB2: ['Digit8'], AB3: ['Digit9'], AB4: ['Digit0'], ULT: ['Minus'], TAUNT: ['BracketLeft'], TARGET: ['Backslash'], LOCK: ['BracketRight'],
+  },
+};
+const BIND_KEY = 'mm-bindings-v3';
 export function loadBindings() {
   let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(BIND_KEY) || '{}'); } catch { saved = {}; }
+  try { saved = JSON.parse(localStorage.getItem(BIND_KEY) || '{}') || {}; } catch { saved = {}; }
   const out = {};
-  for (const [id, m] of Object.entries(DEFAULT_KB)) out[id] = { ...m, ...(saved[id] || {}) };
+  for (const [id, m] of Object.entries(DEFAULT_KB)) {
+    out[id] = { ...m };
+    for (const [k, v] of Object.entries(saved[id] || {})) if (k !== 'label' && k !== 'PAUSE' && Array.isArray(m[k]) && Array.isArray(v) && v.length && v.every((c) => typeof c === 'string')) out[id][k] = v;
+  }
   return out;
 }
 export function saveBindings(b) {
   const diff = {};
   for (const [id, m] of Object.entries(b)) for (const [k, v] of Object.entries(m)) if (k !== 'label' && JSON.stringify(v) !== JSON.stringify(DEFAULT_KB[id][k])) (diff[id] || (diff[id] = {}))[k] = v;
-  localStorage.setItem(BIND_KEY, JSON.stringify(diff));
+  try { localStorage.setItem(BIND_KEY, JSON.stringify(diff)); return true; } catch { return false; }
 }
-export const KEYNAME = (c) => c.replace(/^Key/, '').replace(/^Digit/, '').replace('Mouse0', 'LMB').replace('Mouse2', 'RMB').replace('Mouse1', 'MMB').replace(/Mouse([34])/, 'Mouse $1').replace('ControlLeft', 'Ctrl').replace('ShiftLeft', 'Shift').replace('Escape', 'Esc').replace('Minus', '-').replace('Equal', '=').replace('Period', '.').replace('Backslash', '\\').replace('Slash', '/').replace('Semicolon', ';').replace('Quote', "'").replace(/^Numpad/, 'Num ');
-
-export const CONTROL_HELP = {
-  kbA: 'Move WASD · Camera mouse (click the game to capture it) · Light LMB · Heavy RMB · Jump Space (twice to double-jump) · Dash Shift (hold to sprint) · Dodge Ctrl · Block hold F · Grab R · Specials Q E C V · Ultimate X · Transform T · Target Tab · Lock-on MMB / Z · Pause Esc',
-  kbB: 'Move arrows · Light . · Heavy / · Grab ; · Jump Enter · Dash Right Ctrl · Dodge Num 0 · Block hold Right Shift · Abilities 7 8 9 0 · Ultimate - · Transform = · Taunt \' · Target \\',
-  pad: 'Move left stick · Camera right stick · Light X · Heavy Y · Jump A · Dodge B · Block hold RB · Dash RT (hold to sprint) · Grab LT · Specials LB + X/Y/B/A · Ultimate LB + RT · Transform LB + LT · Target R3 · Lock-on L3 · Taunt View · Pause Menu',
+const NAMES = {
+  Escape: 'Esc', CapsLock: 'Caps Lock', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+  Minus: '-', Equal: '=', Period: '.', Comma: ',', Slash: '/', Backslash: '\\', IntlBackslash: '\\', Semicolon: ';', Quote: "'", Backquote: '`', BracketLeft: '[', BracketRight: ']',
+  NumpadAdd: 'Num +', NumpadSubtract: 'Num -', NumpadMultiply: 'Num *', NumpadDivide: 'Num /', NumpadDecimal: 'Num .', NumpadEnter: 'Num Enter',
+  Mouse0: 'Left click', Mouse1: 'Middle click', Mouse2: 'Right click', Mouse3: 'Mouse 4', Mouse4: 'Mouse 5',
 };
+export const KEYNAME = (c = '') => NAMES[c] || c.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
+// The same name, short enough for the round dials in a fight.
+export const KEYCAP = (c) => KEYNAME(c).replace(/^Num |^(Left|Right) (?=Shift)| Lock$| click$/g, '').replace('Enter', 'Ent').replace('Backspace', 'Bksp').replace('Middle', 'Mid');
+// Keys that belong to the browser or to Windows and can't be used safely in a fight.
+export const RESERVED = (code) => !code || /^(Control|Alt|Meta|OS|F\d+$|ContextMenu|NumLock|ScrollLock|PrintScreen|Pause$|Escape|Audio|Media|Browser|Launch|Unidentified)/.test(code);
+const PAD_HELP = 'Move left stick · Camera right stick · Punch X · Heavy attack Y · Jump A · Dodge B · Block hold RB · Dash RT (hold to sprint) · Grab LT · Abilities LB + X/Y/B/A · Ultimate LB + RT · Transform LB + LT · Next opponent R3 · Lock camera L3 · Taunt View · Pause Menu';
 
 export class InputManager {
   constructor() {
     this.down = new Set(); this.edge = new Set(); this.enabled = false; this.prevPad = [];
     this.bindings = loadBindings();
-    this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; this.captureEl = null;
+    this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0; this.captureEl = null; this.shared = false;
     this.onKey = (e) => {
       const typing = e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
       if (e.type === 'keydown') { if (!e.repeat) { this.down.add(e.code); this.edge.add(e.code); } } else this.down.delete(e.code);
-      // Ctrl is the dodge key, so stop Ctrl+S/D/A/R etc. doing browser things during a match
+      // stop Ctrl+S, Ctrl+D and the like doing browser things during a match
       if (this.enabled && !typing && !document.querySelector('#ui .overlay') && (this.isGameKey(e.code) || e.ctrlKey)) e.preventDefault();
     };
     this.onMouse = (e) => {
@@ -79,7 +116,15 @@ export class InputManager {
     this.refreshKeys();
   }
   refreshKeys() { this.allKeys = new Set(Object.values(this.bindings).flatMap((m) => Object.entries(m).filter(([k]) => k !== 'label').flatMap(([, v]) => v))); }
-  setBindings(b) { this.bindings = b; saveBindings(b); this.refreshKeys(); }
+  setBindings(b) { this.bindings = b; this.refreshKeys(); this.down.clear(); this.edge.clear(); return saveBindings(b); }
+  // The keys a device uses: player 1 changes to the left-hand layout while the keyboard is shared.
+  layout(dev, shared = this.shared) { return this.bindings[dev === 'kbA' && shared ? 'kbS' : dev]; }
+  // One line that lists every control of a device, with the keys really in use.
+  help(dev, shared = this.shared) {
+    if (String(dev).startsWith('pad')) return PAD_HELP;
+    const m = this.layout(dev, shared); if (!m) return ''; const n = (k) => m[k].map(KEYNAME).join(' or ');
+    return 'Move ' + ['up', 'left', 'down', 'right'].map(n).join(' ') + ' · ' + ACTIONS.flatMap(([, l]) => l).slice(4).map(([k, l]) => l + ' ' + n(k)).join(' · ') + (dev === 'kbA' ? ' · Pause Esc' : '');
+  }
   isGameKey(code) { return this.allKeys.has(code); }
   locked() { return !!this.captureEl && document.pointerLockElement === this.captureEl; }
   // The element mouse-look captures (the game canvas) while a match is on.
@@ -97,14 +142,14 @@ export class InputManager {
   poll() {
     const res = {};
     for (const id of ['kbA', 'kbB']) {
-      const m = this.bindings[id];
+      const m = this.layout(id);
       const has = (keys) => keys && keys.some((k) => this.down.has(k)), hit = (keys) => keys && keys.some((k) => this.edge.has(k));
       const x = (has(m.right) ? 1 : 0) - (has(m.left) ? 1 : 0), y = (has(m.up) ? 1 : 0) - (has(m.down) ? 1 : 0);
       let held = 0, pressed = 0;
       for (const [name, bit] of Object.entries(BTN)) { if (!m[name]) continue; if (has(m[name])) held |= bit; if (hit(m[name])) pressed |= bit; }
       res[id] = { x, y, held, pressed, lx: 0, ly: 0, zoom: 0 };
     }
-    // mouse-look belongs to the keyboard + mouse layout
+    // turning the camera with the mouse belongs to player 1
     res.kbA.lx = this.mouseDX; res.kbA.ly = this.mouseDY; res.kbA.zoom = this.wheel; res.kbA.mouse = true;
     this.mouseDX = this.mouseDY = this.wheel = 0;
     this.edge.clear();

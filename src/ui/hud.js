@@ -159,13 +159,14 @@ export class HUD {
 
   // Four abilities and the ultimate as small dials that refill.
   abilityDials(g, f, x, y, u, right, device, def) {
-    const keys = device?.startsWith('pad') ? PAD_KEYS : this.settings.keys?.[device] || ['Q', 'E', 'C', 'V', 'X'], n = Math.min(4, f.cds.length), r = 2.1 * u, step = 5.3 * u, all = n + 1;
+    const keys = device?.startsWith('pad') ? PAD_KEYS : this.settings.keys?.[device] || ['', '', '', '', ''], n = Math.min(4, f.cds.length), r = 2.1 * u, step = 5.3 * u, all = n + 1;
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (let k = 0; k < all; k++) {
       const ult = k === n, cd = ult ? null : f.cds[k], cx = right ? x - r - (all - 1 - k) * step : x + r + k * step, left = ult ? 1 - clamp(f.um / 100, 0, 1) : cd[0] > 0 ? clamp(cd[0] / cd[1], 0, 1) : 0, ok = ult ? f.um >= 100 : cd[0] <= 0 && cd[2];
       g.fillStyle = COAL; g.beginPath(); g.arc(cx, y, r, 0, 7); g.fill(); g.lineWidth = 0.26 * u; g.strokeStyle = LINE; g.stroke();
       g.strokeStyle = ok ? (ult ? AMBER : INK) : 'rgba(244,239,228,.5)'; g.beginPath(); g.arc(cx, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left)); g.stroke();
-      g.font = `600 ${2 * u}px ${F_UI}`; g.fillStyle = ok ? (ult ? AMBER : INK) : 'rgba(244,239,228,.45)'; g.fillText(!ult && cd[0] > 0.95 ? Math.ceil(cd[0]) : keys[k], cx, y + 0.1 * u);
+      const cap = !ult && cd[0] > 0.95 ? String(Math.ceil(cd[0])) : String(keys[k] ?? '');
+      g.font = `600 ${(cap.length > 3 ? 1.1 : cap.length > 1 ? 1.55 : 2.1) * u}px ${F_UI}`; g.fillStyle = ok ? (ult ? AMBER : INK) : 'rgba(244,239,228,.45)'; g.fillText(cap, cx, y + 0.1 * u);
     }
     g.restore();
   }

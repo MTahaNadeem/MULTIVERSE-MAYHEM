@@ -6,6 +6,7 @@ import { GAME } from '../config.js';
 import { MOODS } from '../render/valley.js';
 import { Match } from '../sim/match.js';
 import { studio } from '../models/studio.js';
+import { controlsScreen } from './controls.js';
 
 const hints = (...l) => h('div', { class: 'hints corner' }, l.map(([k, t]) => h('span', {}, h('kbd', {}, k), t)));
 const mark = () => h('div', { class: 'mark' }, h('b', {}, 'Multiverse'), h('span', {}, 'Mayhem'));
@@ -65,11 +66,12 @@ function localMenu(app) {
   const start = (n) => app.pick({ seats: devs.slice(0, n).map((device, i) => ({ label: who[i], device })), title: `${n} players`, back: () => localMenu(app),
     done: (p) => arenaScreen(app, { back: () => localMenu(app), cfg: { slots: p.map((x, i) => ({ def: x.def, team: i, control: 'human' })), settings: { mode: 'balanced', bestOf: 3 }, devices: devs.slice(0, n) } }) });
   list(app, { title: 'Local multiplayer', back: () => mainMenu(app, 2), items: [
-    ['Two players', 'Keyboard and mouse, plus the arrow keys. Gamepads can take over in Custom battle.', 'local', () => start(2)],
+    ['Two players', 'One keyboard: player 1 on the left, player 2 on the arrows and number pad.', 'local', () => start(2)],
     ['Three players', 'Two on the keyboard and one gamepad. Last one standing wins.', 'online', () => start(3)],
     ['Four players', 'Two on the keyboard and two gamepads. Last one standing wins.', 'far', () => start(4)],
     ['Co-op against a boss', 'Fight side by side.', 'watch', () => app.custom('coop', 2)],
-    ['Choose controls', 'Decide who uses which device.', 'settings', () => app.custom('1v1', 2)],
+    ['Change keys', 'Put every move on the key you like.', 'settings', () => controlsScreen(app, () => localMenu(app), 'kbS')],
+    ['Choose devices', 'Decide who uses the keyboard and who uses a gamepad.', 'settings', () => app.custom('1v1', 2)],
   ] });
 }
 

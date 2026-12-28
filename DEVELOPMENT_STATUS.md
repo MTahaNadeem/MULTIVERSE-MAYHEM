@@ -1,6 +1,25 @@
-# Multiverse Mayhem • 0.8.0-local
+# Multiverse Mayhem • 0.8.1-local
 
 Private build. Nothing has been published, uploaded or pushed. The comparison with Strada and the roadmap are in `docs/STRADA_COMPARISON.md`.
+
+## What changed in 0.8.1
+
+- **Attacks are on the number pad.** The mouse, Q, E, X, C and V no longer do anything in a fight.
+- **Every key can be changed** in Settings, Local multiplayer or the pause menu. Choosing a key that is already used swaps the two moves. Changes are saved in the browser.
+- Two people sharing a keyboard each have their own keys: player 1 on the left, player 2 on the arrows and number pad.
+- The mouse no longer turns the camera unless you switch that on in Settings.
+
+| Check (0.8.1, installed Chrome) | Result |
+|---|---|
+| Every number-pad move in a fight; old keys and mouse do nothing | PASSED |
+| Changing, swapping, cancelling, refused keys, mouse buttons, saved after a refresh | PASSED |
+| Changing a key from the pause menu; Esc returns to it | PASSED |
+| Two people on one keyboard: moving, attacking and abilities, also at the same moment | PASSED |
+| Selection, versus and arena screens | PASSED |
+| "I have no number pad" and "Reset these keys" buttons; using an ability on a key changed in mid-fight | PASSED |
+| No key used twice in any layout | PASSED |
+| Change keys screen looked at in a 1600×900 screenshot | PASSED |
+| Full match to the statistics screen, tournament, Fighter Studio | NOT REPEATED since 0.8.0 |
 
 ## What changed in 0.8.0
 
@@ -18,7 +37,7 @@ Private build. Nothing has been published, uploaded or pushed. The comparison wi
 | Game crashed when a match ended, so no victory or statistics screen | The match was released while its display was still being drawn |
 | Escape closed the pause menu and reopened it | One key press was handled twice |
 | Enter did nothing in the pause menu | It is also player 2's jump key |
-| Ability buttons showed 1–5 | The real keys are Q, E, C, V and X |
+| Ability buttons showed 1–5 | The dials ignored the real key settings |
 | Mouse attacks did nothing in shared-keyboard play | The mouse was only read in single-player |
 | Some portraits had black faces | They were taken before the skin texture had loaded |
 | Every other grass blade was black | The back of each blade was lit from below |

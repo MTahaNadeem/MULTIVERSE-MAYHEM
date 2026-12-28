@@ -30,7 +30,7 @@ export class Nav {
   }
   do(a, e) {
     document.body.classList.add('keys');
-    const over = document.querySelector('#ui .overlay');
+    const over = [...document.querySelectorAll('#ui .overlay')].pop(); // the one on top
     if (!over && this.screen.on?.(a, e)) return true;
     if (a === 'back') { const x = over ? over.querySelector('[data-back]') : null; if (x) { x.click(); return true; } if (!over && this.screen.back) { this.app.audio.ui('back'); this.screen.back(); return true; } return false; }
     if (a === 'ok') { const f = document.activeElement; if (f && this.root.contains(f)) { f.click(); return true; } return false; }

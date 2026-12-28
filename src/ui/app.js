@@ -4,7 +4,8 @@ import { studio } from '../models/studio.js';
 import { slots as modelSlots } from '../models/files.js';
 import { BattleView, TEAM_COLORS } from '../render/view.js';
 import { AudioEngine, CHANNELS } from '../audio/audio.js';
-import { InputManager, CONTROL_HELP, KEYNAME } from '../input/input.js';
+import { InputManager, KEYNAME, KEYCAP } from '../input/input.js';
+import { controlsScreen, controlsOverlay } from './controls.js';
 import { Session } from '../game/session.js';
 import { store } from '../game/store.js';
 import { GAME, QUALITY } from '../config.js';
@@ -27,7 +28,7 @@ export const FORMATS = {
   '2v1':  { label: '2 vs 1', teams: () => [0, 0, 1], handicap: () => ({ 2: { hp: 2.45, power: 1.25 } }) },
   'coop': { label: 'Co-op vs boss', teams: (n) => [...new Array(n).fill(0), 1], handicap: (n) => ({ [n]: BOSS_BY_HEROES[n] }), boss: true },
 };
-export const DEVICES = [['ai', 'AI'], ['kbA', 'Keyboard left'], ['kbB', 'Keyboard right'], ['pad0', 'Gamepad 1'], ['pad1', 'Gamepad 2'], ['pad2', 'Gamepad 3'], ['pad3', 'Gamepad 4']];
+export const DEVICES = [['ai', 'AI'], ['kbA', 'Keyboard, player 1'], ['kbB', 'Keyboard, player 2'], ['pad0', 'Gamepad 1'], ['pad1', 'Gamepad 2'], ['pad2', 'Gamepad 3'], ['pad3', 'Gamepad 4']];
 const DIFFS = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard'], ['expert', 'Expert'], ['legendary', 'Legendary']];
 const WARMUPS = ['stand', 'shadowbox', 'neck', 'guard', 'kicks', 'stretch', 'stand', 'shoulders', 'knuckles', 'power', 'bounce', 'fold'];
 const PLAYER_ORDER = ['kbA', 'kbB', 'pad0', 'pad1'];
@@ -85,8 +86,11 @@ export class App {
   }
 
   // The key that is really bound to an action, so on-screen hints are always right.
-  keyFor(id, action) { return KEYNAME(this.input.bindings[id]?.[action]?.[0] || ''); }
-  hudSettings(extra = {}) { const keys = {}; for (const id of ['kbA', 'kbB']) keys[id] = ['AB1', 'AB2', 'AB3', 'AB4', 'ULT'].map((a) => this.keyFor(id, a)); return { keys, lang: this.settings.lang, damageNumbers: this.settings.damageNumbers, watermark: '', portrait: (def) => this.portraits.image(def), training: !!this.lastCfg?.training, ...extra }; }
+  keyFor(id, action) { return KEYNAME(this.input.layout(id)?.[action]?.[0]); }
+  hudKeys() { const keys = {}; for (const id of ['kbA', 'kbB']) keys[id] = ['AB1', 'AB2', 'AB3', 'AB4', 'ULT'].map((a) => KEYCAP(this.input.layout(id)[a][0])); return keys; }
+  // After a key was changed during a match: show the new one straight away.
+  keysChanged() { if (this.session?.hud) this.session.hud.settings.keys = this.hudKeys(); }
+  hudSettings(extra = {}) { return { keys: this.hudKeys(), lang: this.settings.lang, damageNumbers: this.settings.damageNumbers, watermark: '', portrait: (def) => this.portraits.image(def), training: !!this.lastCfg?.training, ...extra }; }
 
   resize() {
     if (this.mode === 'reel') return;
@@ -184,7 +188,7 @@ export class App {
   }
   endSession() {
     if (this.session) this.session.end();
-    this.session = null; this.input.enabled = false; this.input.setCapture(null);
+    this.session = null; this.input.enabled = false; this.input.shared = false; this.input.setCapture(null);
     removeEventListener('beforeunload', this.leaveGuard);
   }
   // Ctrl is the dodge key and Ctrl+W closes a tab, so ask before leaving a match.
@@ -313,6 +317,7 @@ export class App {
     }
     this.mode = 'live';
     const humans = cfg.devices.map((d, i) => (d ? i : -1)).filter((i) => i >= 0);
+    this.input.shared = cfg.devices.includes('kbA') && cfg.devices.includes('kbB');
     const cam = this.settings.camera;
     const follow = humans.length === 1 && cam !== 'cinematic' && cam !== 'overhead' ? humans[0] : -1;
     const n = cfg.slots.length;
@@ -326,7 +331,7 @@ export class App {
     this.view.director.sens = this.settings.mouseSens ?? 1;
     this.view.director.followFov = this.settings.fov ?? 55;
     this.input.enabled = true;
-    if (cfg.devices.includes('kbA')) this.input.setCapture($('#gl'), follow >= 0 && cfg.devices[follow] === 'kbA');
+    if (cfg.devices.some((d) => d?.startsWith('kb'))) this.input.setCapture($('#gl'), !!this.settings.mouseLook && follow >= 0 && cfg.devices[follow] === 'kbA');
     if (humans.length) addEventListener('beforeunload', this.leaveGuard);
     this.audio.scene?.('fight');
     cfg.onStart?.(this.session);
@@ -342,10 +347,20 @@ export class App {
     this.screenTick = () => {
       const m = this.session?.match; if (!m) return;
       if (skip && m.phase !== 'intro') skip.remove();
-      else if (skip && !skip.armed) { skip.armed = true; const key = (e) => { if (!skip.isConnected) { removeEventListener('keydown', key, true); return; } if (['Space', 'Enter'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); this.skipIntro(); } }; addEventListener('keydown', key, true); }
+      else if (skip && !skip.armed) { skip.armed = true; const key = (e) => { if (!skip.isConnected) { removeEventListener('keydown', key, true); return; } if (['Space', 'Enter', 'NumpadEnter'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); this.skipIntro(); } }; addEventListener('keydown', key, true); }
       if (skip?.isConnected && [...(navigator.getGamepads?.() || [])].some((p) => p?.buttons[0]?.pressed)) this.skipIntro();
       // the first three fights carry one line of help; after that it is in Settings and Pause
-      if (!taught && m.phase === 'fight') { taught = true; if (humans.length && (S.taught || 0) < 3 && !cfg.quiet) { S.taught = (S.taught || 0) + 1; store.saveSettings(S); const pad = humans[0].d.startsWith('pad'), T = pad ? [['X', 'Punch'], ['Y', 'Heavy'], ['RB', 'Block'], ['LB + X Y B A', 'Abilities'], ['LB + RT', 'Ultimate']] : humans[0].d === 'kbA' ? [['LIGHT', 'Punch'], ['HEAVY', 'Heavy'], ['BLOCK', 'Block'], ['DODGE', 'Dodge']].map(([a, t]) => [this.keyFor('kbA', a).replace('LMB', 'Click').replace('RMB', 'Right click'), t]).concat([[['AB1', 'AB2', 'AB3', 'AB4'].map((a) => this.keyFor('kbA', a)).join(' '), 'Abilities'], [this.keyFor('kbA', 'ULT'), 'Ultimate']]) : null; if (T) { const el = h('div', { class: 'teach' }, T.map(([k, t]) => h('span', {}, h('kbd', {}, k), t))); this.ui.append(el); setTimeout(() => { el.style.opacity = 0; }, 7000); setTimeout(() => el.remove(), 7800); } } }
+      if (!taught && m.phase === 'fight') {
+        taught = true; if (!humans.length || (S.taughtKeys || 0) >= 3 || cfg.quiet) return;
+        S.taughtKeys = (S.taughtKeys || 0) + 1; store.saveSettings(S);
+        const kb = humans.filter((x) => x.d.startsWith('kb')), use = kb.length ? kb : humans.slice(0, 1);
+        use.forEach(({ d }, n) => {
+          const k = (a) => this.keyFor(d, a), T = d.startsWith('pad') ? [['X', 'Punch'], ['Y', 'Heavy'], ['RB', 'Block'], ['LB + X Y B A', 'Abilities'], ['LB + RT', 'Ultimate']]
+            : [[k('LIGHT'), 'Punch'], [k('HEAVY'), 'Heavy'], [k('BLOCK'), 'Block'], [k('DODGE'), 'Dodge'], [['AB1', 'AB2', 'AB3', 'AB4'].map(k).join(' ').replace(/ Num /g, ' '), 'Abilities'], [k('ULT'), 'Ultimate']];
+          const el = h('div', { class: 'teach' + (use.length > 1 ? (n ? ' p2' : ' p1') : '') }, T.map(([a, t]) => h('span', {}, h('kbd', {}, a), t)));
+          this.ui.append(el); setTimeout(() => { el.style.opacity = 0; }, 9000); setTimeout(() => el.remove(), 9800);
+        });
+      }
     };
   }
   skipIntro() { if (this.session?.skipIntro?.()) this.audio.ui('ok'); }
@@ -354,18 +369,22 @@ export class App {
     const s = this.session; if (!s || this.mode !== 'live') return;
     this.pauseSeen = true; // the same key press must not open and close it
     if (this.lastCfg?.remote) { toast('Online matches cannot be paused.'); return; }
+    if (this.ui.querySelector('.overlay.keys')) return; // changing keys: that sheet closes first
     const existing = this.ui.querySelector('.overlay.pause');
     if (existing) { existing.remove(); s.paused = false; this.audio.ui('back'); return; }
     s.paused = true; document.exitPointerLock?.(); this.audio.ui('back');
     const resume = () => { ov.remove(); s.paused = false; this.pauseSeen = true; this.audio.ui('ok'); };
     const humans = this.lastCfg.devices.filter(Boolean), row = (t, fn, o = {}) => h('button', { class: 'nav', type: 'button', ...o, onpointerenter: (e) => e.currentTarget.focus({ preventScroll: true }), onclick: fn }, t);
+    const keys = h('div', { class: 'sub keyhelp' }), help = () => keys.replaceChildren(...[...new Set(humans.map((d) => (d.startsWith('pad') ? 'pad' : d)))].map((d) => h('p', {}, h('b', {}, (d === 'pad' ? 'Gamepad' : deviceLabel(d)) + ': '), this.input.help(d))));
     const ov = h('div', { class: 'overlay pause live' }, h('div', { class: 'panel', 'data-loop': '' },
       h('h3', {}, 'Paused'),
       row('Resume', resume, { 'data-first': '', 'data-back': '' }),
       row('Restart match', () => { ov.remove(); this.startMatch({ ...this.lastCfg, settings: { ...this.lastCfg.settings, seed: undefined } }); }),
+      row('Change keys', (e) => { const from = e.currentTarget; controlsOverlay(this, this.input.shared ? 'kbS' : humans.includes('kbB') ? 'kbB' : 'kbA', () => { help(); this.pauseSeen = true; from.focus({ preventScroll: true }); }); }),
       this.lastCfg.onQuit ? null : row('Change fighters', () => { ov.remove(); this.endSession(); this.lastCfg.slots.length === 2 ? mainMenu(this) : this.setupScreen(); }),
       row('Quit to menu', () => { ov.remove(); this.endSession(); this.mode = 'menu'; (this.lastCfg.onQuit || (() => this.home()))(); }),
-      humans.length ? h('div', { class: 'sub' }, [...new Set(humans.map((d) => (d.startsWith('pad') ? 'pad' : d)))].map((d) => h('p', {}, h('b', {}, (d === 'pad' ? 'Gamepad' : deviceLabel(d)) + ': '), CONTROL_HELP[d]))) : null));
+      keys));
+    help();
     this.ui.append(ov); ov.querySelector('.nav').focus({ preventScroll: true });
   }
 
@@ -468,6 +487,7 @@ export class App {
     const vol = (k, label) => field(`${label}: ${Math.round(S.volume[k] * 100)}%`, h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: S.volume[k], oninput: (e) => { S.volume[k] = +e.target.value; e.target.parentElement.firstChild.textContent = `${label}: ${Math.round(S.volume[k] * 100)}%`; this.audio.setVolumes(S.volume); save(); } }));
     this.show(h('div', { class: 'screen' },
       h('div', { class: 'top' }, h('button', { class: 'back', 'aria-label': 'Back', onclick: () => this.home() }, '‹'), h('h2', {}, 'Settings')),
+      h('div', { class: 'panel row', style: { gap: '18px' } }, h('button', { class: 'btn hot', onclick: () => controlsScreen(this, () => this.settingsScreen()) }, 'Change keys'), h('p', { class: 'sub' }, 'Put every move on the key you like. Attacks start on the number pad.')),
       h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Graphics quality'),
         chips([['auto', 'Automatic'], ...Object.entries(QUALITY).map(([k, q]) => [k, q.label])], S.quality, async (v) => { S.quality = v; save(); this.endSession(); this.view.setQuality(v); this.resize(); this.startAttract(); this.view.stage.frameShot('settings', 0.01); }),
         h('p', { class: 'sub', style: { marginTop: '8px' } }, 'Automatic: High, with the resolution lowered and raised to hold the frame rate. Low: 75% resolution, hard shadows, sparse grass. Medium: full resolution, no post effects. High: soft shadows, more grass and trees. Ultra: 125% resolution, 4K shadows, ambient occlusion and light bloom.'),
@@ -478,13 +498,14 @@ export class App {
       h('div', { class: 'panel grid' },
         h('div', {}, h('p', { class: 'label' }, 'Damage numbers'), chips([[true, 'On'], [false, 'Off']], S.damageNumbers, (v) => { S.damageNumbers = v; save(); })),
         h('div', {}, h('p', { class: 'label' }, 'Camera when you play'), chips([['steady', 'Third-person'], ['overhead', 'Overhead'], ['cinematic', 'Cinematic']], S.camera, (v) => { S.camera = v; save(); })),
+        h('div', {}, h('p', { class: 'label' }, 'Mouse turns the camera'), chips([[false, 'Off'], [true, 'On']], !!S.mouseLook, (v) => { S.mouseLook = v; save(); })),
         h('div', {}, h('p', { class: 'label' }, 'Mouse / stick sensitivity'), chips([[0.5, 'Low'], [1, 'Normal'], [1.6, 'High'], [2.4, 'Very high']], S.mouseSens ?? 1, (v) => { S.mouseSens = v; save(); })),
         h('div', {}, h('p', { class: 'label' }, 'Field of view'), chips([[48, 'Narrow'], [55, 'Normal'], [64, 'Wide'], [72, 'Very wide']], S.fov ?? 55, (v) => { S.fov = v; save(); })),
         h('div', {}, h('p', { class: 'label' }, 'Camera shake'), chips([[0, 'Off'], [0.5, 'Low'], [1, 'Full']], S.shake, (v) => { S.shake = v; save(); })),),
       h('div', { class: 'panel grid' }, vol('master', 'Master'), CHANNELS.map(([k, l]) => vol(k, l))),
       h('div', { class: 'panel' }, h('h3', {}, 'Controls'),
-        h('p', {}, h('b', {}, 'Keyboard + mouse: '), CONTROL_HELP.kbA), h('p', {}, h('b', {}, 'Keyboard (arrows): '), CONTROL_HELP.kbB), h('p', {}, h('b', {}, 'Xbox controller: '), CONTROL_HELP.pad),
-        h('p', { class: 'sub' }, 'Click the game to capture the mouse; Esc releases it and pauses. Ctrl is dodge: the browser asks before Ctrl+W can close the tab during a match. With one local player the camera follows you from behind with lock-on; with several it switches to the overhead camera.')),
+        h('p', {}, h('b', {}, 'Keyboard: '), this.input.help('kbA', false)), h('p', {}, h('b', {}, 'Xbox controller: '), this.input.help('pad')),
+        h('p', { class: 'sub' }, 'Esc pauses. With one player the camera follows from behind; with several on one screen it shows everyone.')),
       h('div', { class: 'panel row' }, h('button', { class: 'btn', onclick: () => { store.clearRecords(); toast('Records cleared.'); } }, 'Clear match records')),
     ), { back: () => this.home(), shot: null });
   }

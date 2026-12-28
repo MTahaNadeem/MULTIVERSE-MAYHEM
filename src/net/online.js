@@ -6,7 +6,6 @@ import { FIGHTERS } from '../data/fighters.js';
 import { ARENAS } from '../data/arenas.js';
 import { MODES } from '../sim/match.js';
 import { FORMATS, DEVICES, deviceLabel } from '../ui/app.js';
-import { CONTROL_HELP } from '../input/input.js';
 import { TEAM_COLORS } from '../render/view.js';
 import { h, toast, chips, select, field, shuffle } from '../ui/dom.js';
 import { NetHost, NetInput, ClientSession } from './netplay.js';
@@ -237,7 +236,7 @@ function clientLobby(app) {
       h('p', { class: 'sub' }, meta.cfg.who.includes(me) ? 'You are in. Waiting for the host to start…' : 'No free slot for you yet: the host can give you one, or you will watch.'))
       : h('p', { class: 'sub' }, 'Looking for the host… If nothing shows up, check the code.')),
     h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Your controls'),
-      chips(LOCAL_DEVICES.map(([d, l]) => [d, l]), net.device, (v) => { net.device = v; }), h('p', { class: 'sub', style: { marginTop: '8px' } }, CONTROL_HELP[net.device.startsWith('pad') ? 'pad' : net.device] || '')),
+      chips(LOCAL_DEVICES.map(([d, l]) => [d, l]), net.device, (v) => { net.device = v; }), h('p', { class: 'sub', style: { marginTop: '8px' } }, app.input.help(net.device, false))),
     h('h3', {}, 'Your fighter'),
     h('div', { class: 'grid' }, FIGHTERS.map((d) => h('button', { class: 'card' + (d.id === net.pick ? ' sel' : ''), type: 'button', onclick: () => setPick(d.id) },
       app.face(d, 'sw'), h('div', { class: 'nm' }, d.name), h('div', { class: 'st' }, d.style)))),
@@ -262,7 +261,7 @@ function startClientMatch(app, net, meta) {
   net.input = mine >= 0 ? new NetInput(net.room, net.device) : null;
   net.lastPkt = null;
   app.session = net.client; app.mode = 'online'; net.view = 'play'; app.audio.scene?.('fight');
-  const help = mine >= 0 ? h('div', { class: 'helpwrap' }, h('div', { class: 'help' }, h('b', {}, `You are ${defs[mine].name} · ${deviceLabel(net.device)}: `), CONTROL_HELP[net.device.startsWith('pad') ? 'pad' : net.device])) : null;
+  const help = mine >= 0 ? h('div', { class: 'helpwrap' }, h('div', { class: 'help' }, h('b', {}, `You are ${defs[mine].name} · ${deviceLabel(net.device)}: `), app.input.help(net.device, false))) : null;
   app.show([h('div', { class: 'ingame-bar live' }, h('button', { class: 'btn small', onclick: () => { leaveNet(app); app.endSession(); app.mode = 'menu'; onlineScreen(app); } }, 'Leave'), mine < 0 ? h('span', { class: 'help' }, 'Watching') : null), help], { ingame: true });
   if (help) setTimeout(() => { if (help.isConnected) help.style.opacity = '0'; }, 12000);
 }
