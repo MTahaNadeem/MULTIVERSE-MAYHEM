@@ -33,7 +33,7 @@ const HANDLERS = {
       w.spawnProjectile(f, {
         yaw, speed: ab.speed * (n > 1 ? 0.85 + 0.3 * w.rng() : 1), r: ab.radius, dmg: ab.damage, tags: ab.tags,
         homing: ab.homing, life: (ab.range || 22) / ab.speed + (ab.homing ? 1.5 : 0.6), color: ab.color, kind: projKind(ab),
-        stun: 0.35, kb: n > 1 ? 3 : 4.5, ult, side: i % 2 ? 1 : -1,
+        stun: ab.stun ?? 0.35, kb: ab.kb ?? (n > 1 ? 3 : 4.5), ult, side: i % 2 ? 1 : -1,
       });
     };
     if (n === 1) { fireOne(0); return 0; }
@@ -47,7 +47,7 @@ const HANDLERS = {
     w.spawnProjectile(f, { yaw: w.aimYaw(f, opp, ab.speed), speed: ab.speed, r: ab.radius, dmg: ab.damage, tags: ab.tags, life: ab.range / ab.speed, color: ab.color, kind: 'tether', pull: true, stun: ab.stun, kb: 0 });
   },
   throwObject(w, f, ab, opp) {
-    const c = w.nearestCover(f.pos, 3.8);
+    const c = f.def.id === 'doraemon' ? null : w.nearestCover(f.pos, 3.8);
     let r = ab.radius;
     if (c) { r = clamp((c.w + c.d) / 3.2, 0.55, 1.1); w.destroyCover(c, true); }
     w.emit('lift', { side: f.side, fromCover: !!c });

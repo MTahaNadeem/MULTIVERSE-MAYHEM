@@ -1,12 +1,20 @@
-# Multiverse Mayhem · Green Valley 0.9
+# Multiverse Mayhem 1.0 · Green Valley
 
-Use the separate Multiverse-Mayhem-0.9.html for offline play. Open the downloaded file in desktop Chrome or Edge with hardware acceleration enabled. Select **Character selection**, choose your fighter, and open **Play** or **Local multiplayer**. The first 18 portraits are from Caracters.rar. The original 28 fighters remain available.
+Download **Multiverse-Mayhem-1.0.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Use Low graphics on slower hardware.
 
-## Running this source copy
+## Five laptops
 
-On Windows with Python 3 installed, double-click Play-local.cmd. On other systems run `python3 -m http.server 8080 --bind 127.0.0.1` from this folder and open http://127.0.0.1:8080/. Close the terminal to stop serving. The game uses WebGL 2. Use Low graphics if the valley runs slowly.
+1. Everyone should use the same build. Pick **Private multiplayer** on the main menu.
+2. The host enters a name and selects **Create room**. Copy the 12-character code and send it privately to the other four players.
+3. Each friend enters a name and the code, selects **Join room** and clicks their portrait. Each laptop can use the default keyboard layout.
+4. Wait for **5 / 5 online** and check the assigned players. Select **5-way free-for-all** or **Co-op vs boss** with **5 heroes**. Unoccupied slots are computer controlled.
+5. The host clicks **Start match**. Keep that laptop plugged in, awake and on the game tab. The host runs the simulation and sends everyone the match state.
 
-## Solo keyboard
+Anyone with the invite can join a lobby until the four guest connections fill. Joining during a match is disabled. Disconnected players stand still. Rejoin between games with the same code while the host stays in the room. Leaving as host closes the room. If a code fails, check the network, try another host or switch networks. Browser firewalls, NAT and relay availability can affect connectivity.
+
+The online mode uses PeerJS 1.5.5 and WebRTC. The browser contacts the PeerJS cloud for signaling when you create or join a room. ICE uses the library's configured STUN and TURN services. Network peers can learn network addresses. Game assets are loaded locally. No account, paid server or public game deployment is needed. Offline play and same-laptop multiplayer work without a connection.
+
+## Solo or one keyboard per laptop
 
 | Action | Keys |
 |---|---|
@@ -16,14 +24,14 @@ On Windows with Python 3 installed, double-click Play-local.cmd. On other system
 | Dash | Numpad 0 |
 | Four powers | Numpad 7, 8, 9, + |
 | Ultimate | Numpad Enter |
-| Pause | Esc |
+| Pause locally | Esc |
 
-Local multiplayer supports up to four humans using keyboard and gamepads. See Controls for the shared layout. A fifth human on a separate PC needs networking infrastructure. The included Private multiplayer menu requires a compatible room provider. Opening the downloaded HTML alone does not create internet rooms.
+Change bindings in Settings on laptops without a numpad. Local multiplayer supports up to four humans with keyboards and gamepads.
 
-## Roster and maintenance
+## Editable source
 
-Fighter Studio tracks three missing models, Hulk, Sukuna and John Wick. They can be added using rigged files. Sasuke was included with Naruto and has his own slot. Each package in assets/characters contains an optimized model, a portrait, rig settings, collision dimensions and a fighter definition. The original RAR is the backup for the raw asset files. Keep this build private. See ROSTER-CREDITS.md for the supplied model sources.
+Extract the source ZIP. On Windows with Python 3, double-click Play-local.cmd. Alternatively run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory and open http://127.0.0.1:8080/. Close the terminal to stop serving.
 
-The game runs without npm dependencies. To regenerate the single HTML with Node.js installed, run `npm install --no-save esbuild@0.25.12` and then `node tools/standalone.cjs Multiverse-Mayhem-0.9.html`. Run `node tests/run-sims.mjs --quick --packaged` for the 153 new matchups and `npm run test:quick` for the existing suite. The optional browser smoke check uses Playwright Chromium and takes the HTML path as its argument.
+To rebuild the HTML, install Node.js and run `npm install --no-save esbuild@0.25.12`, then `node tools/standalone.cjs Multiverse-Mayhem-1.0.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
 
-Earlier development notes in docs refer to older builds.
+Run `node tests/run-sims.mjs --quick --packaged` for the 153 roster pairings and `npm run test:quick` for the team and replay suite. The local network test uses Playwright, peer, and node-turn as optional test dependencies. Serve this folder on 127.0.0.1 port 8951 and run `node tests/five-player.cjs` alongside the built HTML. It uses local signaling and a temporary loopback relay.

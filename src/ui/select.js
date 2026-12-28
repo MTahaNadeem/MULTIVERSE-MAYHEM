@@ -24,16 +24,16 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
   const left = h('div', { class: 'sel-left' }, number, name, style, desc, stats, skills);
   const seatsEl = h('div', { class: 'sel-seats' }), costumes = h('div', { class: 'sel-costumes', role: 'group', 'aria-label': 'Costume' }), form = h('div', { class: 'sel-form' }), moves = h('div', { class: 'sel-moves', role: 'group', 'aria-label': 'Preview a move' });
   const ready = h('button', { class: 'go', onclick: () => confirm() });
-  const right = h('div', { class: 'sel-right' }, seatsEl, h('p', { class: 'eyebrow' }, 'Costume'), costumes, h('p', { class: 'eyebrow' }, 'Transformation'), form, h('p', { class: 'eyebrow' }, 'Preview'), moves, ready);
+  const right = h('div', { class: 'sel-right' }, seatsEl, h('p', { class: 'eyebrow' }, 'Transformation'), form, h('p', { class: 'eyebrow' }, 'Preview'), moves, ready);
   const strip = h('div', { class: 'strip', role: 'listbox', 'aria-label': 'Fighters' });
   const status = h('p', { class: 'sel-status', role: 'status' });
   const heading = h('div', { class: 'sel-top' }, h('button', { class: 'back', onclick: () => leave(), 'aria-label': 'Back' }, '‹'), h('div', {}, h('p', { class: 'eyebrow' }, title), h('p', { class: 'sel-turn' })));
   const pad = h('div', { class: 'sel-stage', 'aria-label': 'Drag to turn the fighter, scroll to zoom' });
-  const waiting = pendingList(), note = waiting.length ? h('p', { class: 'sel-wait' }, `${waiting.length} requested fighters are waiting for their model files. `, h('button', { class: 'text', onclick: () => { cleanup(); app.studio(); } }, 'Open Fighter Studio')) : null;
+  const waiting = [], note = waiting.length ? h('p', { class: 'sel-wait' }, `${waiting.length} requested fighters are waiting for their model files. `, h('button', { class: 'text', onclick: () => { cleanup(); app.studio(); } }, 'Open Fighter Studio')) : null;
   const root = h('div', { class: 'sel' }, pad, heading, left, right, status, h('div', { class: 'sel-foot' }, strip, h('div', { class: 'hints' }, hint('← →', 'Fighter'), hint('Drag', 'Turn'), hint('Scroll', 'Zoom'), hint('Enter', 'Ready'), hint('Esc', 'Back'), note)));
 
   const tiles = roster.map((d, i) => {
-    const img = h('span', { class: 'face' }), b = h('button', { class: 'tile', type: 'button', role: 'option', tabindex: -1, 'aria-label': d.name, onclick: () => { if (at === i && !wait) confirm(); else go(i); } }, img, h('span', { class: 'nm' }, d.name));
+    const img = h('span', { class: 'face' }), b = h('button', { class: 'tile', type: 'button', role: 'option', tabindex: -1, 'aria-label': d.name, onclick: () => { if (at === i && !wait) confirm(); else go(i); } }, img, h('span', { class: 'nm' }, ({naruto:'Naruto',gojo:'Gojo',luffy:'Luffy'})[d.id] || d.name));
     app.portraits.of(d).then((u) => { img.style.backgroundImage = `url("${u}")`; img.classList.add('on'); }).catch((e) => { img.textContent = '!'; b.title = e.message; console.warn('portrait', d.id, e); });
     strip.append(b); return b;
   });
@@ -64,12 +64,16 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
     number.textContent = `${String(at + 1).padStart(2, '0')} / ${String(roster.length).padStart(2, '0')}`; name.textContent = d.name; name.classList.toggle('long', d.name.length > 12);
     style.textContent = `${d.style} · ${cap(d.personality)}`; desc.textContent = d.description || '';
     stats.replaceChildren(...[['Strength', 'power'], ['Speed', 'speed'], ['Defence', 'defense'], ['Intelligence', 'intelligence']].map(([l, k]) => { const v = pct(k, s[k]); return h('div', { class: 'stat' }, h('span', {}, l), h('i', {}, h('b', { style: { transform: `scaleX(${v / 100})` } })), h('em', {}, String(v))); }));
-    const line = (a, cls = '') => h('li', { class: cls, title: a.desc || '' }, h('b', {}, a.name), h('span', {}, a.desc || ''));
+    const line = (a, cls = '') => {
+      const num = d.abilities.indexOf(a);
+      const key = app.hudKeys().kbA[num < 0 ? 4 : num];
+      return h('li', { class: cls, title: a.desc || '', onmouseenter:()=>{desc.textContent=a.desc||d.description},onmouseleave:()=>{desc.textContent=d.description} }, h('kbd',{},key),h('b', {}, a.name));
+    };
     skills.replaceChildren(h('p', { class: 'eyebrow' }, 'Special abilities'), h('ul', {}, d.abilities.map((a) => line(a))), h('p', { class: 'eyebrow' }, 'Ultimate'), h('ul', {}, line(d.ultimate, 'ult')));
     left.classList.remove('in'); void left.offsetWidth; left.classList.add('in');
     const cs = costumesOf(d);
     costumes.replaceChildren(...(cs.length > 1 ? cs.map((c, i) => h('button', { class: 'dye', type: 'button', 'aria-pressed': String(i === costume), title: c.name, 'aria-label': c.name, onclick: () => { costume = i; app.audio.ui('move'); paint(); present(1, { quiet: false, enter: 'strike' }); }, style: { '--c': c.chip || d.look?.body || '#777' } })) : [h('span', { class: 'plain' }, 'The model’s own textures')]), h('span', { class: 'plain' }, cs.length > 1 ? cs[costume].name : ''));
-    const second = modelSlots.get(d.id)?.form;
+    form.hidden = form.previousElementSibling.hidden = !d.transform; const second = modelSlots.get(d.id)?.form;
     form.replaceChildren(d.transform ? h('button', { class: 'text', type: 'button', 'aria-pressed': String(turned), onclick: () => transform() }, d.transform.name, h('small', {}, turned ? 'Showing' : second ? 'Second model' : 'Aura')) : h('span', { class: 'plain' }, 'None'));
     ready.textContent = browse ? 'Choose this fighter' : seats.length > 1 && seat < seats.length - 1 ? 'Ready' : last;
     tiles.forEach((t, i) => { const on = i === at; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); });

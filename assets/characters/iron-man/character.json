@@ -45,7 +45,7 @@
       "accent": "#00b4d8",
       "skin": "#495057",
       "glow": "#90e0ef",
-      "height": 1.05,
+      "height": 1.0889,
       "bulk": 1.15,
       "head": "visor",
       "extra": [
@@ -83,7 +83,7 @@
         "mech": "flight",
         "name": "Boot Thrusters",
         "color": "#ffb703",
-        "desc": "Jet boots lift him off the roof."
+        "desc": "Jet boots lift him off the arena."
       },
       {
         "mech": "drones",
@@ -108,6 +108,10 @@
       ],
       "desc": "Every watt in the suit, in one beam."
     },
-    "transform": null
+    "transform": null,
+    "hitbox": {
+      "radius": 0.38,
+      "height": 1.96
+    }
   }
 }

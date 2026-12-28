@@ -48,7 +48,7 @@
       "accent": "#d9cfae",
       "skin": "#f1d3b3",
       "glow": "#a9c4a4",
-      "height": 1.12,
+      "height": 1.0722,
       "bulk": 0.9,
       "head": "slick",
       "hair": "#564c68",
@@ -68,7 +68,7 @@
         "mech": "gravity",
         "name": "Blue",
         "damage": 85,
-        "color": "#4f8f84",
+        "color": "#398fff",
         "desc": "A point that pulls everything into itself."
       },
       {
@@ -76,7 +76,7 @@
         "name": "Red",
         "radius": 4.2,
         "damage": 110,
-        "color": "#a9c4a4",
+        "color": "#ff393d",
         "tags": [
           "aoe",
           "energy"
@@ -95,19 +95,23 @@
     "ultimate": {
       "mech": "projectile",
       "name": "Hollow Purple",
-      "radius": 1.5,
+      "radius": 1.08,
       "damage": 300,
-      "speed": 17,
+      "speed": 18,
       "homing": 0.6,
       "range": 26,
       "castTime": 1,
-      "color": "#a9c4a4",
+      "color": "#8b48ee",
       "tags": [
         "energy",
         "projectile"
       ],
       "desc": "Two forces collide into an orb that erases what it touches."
     },
-    "transform": null
+    "transform": null,
+    "hitbox": {
+      "radius": 0.3,
+      "height": 1.93
+    }
   }
 }

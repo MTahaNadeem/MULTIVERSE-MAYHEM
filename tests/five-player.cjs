@@ -1,0 +1,21 @@
+const Turn=require('node-turn');new Turn({listeningIps:['127.0.0.1'],relayIps:['127.0.0.1'],authMech:'long-term',credentials:{local:'test'}}).start();
+const {PeerServer}=require('peer'),{chromium}=require('playwright'),assert=require('assert');
+(async()=>{PeerServer({port:9345,path:'/games'});let b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns','--enable-unsafe-swiftshader']});try{
+const run=async i=>{
+let p=await b.newPage({viewport:{width:960,height:580}});p.setDefaultTimeout(150000);p.on('pageerror',e=>console.log('error',e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});p.on('request',r=>{if(/^http/.test(r.url()))console.log('external',r.url())})
+await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));let a;Object.defineProperty(window,'__app',{configurable:true,get:()=>a,set:x=>{a=x;window.step=a.frame.bind(a);a.frame=()=>{};window.app=a}})})
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-1.0.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}})}};app.settings.nick='Hero'+i;document.querySelectorAll('.nav')[1].click()},i);
+await p.waitForSelector('.room-entry');console.log('UI ready',i);return p}
+let h=await run(0),g=await run(1);
+await h.evaluate(()=>document.querySelector('.room-entry .hot').click());await h.waitForFunction(()=>app.net?.code);let code=await h.evaluate(()=>app.net.code);console.log('host ready')
+await g.evaluate(code=>{document.querySelector('.join-line input').value=code;document.querySelector('.join-line button').click()},code)
+await g.waitForFunction(()=>app.net?.meta);console.log('guest ready')
+let tabs=[];for(let i=2;i<5;i++){let p=await b.newPage();tabs.push(p);await p.goto('http://127.0.0.1:8951/tests/net.html');await p.evaluate(async({i,code})=>{let {directRoom}=await import('../src/net/direct.js');window.room=await directRoom('mm-'+code,false,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});await room.presence({mmp:{name:'P'+i,pick:['','','thor','naruto','spider-man'][i]}})},{i,code})}
+await h.waitForFunction(()=>app.net.cfg.slots.every(s=>s.who!=='a'));console.log('all seated');
+await h.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Start match').click());await h.waitForFunction(()=>app.mode==='live');await g.waitForFunction(()=>app.mode==='online')
+await h.evaluate(()=>{let s=app.session;for(let i=0;i<655;i++){let ev=s.simStep();s.push(s.match.snapshot(),ev)}app.net.tick()});
+await g.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mms));console.log(await g.evaluate(()=>{app.net.tick(.03,{kbA:{x:1,y:0,held:49152,pressed:0,lx:0,ly:0}});step(performance.now()+60);return [app.session.snap.f.length,app.view.fighters.map(f=>f.ch.asset.label),app.view.director.follow]}))
+await h.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mmi));await h.evaluate(()=>app.net.host.inputFor(1));await g.keyboard.down('w');await g.keyboard.down('Space');await g.keyboard.down('Numpad4');await g.evaluate(()=>app.net.tick(.02,app.input.poll()));
+await h.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mmi?.h & 16384),null,{timeout:5000});const input=await h.evaluate(()=>app.net.host.inputFor(1));console.log('keyboard',input);assert(input.pressed&16384);assert(input.pressed&1);assert(Math.hypot(input.mx,input.mz)>.8);assert.equal(await g.evaluate(()=>app.session.snap.f.length),5); console.log('DONE')
+}finally{await b.close()}})().then(()=>process.exit(0)).catch(e=>{console.error(e);process.exit(1)})

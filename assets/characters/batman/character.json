@@ -45,7 +45,7 @@
       "accent": "#4a4e69",
       "skin": "#e0ac69",
       "glow": "#fca311",
-      "height": 1.05,
+      "height": 1.0556,
       "bulk": 1.05,
       "head": "cowl",
       "extra": [
@@ -103,6 +103,10 @@
       "color": "#fca311",
       "desc": "Nine strikes, each one planned."
     },
-    "transform": null
+    "transform": null,
+    "hitbox": {
+      "radius": 0.38,
+      "height": 1.9
+    }
   }
 }

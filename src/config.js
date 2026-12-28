@@ -3,7 +3,7 @@
 export const GAME = {
   title: 'MULTIVERSE MAYHEM',
   tagline: 'Who Would Win?',
-  version: '0.9.0-local',
+  version: '1.0.0-private',
   watermark: '@your_channel',
 };
 

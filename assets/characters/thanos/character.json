@@ -66,7 +66,7 @@
       "accent": "#d4a373",
       "skin": "#6c757d",
       "glow": "#e0703a",
-      "height": 1.25,
+      "height": 1.2833,
       "bulk": 1.5,
       "head": "bald",
       "extra": [
@@ -118,13 +118,17 @@
       "damage": 320,
       "castTime": 1.1,
       "knockdown": true,
-      "color": "#e0703a",
+      "color": "#bd81fc",
       "tags": [
         "aoe",
         "energy"
       ],
-      "desc": "Folds the roof in half around him."
+      "desc": "Release a wide shockwave from the Infinity Gauntlet."
     },
-    "transform": null
+    "transform": null,
+    "hitbox": {
+      "radius": 0.54,
+      "height": 2.31
+    }
   }
 }

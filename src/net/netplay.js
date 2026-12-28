@@ -1,14 +1,10 @@
-// Online play over the page's room. The host runs the only simulation; everyone else sends
-// their controls and draws what the host sends back. Both travel in presence (each peer's
-// shared state object, at most 4 KiB, delivered about 30 times a second): the host's holds the
-// latest world snapshot plus the last few events, a player's holds their current controls
-// with press counters, so a dropped update loses nothing a later one does not repeat.
+// Host snapshots and guest controls travel over WebRTC. Repeated event IDs and press counters keep inputs reliable.
 import { DialogueDirector } from '../game/dialogue.js';
 import { HUD } from '../ui/hud.js';
 import { BTN, toWorld } from '../input/input.js';
 
 export const PRESENCE_LIMIT = 4096;
-const BUDGET = 3900; // leave room for the small fields that share the object
+const BUDGET = 48000; // leave room for the small fields that share the object
 const enc = new TextEncoder();
 export const bytes = (o) => enc.encode(JSON.stringify(o)).length;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -54,14 +50,14 @@ export class NetHost {
     const peer = this.slotPeers[side];
     const p = peer && this.room.peers().find((x) => x.peer === peer);
     const inp = p?.presence?.mmi;
-    if (!inp || typeof inp !== 'object') return { mx: 0, mz: 0, held: 0, pressed: 0 };
+    if (!inp || typeof inp !== 'object' || (p.inputAt && performance.now()-p.inputAt>1250)) return { mx: 0, mz: 0, held: 0, pressed: 0 };
     const q = (v) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, Math.round(v * 32) / 32)) : 0);
     let mx = q(inp.mx), mz = q(inp.mz); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
-    const held = (inp.h | 0) & 0x1fff;
+    const held = (inp.h | 0) & 0xdfff;
     const pc = Array.isArray(inp.pc) ? inp.pc : [];
     const last = this.lastPc[side] || [];
     let pressed = 0;
-    BITS.forEach((bit, i) => { const c = pc[i] | 0, was = last[i] | 0; if (c !== was && last.length) pressed |= bit; });
+    BITS.forEach((bit, i) => { const c = pc[i] | 0, was = last[i] | 0; if (c !== was) pressed |= bit; });
     this.lastPc[side] = BITS.map((b, i) => pc[i] | 0);
     return { mx: Math.round(mx * 32) / 32, mz: Math.round(mz * 32) / 32, held: held & ~BTN.PAUSE, pressed: pressed & ~BTN.PAUSE };
   }
@@ -95,11 +91,12 @@ export class NetInput {
   update(state, view) {
     const raw = state[this.device]; if (!raw) return;
     BITS.forEach((b, i) => { if (raw.pressed & b) this.pc[i]++; });
+    if(raw.pressed & BTN.LOCK)view.director.toggleLock();
     const cf = view.director.controlFrame();
     const w = toWorld(raw.x, raw.y, cf.pos, cf.look);
     const msg = { mx: w.mx, mz: w.mz, h: raw.held, pc: this.pc };
     const key = JSON.stringify(msg);
-    if (key !== this.last) { this.last = key; this.room.presence({ mmi: msg }).catch(() => {}); }
+    if (key !== this.last || performance.now() - (this.lastAt||0)>250) { this.lastAt=performance.now(); this.last = key; this.room.presence({ mmi: msg }).catch(() => {}); }
   }
 }
 

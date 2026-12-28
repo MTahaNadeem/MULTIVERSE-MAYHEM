@@ -1,6 +1,6 @@
 {
   "name": "multiverse-mayhem",
-  "version": "0.9.0-local",
+  "version": "1.0.0-private",
   "private": true,
   "type": "module",
   "description": "MULTIVERSE MAYHEM - Who Would Win? Browser AI vs AI battle simulator.",

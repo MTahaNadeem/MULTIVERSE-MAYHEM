@@ -167,7 +167,7 @@ export class BattleView {
     this.prev = this.cur = null;
     const covers = info.arena.covers || [];
     this.ctx = {
-      snap: null, rigs: this.rigs, arena: this.arena, phase: 'intro',
+      fighterId: i => info.defs[i]?.id, snap: null, rigs: this.rigs, arena: this.arena, phase: 'intro',
       color: (s) => this.teamColors[s] || '#fff',
       glowOf: (s) => info.defs[s]?.look?.glow || '#fff',
       glowColor: (i) => this.glowCols[i] || this.glowCols[0],
@@ -247,7 +247,7 @@ export class BattleView {
   onHitEvent(e) {
     // a short freeze on impact so blows land with weight
     const involved = this.director.follow < 0 || e.side === this.director.follow || e.tgt === this.director.follow;
-    if (involved) this.director.hitStop?.(e.ult ? 0.11 : e.heavy || e.crit ? 0.085 : 0.045);
+    if (involved) this.director.hitStop?.(e.ult ? 0.11 : e.heavy || e.crit ? 0.074 : 0.028);
   }
 
   interp(alpha) {

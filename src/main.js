@@ -24,9 +24,6 @@ async function boot() {
     await app.prepare((t, k) => say(t, 0.3 + k * 0.7));
     if (location.hash.includes('studio')) studio(app, notice);
     else { if (location.hash.includes('menu')) app.home(); else app.title(); if (notice || issues.size) toast(notice || 'A saved model needs attention. Open Fighter Studio.', 6000); }
-    // Start connecting to the page's room now: it can take a while to answer, and Play online
-    // waits for it. Only asks; nothing is sent until someone hosts or joins.
-    if (!new URLSearchParams(location.search).has('localnet') && typeof window.claude?.use === 'function') window.claude.use('room').catch(() => null);
   } catch (e) {
     console.error(e);
     say(e.message || String(e));

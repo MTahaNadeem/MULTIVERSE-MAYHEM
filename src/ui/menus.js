@@ -35,11 +35,11 @@ export function titleScreen(app) {
 export function mainMenu(app, first = app.menuAt || 0) {
   app.menuWorld(); const stage = app.view.stage; stage.fill = 0.34;
   const at = (i, fn) => () => { app.menuAt = i; fn(); };
-  list(app, { first, foot: h('p', { class: 'fine' }, `Version ${GAME.version} · private build`), items: [
+  list(app, { first, foot: h('p', { class: 'fine' }, `GREEN VALLEY    /    18 FIGHTERS    /    1.0`), items: [
     ['Play', 'Fight alone or with a team against the computer.', 'play', at(0, () => playMenu(app))],
-    ['Private multiplayer', 'Open a room for your friends. Nobody else can find it.', 'online', at(1, () => import('../net/online.js').then((m) => m.onlineScreen(app)))],
+    ['Private multiplayer', 'Create or join a five-player room with an invite code.', 'online', at(1, () => import('../net/online.js').then((m) => m.onlineScreen(app)))],
     ['Local multiplayer', 'Two to four players on this computer.', 'local', at(2, () => localMenu(app))],
-    ['Character selection', 'Look at every fighter up close.', 'roster', at(3, () => app.browse())],
+    ['Choose fighter', 'Look at every fighter up close.', 'roster', at(3, () => app.browse())],
     ['Training', 'Practise on an opponent who does not fight back.', 'training', at(4, () => app.pick({ seats: [{ label: 'Your fighter' }, { label: 'Training partner' }], title: 'Training', back: () => mainMenu(app), done: (p) => arenaScreen(app, { back: () => mainMenu(app), cfg: app.duel(p, { training: true }) }) }))],
     ['Tournament', 'Four or eight fighters, one winner.', 'tournament', at(5, () => import('./tournament-screen.js').then((m) => m.tournamentScreen(app)))],
     ['Watch AI battle', 'Choose two fighters and let them settle it.', 'watch', at(6, () => app.pick({ seats: [{ label: 'First fighter' }, { label: 'Second fighter' }], title: 'Watch AI battle', back: () => mainMenu(app), done: (p) => arenaScreen(app, { back: () => mainMenu(app), cfg: app.duel(p, { watch: true }) }) }))],

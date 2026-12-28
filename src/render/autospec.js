@@ -9,7 +9,7 @@ const SKIN = {
   f: { light: 'textures/characters/T_Superhero_Female_Light_BaseColor_2048.jpg', dark: 'textures/characters/T_Superhero_Female_Dark_BaseColor_2048.jpg' },
 };
 // Built-in fighters whose text does not say; everyone else is read from their description.
-const FEMALE = new Set(['kaida', 'frost', 'sunward', 'tangle']);
+const FEMALE = new Set();
 const MALE = new Set(['brick', 'pockets', 'ronin', 'nova', 'chacha', 'sentinel', 'kiko', 'nightjar', 'zeke', 'vorgath', 'vincent', 'tito']);
 
 export function genderOf(def) {

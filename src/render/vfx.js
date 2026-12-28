@@ -1,3 +1,4 @@
+import {projectileSkin,door} from './signatures.js';
 // Visual effects: particles, impact flashes, shock rings, projectiles, beams, zones, drones,
 // pickups, lightning bolts, debris and floating combat text. Driven by sim snapshots + events.
 import * as THREE from 'three';
@@ -87,7 +88,7 @@ export class VFX {
     this.lights = []; for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffffff, 0, 16, 2); scene.add(l); this.lights.push({ l, t: 0, life: 1, peak: 0 }); }
     this.li = 0;
     this.debris = new Pool(scene, 40, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x5a5f6a, roughness: 0.8 })); m.castShadow = true; m.userData.v = new THREE.Vector3(); m.userData.w = new THREE.Vector3(); return m; });
-    this.bolts = [];
+    this.doors = []; this.bolts = [];
     this.projectiles = new Map(); this.beams = new Map(); this.zones = new Map(); this.drones = new Map(); this.pickups = new Map();
     this.floaters = [];
     this.matCache = new Map();
@@ -184,7 +185,21 @@ export class VFX {
   onEvent(e, ctx) {
     const R = ctx.rigs;
     const fp = (s) => ctx.snap.f[s];
+    if(e.type==='teleport' && ctx.fighterId?.(e.side)==='doraemon'){
+      for(const [x,z] of [[e.fx,e.fz],[e.x,e.z]]){
+        const gate=door(x,z,fp(e.side)?.face||0);
+        this.scene.add(gate);this.doors.push({gate,t:0});
+      }
+    }
     switch (e.type) {
+      case 'cast': {
+        const f=fp(e.side); if(!f)break;
+        if(e.ult) this.float(f.x,2.9,f.z,e.name.toUpperCase(),{color:e.color,size:1.1,kind:'tag',life:1});
+        if(e.mech==='beam'||e.mech==='projectile'){
+          this.flash(f.x+Math.sin(f.face)*.48,f.y+1.2,f.z+Math.cos(f.face)*.48,{size:1.4,color:e.color,life:Math.min(e.castTime||.2,.6)});
+        }
+        break;
+      }
       case 'hit': this.hitFx(e); if (R[e.tgt]) R[e.tgt].hitFlash(e.heavy ? 1.4 : 1); break;
       case 'block': this.burst(e.x, e.y, e.z, { n: 10, color: '#7fd8ff', speed: 5, size: 0.14, life: 0.25 }); this.flash(e.x, e.y, e.z, { size: 1.3, color: '#7fd8ff', life: 0.1 }); break;
       case 'parry': this.flash(e.x, e.y, e.z, { size: 3.2, color: '#ffffff', life: 0.25, k: 3 }); this.ring(e.x, e.y, e.z, { r: 2.6, color: '#ffffff', vertical: true, face: fp(e.side)?.face || 0 }); this.float(e.x, e.y + 0.9, e.z, 'PARRY!', { color: '#9bf6ff', size: 1.2, kind: 'tag' }); this.light(e.x, e.y, e.z, '#ffffff', 50, 0.2); break;
@@ -261,8 +276,9 @@ export class VFX {
     const glowS = new THREE.Sprite(new THREE.SpriteMaterial(addBlend({ map: glowTex(), color: new THREE.Color(col).multiplyScalar(2) })));
     const r = p.r || 0.3;
     glowS.scale.setScalar(r * 5); g.add(glowS);
-    let core;
-    switch (p.k) {
+    let core=projectileSkin(ctx.fighterId?.(p.s),p);
+    if(core){g.userData.signature=true;glowS.scale.setScalar(r*2);glowS.material.opacity=.42}
+    else switch (p.k) {
       case 'slash': {
         core = new THREE.Mesh(new THREE.TorusGeometry(r * 1.8, r * 0.22, 6, 20, Math.PI), this.basic(col, 2.6));
         core.rotation.set(Math.PI / 2, 0, Math.PI); core.scale.set(1, 1, 0.35);
@@ -315,7 +331,7 @@ export class VFX {
     return g;
   }
 
-  beamObj(b) {
+  beamObj(b,ctx) {
     const g = new THREE.Group();
     const geo = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true); geo.translate(0, 0.5, 0); geo.rotateX(Math.PI / 2);
     const mat = new THREE.ShaderMaterial(addBlend({
@@ -338,6 +354,9 @@ export class VFX {
     const endF = new THREE.Sprite(new THREE.SpriteMaterial(addBlend({ map: flareTex(), color: new THREE.Color(b.c).multiplyScalar(2.5) })));
     g.add(startF); this.scene.add(endF);
     g.userData = { outer, inner, startF, endF, mats: [mat, coreMat], col: new THREE.Color(b.c) };
+    if(['superman','homelander'].includes(ctx.fighterId?.(b.s))){
+      const twin=inner.clone();g.add(twin);g.userData.twin=twin;inner.position.x=-.058;twin.position.x=.058;
+    }
     this.scene.add(g);
     return g;
   }
@@ -455,6 +474,7 @@ export class VFX {
   }
   // Remove everything a match left behind.
   clear() {
+    for(const d of this.doors)this.dispose(d.gate);this.doors.length=0;
     for (const map of [this.projectiles, this.beams, this.zones, this.drones, this.pickups]) { for (const o of map.values()) this.dispose(o); map.clear(); }
     for (const p of [this.rings, this.flashes, this.debris]) for (const m of p.items) m.visible = false;
     for (const L of this.lights) L.l.intensity = 0;
@@ -477,6 +497,12 @@ export class VFX {
   // ---- per frame ------------------------------------------------------------------------------
   update(dt, snap, ctx, camera, viewH) {
     this.time += dt;
+    for(let i=this.doors.length-1;i>=0;i--){
+      const d=this.doors[i];d.t+=dt;
+      if(d.t>=.78){this.dispose(d.gate);this.doors.splice(i,1);continue}
+      d.gate.scale.setScalar(Math.min(1,d.t*13,(.78-d.t)*5));
+      d.gate.userData.hinge.rotation.y=-1.9*Math.sin(d.t/.78*Math.PI);
+    }
     const t = this.time;
     this.glow.mat.uniforms.scale.value = this.smoke.mat.uniforms.scale.value = viewH / (2 * Math.tan((camera.fov * Math.PI) / 360));
     if (snap) {
@@ -523,6 +549,7 @@ export class VFX {
     o.position.set(p.x, p.y, p.z);
     const yaw = Math.atan2(p.vx, p.vz); o.rotation.y = yaw;
     const u = o.userData, c = u.col, core = u.core;
+    if(u.signature)core.rotation.z=this.time*12;
     if (u.kind === 'rock' || u.kind === 'thrown') { core.rotation.x += 0.25; core.rotation.z += 0.13; }
     if (u.kind === 'spark') { core.rotation.set(Math.random() * 6, Math.random() * 6, 0); o.children[0].scale.setScalar(u.r * (4 + Math.random() * 3)); }
     if (u.kind === 'ice') core.rotation.z += 0.2;
@@ -550,6 +577,10 @@ export class VFX {
     const wob = 1 + Math.sin(this.time * 50) * 0.06;
     u.outer.scale.set(b.r * 1.5 * wob, b.r * 1.5 * wob, Math.max(0.01, b.len));
     u.inner.scale.set(b.r * 0.55, b.r * 0.55, Math.max(0.01, b.len));
+    if(u.twin){
+      o.position.y+=.34;u.outer.scale.x=u.outer.scale.y=.115;
+      u.inner.scale.x=u.inner.scale.y=.033;u.twin.scale.copy(u.inner.scale);
+    }
     for (const m of u.mats) m.uniforms.time.value = this.time;
     u.startF.scale.setScalar(b.r * 6 * wob); u.startF.material.rotation += 0.1;
     const ex = b.x + b.dx * b.len, ez = b.z + b.dz * b.len;

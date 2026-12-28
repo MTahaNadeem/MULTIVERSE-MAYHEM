@@ -63,7 +63,7 @@
       "accent": "#9c6644",
       "skin": "#e5b99a",
       "glow": "#4cc9f0",
-      "height": 1.15,
+      "height": 1.1111,
       "bulk": 1.3,
       "head": "viking",
       "hair": "#b08968",
@@ -93,19 +93,19 @@
         "damage": 85,
         "speed": 22,
         "radius": 0.55,
-        "color": "#4cc9f0",
+        "color": "#9fdcff",
         "tags": [
           "physical",
           "electric",
           "projectile"
         ],
-        "desc": "Throws the axe. It always comes back."
+        "desc": "Hurl Mjolnir in a spinning arc."
       },
       {
         "mech": "flight",
         "name": "Hammer Flight",
         "color": "#4cc9f0",
-        "desc": "Rides the wind above the roof."
+        "desc": "Rides the wind above the arena."
       },
       {
         "mech": "electricAoe",
@@ -128,12 +128,16 @@
         "energy",
         "beam"
       ],
-      "desc": "The whole storm, poured through the axe."
+      "desc": "Channel a storm through Mjolnir."
     },
     "transform": {
       "mech": "transform",
       "name": "Thunder God",
       "color": "#4cc9f0"
+    },
+    "hitbox": {
+      "radius": 0.37,
+      "height": 2
     }
   }
 }

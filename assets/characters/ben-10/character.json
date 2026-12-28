@@ -115,12 +115,16 @@
         "aoe",
         "energy"
       ],
-      "desc": "The wristband picks its strongest form. Even Ben is scared of it."
+      "desc": "Unleash a close-range surge of Omnitrix energy."
     },
     "transform": {
       "mech": "transform",
       "name": "Alien Power",
       "color": "#80ed99"
+    },
+    "hitbox": {
+      "radius": 0.32,
+      "height": 1.53
     }
   }
 }

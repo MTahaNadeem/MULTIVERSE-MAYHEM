@@ -1,44 +1,34 @@
 MULTIVERSE MAYHEM headless simulation report
-matches: 378 (balanced; difficulties normal/normal; 1 seed(s) per pairing) in 29.1 s
-finished: 378/378
+matches: 153 (balanced; difficulties normal/normal; 1 seed(s) per pairing) in 8.1 s
+finished: 153/153
 matches with issues: 0
 deterministic replay of a seed: yes
-rounds: 964; avg 24.0 s, min 7.3 s, max 53.9 s
-round endings: KO 964
-avg match length: 83.6 s
+rounds: 371; avg 23.4 s, min 9.3 s, max 53.0 s
+round endings: KO 371
+avg match length: 78.4 s
 frozen-AI watchdog triggers: 0 total (0.00 per match)
-longest identical attack/ability run: 6; highest single-action share: 43%
+longest identical attack/ability run: 5; highest single-action share: 40%
 matches where a fighter landed zero hits: 0
-highlights per match: avg 9.7, min 2
-events per match (avg): hit 98.95, block 5.42, parry 3.15, dodge 3.76, perfectDodge 1.22, counter 2.66, reflect 0.10, absorb 0.00, ultimate 4.02, transform 2.31, beamClash 0.04, coverDestroyed 0.19, wallSlam 0.17, burst 2.93, interrupt 6.01, freeze 0.52, taunt 0.81, chaosEvent 0.00, pickup 0.00
-interaction rules fired (total): area-pops-clones 167, reflect-projectile 39, shield-eats-energy-projectile 62, portal-redirect 71, absorb-energy 1, beam-clash 14, fire-thaws-ice 3
-balanced-mode wins: kaida 17-10 (63%), brick 11-16 (41%), pockets 12-15 (44%), ronin 15-12 (56%), nova 14-13 (52%), frost 18-9 (67%), chacha 9-18 (33%), sentinel 13-14 (48%), kiko 14-13 (52%), kenzo 18-9 (67%), zaruk 11-16 (41%), tangle 14-13 (52%), jim 13-14 (48%), sunward 15-12 (56%), ren 16-11 (59%), rocco 14-13 (52%), ace 11-16 (41%), sorin 12-15 (44%), skarn 14-13 (52%), nightjar 17-10 (63%), zeke 12-15 (44%), vorgath 14-13 (52%), quip 13-14 (48%), bao 12-15 (44%), tarkon 14-13 (52%), vincent 12-15 (44%), tito 12-15 (44%), paragon 11-16 (41%)
+highlights per match: avg 9.1, min 2
+events per match (avg): hit 94.59, block 4.83, parry 2.52, dodge 3.95, perfectDodge 1.11, counter 2.17, reflect 0.03, absorb 0.00, ultimate 3.74, transform 1.63, beamClash 0.07, coverDestroyed 0.11, wallSlam 0.14, burst 2.56, interrupt 5.57, freeze 0.40, taunt 0.63, chaosEvent 0.00, pickup 0.00
+interaction rules fired (total): reflect-projectile 5, shield-eats-energy-projectile 24, beam-clash 10, area-pops-clones 33, fire-thaws-ice 1
+balanced-mode wins: doraemon 9-8 (53%), goku 12-5 (71%), thanos 5-12 (29%), spider-man 7-10 (41%), saitama 8-9 (47%), superman 10-7 (59%), naruto 4-13 (24%), iron-man 9-8 (53%), gojo 6-11 (35%), thor 8-9 (47%), batman 9-8 (53%), ben-10 9-8 (53%), deadpool 9-8 (53%), luffy 11-6 (65%), kratos 9-8 (53%), shinchan 11-6 (65%), homelander 7-10 (41%), sasuke 10-7 (59%)
 AI decision mix per fighter (top 7):
-  kaida     combo 24%, circle 23%, approach 22%, heavy 6%, dashStrike 5%, ab1 5%, ab0 4%
-  brick     approach 23%, circle 18%, guard 15%, combo 13%, ab0 7%, dashStrike 6%, retreat 4%
-  pockets   approach 25%, circle 16%, combo 15%, dashStrike 8%, guard 8%, ab3 6%, ab1 5%
-  ronin     circle 29%, approach 20%, combo 13%, dashStrike 8%, guard 7%, ab1 4%, ab0 3%
-  nova      circle 32%, combo 17%, approach 15%, dashStrike 9%, ab2 5%, guard 4%, heavy 4%
-  frost     approach 24%, combo 21%, circle 17%, guard 9%, ab0 8%, ab2 6%, dashStrike 5%
-  chacha    circle 37%, approach 14%, combo 13%, dashStrike 8%, guard 5%, ab0 5%, ab3 4%
-  sentinel  circle 27%, guard 16%, approach 15%, combo 13%, dashStrike 7%, ab0 3%, ab3 3%
-  kiko      approach 21%, circle 17%, combo 14%, dashStrike 9%, guard 8%, ab1 5%, ab3 5%
-  kenzo     circle 33%, approach 17%, combo 13%, guard 7%, dashStrike 6%, ab2 4%, ab3 4%
-  zaruk     approach 30%, circle 19%, combo 16%, guard 8%, ab3 6%, dashStrike 5%, ab0 3%
-  tangle    circle 36%, approach 14%, combo 12%, dashStrike 9%, ab3 8%, guard 5%, ab2 4%
-  jim       approach 27%, circle 19%, guard 15%, combo 12%, ab2 7%, ab0 5%, dashStrike 3%
-  sunward   circle 23%, approach 20%, combo 15%, guard 8%, dashStrike 8%, ab2 7%, ab1 6%
-  ren       circle 26%, approach 24%, combo 22%, heavy 7%, ab3 4%, dashStrike 4%, guard 3%
-  rocco     approach 30%, combo 19%, circle 14%, ab0 7%, dashStrike 7%, heavy 5%, ab1 5%
-  ace       circle 27%, approach 19%, combo 16%, dashStrike 9%, ab1 5%, guard 5%, ab3 5%
-  sorin     approach 25%, circle 25%, combo 17%, dashStrike 6%, ab2 5%, ab1 4%, ab3 4%
-  skarn     approach 24%, circle 23%, combo 23%, heavy 6%, dashStrike 6%, ab3 6%, guard 2%
-  nightjar  approach 20%, combo 15%, circle 13%, dashStrike 10%, guard 8%, ab0 7%, ab1 6%
-  zeke      circle 34%, approach 17%, combo 16%, guard 6%, dashStrike 5%, heavy 4%, ab3 4%
-  vorgath   circle 28%, combo 16%, approach 16%, dashStrike 9%, ab3 6%, ab1 5%, guard 4%
-  quip      circle 35%, approach 21%, combo 12%, dashStrike 6%, guard 5%, ab3 5%, ab2 4%
-  bao       approach 25%, combo 22%, circle 22%, ab2 7%, heavy 7%, dashStrike 6%, guard 3%
-  tarkon    approach 29%, combo 20%, circle 18%, ab3 7%, dashStrike 6%, heavy 6%, ab1 5%
-  vincent   approach 21%, circle 19%, combo 13%, guard 8%, dashStrike 8%, ab3 6%, ab0 6%
-  tito      circle 31%, approach 21%, combo 10%, dashStrike 8%, ab3 7%, guard 5%, ab2 4%
-  paragon   circle 27%, approach 22%, combo 16%, ab2 7%, dashStrike 7%, ab3 5%, guard 4%
+  doraemon  approach 23%, circle 18%, combo 14%, dashStrike 8%, guard 7%, ab1 5%, ab3 5%
+  goku      circle 35%, approach 16%, combo 13%, guard 7%, dashStrike 6%, ab2 4%, ab3 4%
+  thanos    approach 30%, circle 21%, combo 16%, guard 8%, ab3 6%, dashStrike 4%, ab0 4%
+  spider-man circle 38%, approach 13%, combo 11%, dashStrike 9%, ab3 8%, guard 5%, ab2 4%
+  saitama   approach 27%, circle 19%, guard 15%, combo 12%, ab2 6%, ab0 5%, retreat 4%
+  superman  circle 22%, approach 20%, combo 17%, guard 8%, ab2 7%, dashStrike 6%, ab1 6%
+  naruto    approach 26%, circle 26%, combo 21%, heavy 7%, ab3 4%, dashStrike 4%, guard 3%
+  iron-man  circle 29%, approach 19%, combo 15%, dashStrike 9%, ab1 5%, ab3 4%, heavy 3%
+  gojo      circle 26%, approach 24%, combo 17%, ab2 5%, dashStrike 5%, heavy 5%, ab1 4%
+  thor      approach 24%, combo 24%, circle 22%, heavy 7%, ab3 5%, dashStrike 5%, guard 3%
+  batman    approach 20%, combo 16%, circle 14%, dashStrike 10%, guard 8%, ab1 6%, ab0 6%
+  ben-10    circle 34%, approach 17%, combo 16%, guard 6%, dashStrike 4%, ab3 4%, heavy 4%
+  deadpool  circle 37%, approach 18%, combo 11%, dashStrike 7%, guard 6%, ab3 5%, ab1 4%
+  luffy     approach 26%, combo 23%, circle 20%, ab2 7%, heavy 7%, dashStrike 6%, guard 3%
+  kratos    approach 28%, combo 20%, circle 19%, ab3 7%, heavy 6%, dashStrike 6%, ab1 5%
+  shinchan  circle 35%, approach 17%, combo 11%, dashStrike 8%, ab3 7%, guard 6%, ab2 3%
+  homelander circle 25%, approach 24%, combo 15%, ab2 7%, dashStrike 6%, ab3 5%, heavy 4%
+  sasuke    approach 19%, combo 16%, circle 15%, dashStrike 8%, guard 7%, ab1 6%, ab0 5%

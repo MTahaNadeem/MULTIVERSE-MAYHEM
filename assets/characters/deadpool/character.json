@@ -48,7 +48,7 @@
       "accent": "#023047",
       "skin": "#c58c85",
       "glow": "#fb8500",
-      "height": 1.02,
+      "height": 1.0389,
       "bulk": 1,
       "head": "bucket",
       "hair": "#023047",
@@ -103,6 +103,10 @@
       "color": "#ffd166",
       "desc": "Both swords out, no plan at all."
     },
-    "transform": null
+    "transform": null,
+    "hitbox": {
+      "radius": 0.3,
+      "height": 1.87
+    }
   }
 }

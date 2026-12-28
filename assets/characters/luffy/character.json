@@ -45,7 +45,7 @@
       "accent": "#e63946",
       "skin": "#f1c27d",
       "glow": "#ffbe0b",
-      "height": 0.98,
+      "height": 0.9833,
       "bulk": 0.95,
       "head": "chef",
       "hair": "#111111",
@@ -73,12 +73,13 @@
         "speed": 26,
         "radius": 0.5,
         "range": 14,
-        "color": "#e63946",
+        "color": "#ff9b78",
         "tags": [
           "physical",
           "projectile"
         ],
-        "desc": "A punch from across the roof."
+        "desc": "A punch from across the arena.",
+        "kb": 7
       },
       {
         "mech": "shockwave",
@@ -115,6 +116,10 @@
       "name": "Gear Second",
       "color": "#ffbe0b",
       "speed": 1.2
+    },
+    "hitbox": {
+      "radius": 0.33,
+      "height": 1.77
     }
   }
 }

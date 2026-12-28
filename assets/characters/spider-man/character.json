@@ -66,7 +66,7 @@
       "accent": "#ffd60a",
       "skin": "#c68642",
       "glow": "#e9ff70",
-      "height": 0.95,
+      "height": 0.9889,
       "bulk": 0.85,
       "head": "hood",
       "hair": "#222222",
@@ -79,13 +79,16 @@
         "mech": "pull",
         "name": "Web Yank",
         "damage": 50,
-        "color": "#f8f9fa",
+        "color": "#e8f3ff",
         "tags": [
           "pull",
           "projectile",
           "physical"
         ],
-        "desc": "Sticks a thread on the opponent and yanks them in."
+        "desc": "Sticks a thread on the opponent and yanks them in.",
+        "stun": 0.72,
+        "range": 15,
+        "speed": 32
       },
       {
         "mech": "projectile",
@@ -95,12 +98,13 @@
         "damage": 30,
         "speed": 28,
         "cooldown": 4,
-        "color": "#f8f9fa",
+        "color": "#f3f6ff",
         "tags": [
           "physical",
           "projectile"
         ],
-        "desc": "Five sticky shots in a row."
+        "desc": "A rapid web burst briefly stuns on contact.",
+        "stun": 0.5
       },
       {
         "mech": "speed",
@@ -126,6 +130,10 @@
       "color": "#e9ff70",
       "desc": "Ties the opponent up, then bounces off every wall."
     },
-    "transform": null
+    "transform": null,
+    "hitbox": {
+      "radius": 0.36,
+      "height": 1.78
+    }
   }
 }

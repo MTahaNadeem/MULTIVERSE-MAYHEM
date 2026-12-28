@@ -1,403 +1,1635 @@
-// Original roster (no characters from other franchises). Every field is data: the Character Manager edits copies of these
-// (saved in the browser), and imported fighter JSON uses exactly this shape.
-// stats are used as-is in Power Scaling mode and normalised in Balanced mode, where `balance`
-// (default 1) replaces power: a damage multiplier tuned from tests/run-sims.mjs results.
-export const ROSTER_SLOTS = 64; // 28 built in, room for your own
-
+// Packaged fighters. Keep in sync with assets/characters.
+export const ROSTER_SLOTS = 64;
 export const FIGHTERS = [
   {
-    id: 'kaida', name: 'Kaida Volt', style: 'Electric brawler', personality: 'AGGRESSIVE',
-    description: 'Street racer who swallowed a lightning storm. Never stops pushing forward.',
-    stats: { hp: 1050, power: 1.1, defense: 0.9, speed: 7.2, intelligence: 0.6, reaction: 0.75, energyRegen: 6.5 },
-    look: { body: '#1d2b53', accent: '#ffe14a', skin: '#c98b62', glow: '#7fd8ff', height: 0.98, bulk: 0.95, head: 'spiky', hair: '#ffe14a', extra: ['scarf', 'goggles'] },
-    abilities: [
-      { mech: 'speed', name: 'Volt Rush', color: '#ffe14a', mult: 1.6, desc: 'Overclocks her legs: faster movement and attacks.' },
-      { mech: 'electricAoe', name: 'Arc Burst', color: '#7fd8ff', damage: 95, desc: 'A crackling field around her. Wet targets take double.' },
-      { mech: 'projectile', name: 'Spark Bolt', color: '#9fe8ff', damage: 55, speed: 26, cooldown: 2.6, tags: ['electric', 'energy', 'projectile'], desc: 'Fast bolt of lightning.' },
-      { mech: 'pull', name: 'Live Wire', color: '#ffe14a', tags: ['electric', 'pull', 'projectile'], desc: 'Electric tether that yanks the target in.' },
+    "id": "doraemon",
+    "name": "Doraemon",
+    "style": "Gadget specialist",
+    "personality": "TACTICAL",
+    "description": "Use Anywhere Door and Air Cannon to set up Gadget Storm.",
+    "stats": {
+      "hp": 1050,
+      "power": 0.95,
+      "defense": 1.05,
+      "speed": 5.8,
+      "intelligence": 0.85,
+      "reaction": 0.65,
+      "energyRegen": 7,
+      "balance": 1.21
+    },
+    "look": {
+      "body": "#0095df",
+      "accent": "#fff3e0",
+      "skin": "#4a4e69",
+      "glow": "#76cfff",
+      "height": 0.7611,
+      "bulk": 1.35,
+      "head": "robot",
+      "extra": [
+        "antenna",
+        "belly"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "teleport",
+        "name": "Anywhere Door",
+        "mode": "behind",
+        "color": "#d9785a",
+        "desc": "Opens a door behind you and steps out of it."
+      },
+      {
+        "mech": "projectile",
+        "name": "Air Cannon",
+        "color": "#caf0f8",
+        "damage": 90,
+        "speed": 27,
+        "radius": 0.52,
+        "tags": [
+          "energy",
+          "projectile",
+          "wind"
+        ],
+        "desc": "Fire a pressure ring that pushes opponents back.",
+        "kb": 8
+      },
+      {
+        "mech": "size",
+        "name": "Small Light",
+        "target": "enemy",
+        "scale": 0.6,
+        "duration": 5,
+        "color": "#ffd166",
+        "desc": "Shrinks the opponent: shorter reach, weaker hits."
+      },
+      {
+        "mech": "throwObject",
+        "name": "Four-Dimensional Pocket",
+        "damage": 120,
+        "color": "#ffd166",
+        "desc": "Launch a gadget from the pocket and knock your opponent down."
+      }
     ],
-    ultimate: { mech: 'meteor', name: 'Thunder Rain', kind: 'lightning', count: 7, spread: 3.2, radius: 2.1, damage: 55, delay: 0.9, castTime: 0.7, color: '#bfefff', tags: ['electric', 'meteor'], desc: 'Seven lightning strikes around the target.' },
-    transform: { mech: 'transform', name: 'Overcharge', color: '#ffe14a', speed: 1.15 },
+    "ultimate": {
+      "mech": "projectile",
+      "name": "Gadget Storm",
+      "count": 12,
+      "spread": 0.65,
+      "homing": 2.4,
+      "damage": 30,
+      "speed": 16,
+      "castTime": 0.6,
+      "color": "#ffd250",
+      "tags": [
+        "physical",
+        "projectile"
+      ],
+      "desc": "Send twelve homing gadgets in a widening burst."
+    },
+    "transform": null,
+    "hitbox": {
+      "radius": 0.48,
+      "height": 1.37
+    }
   },
   {
-    id: 'brick', name: 'Brick Bastion', passives: ['armor'], style: 'Stone juggernaut', personality: 'DEFENSIVE',
-    description: 'A walking rooftop. Slow to start, impossible to move.',
-    stats: { hp: 1450, power: 1.25, defense: 1.3, speed: 5.0, intelligence: 0.5, reaction: 0.45, energyRegen: 5, balance: 1.05 },
-    look: { body: '#6b5e52', accent: '#ffae5c', skin: '#8a7b6c', glow: '#ff8a3c', height: 1.12, bulk: 1.45, head: 'bald', extra: ['pads'] },
-    abilities: [
-      { mech: 'shockwave', name: 'Quake Stomp', color: '#ffae5c', damage: 105, radius: 5.2, desc: 'Stomp that sends a ring of rock outward.' },
-      { mech: 'shield', name: 'Granite Skin', color: '#c9b8a0', amount: 260, desc: 'Stone armour that soaks damage.' },
-      { mech: 'throwObject', name: 'Rooftop Toss', color: '#a08f7a', damage: 130, desc: 'Rips up the nearest crate and throws it.' },
-      { mech: 'size', name: 'Landslide Growth', color: '#ffae5c', scale: 1.6, target: 'self', desc: 'Grows huge: longer reach, more damage, slower.' },
+    "id": "goku",
+    "name": "Goku",
+    "style": "Saiyan martial artist",
+    "personality": "ADAPTIVE",
+    "description": "Use Kamehameha and Instant Transmission to set up Spirit Bomb.",
+    "stats": {
+      "hp": 1100,
+      "power": 1.15,
+      "defense": 1,
+      "speed": 7,
+      "intelligence": 0.7,
+      "reaction": 0.8,
+      "energyRegen": 6.5,
+      "balance": 0.92
+    },
+    "look": {
+      "body": "#0f4c5c",
+      "accent": "#f1faee",
+      "skin": "#e0ac69",
+      "glow": "#ffe66d",
+      "height": 1.0444,
+      "bulk": 1.05,
+      "head": "topknot",
+      "hair": "#1b1b1b",
+      "extra": []
+    },
+    "abilities": [
+      {
+        "mech": "beam",
+        "name": "Kamehameha",
+        "damage": 170,
+        "color": "#59caff",
+        "desc": "Cups his hands, charges, and fires a golden wave. Can clash with other beams.",
+        "castTime": 0.48
+      },
+      {
+        "mech": "teleport",
+        "name": "Instant Transmission",
+        "mode": "behind",
+        "color": "#ffe66d",
+        "desc": "Too fast to see: appears behind the opponent."
+      },
+      {
+        "mech": "flight",
+        "name": "Sky Dance",
+        "color": "#f1faee",
+        "desc": "Walks on the air."
+      },
+      {
+        "mech": "flurry",
+        "name": "Meteor Combination",
+        "hits": 5,
+        "damage": 90,
+        "cooldown": 15,
+        "color": "#ffe66d",
+        "desc": "Six fast strikes that end in a launcher."
+      }
     ],
-    ultimate: { mech: 'aoe', name: 'Tectonic Slam', radius: 7, damage: 300, castTime: 0.9, knockdown: true, color: '#ff8a3c', tags: ['aoe', 'ground', 'shockwave'], desc: 'Splits the roof in a wide circle.' },
-    transform: null,
+    "ultimate": {
+      "mech": "meteor",
+      "name": "Spirit Bomb",
+      "radius": 4.2,
+      "damage": 310,
+      "delay": 1.05,
+      "castTime": 1,
+      "color": "#87ddff",
+      "tags": [
+        "energy",
+        "meteor"
+      ],
+      "desc": "Gathers energy from everything around him into one giant orb, then drops it."
+    },
+    "transform": {
+      "mech": "transform",
+      "name": "Ultra Instinct",
+      "color": "#e0e0ff",
+      "speed": 1.15
+    },
+    "hitbox": {
+      "radius": 0.36,
+      "height": 1.88
+    }
   },
   {
-    id: 'pockets', name: 'Professor Pockets', passives: ['quickCooldowns'], style: 'Gadget tactician', personality: 'TACTICAL',
-    description: 'Tiny inventor, enormous backpack. Solves fights like homework.',
-    stats: { hp: 950, power: 0.9, defense: 0.9, speed: 6.6, intelligence: 0.95, reaction: 0.7, energyRegen: 7, balance: 1.18 },
-    look: { body: '#f2f2f2', accent: '#8fb9c4', skin: '#e0b48c', glow: '#7cff9b', height: 0.82, bulk: 0.9, head: 'goggles', hair: '#ececec', extra: ['backpack'] },
-    abilities: [
-      { mech: 'portal', name: 'Pocket Portal', color: '#8fb9c4', desc: 'Two linked portals. Projectiles that enter come back out at their owner.' },
-      { mech: 'drones', name: 'Gizmo Drones', count: 3, damage: 18, color: '#7cff9b', desc: 'Two little drones that shoot while he thinks.' },
-      { mech: 'teleport', name: 'Blink Boots', mode: 'flank', color: '#8fb9c4', desc: 'Blinks to the side of the opponent.' },
-      { mech: 'projectile', name: 'Spring Glove', color: '#e7b08a', damage: 82, speed: 24, radius: 0.5, cooldown: 2.8, tags: ['physical', 'projectile'], desc: 'A boxing glove on a very long spring.' },
+    "id": "thanos",
+    "name": "Thanos",
+    "passives": [
+      "armor"
     ],
-    ultimate: { mech: 'projectile', name: 'Big Red Button', count: 10, spread: 0.9, homing: 2.4, damage: 36, speed: 15, castTime: 0.6, color: '#ff4a4a', tags: ['fire', 'projectile', 'explosive'], desc: 'Ten homing mini-rockets. Do not press the button.' },
-    transform: null,
+    "style": "Infinity Gauntlet",
+    "personality": "TACTICAL",
+    "description": "Use Space Stone and Time Stone to set up The Snap.",
+    "stats": {
+      "hp": 1500,
+      "power": 1.3,
+      "defense": 1.25,
+      "speed": 5,
+      "intelligence": 0.8,
+      "reaction": 0.55,
+      "energyRegen": 5.5,
+      "balance": 1.14
+    },
+    "look": {
+      "body": "#2b2d42",
+      "accent": "#d4a373",
+      "skin": "#6c757d",
+      "glow": "#e0703a",
+      "height": 1.2833,
+      "bulk": 1.5,
+      "head": "bald",
+      "extra": [
+        "horns",
+        "crystals",
+        "pads"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "gravity",
+        "name": "Space Stone",
+        "damage": 90,
+        "color": "#8a5426",
+        "desc": "Makes the ground around the opponent twenty times heavier."
+      },
+      {
+        "mech": "timeDilation",
+        "name": "Time Stone",
+        "duration": 2.5,
+        "factor": 0.45,
+        "color": "#06d6a0",
+        "desc": "Slows the opponent down to a crawl."
+      },
+      {
+        "mech": "teleport",
+        "name": "Reality Shift",
+        "mode": "behind",
+        "color": "#4361ee",
+        "desc": "Folds space and steps through it."
+      },
+      {
+        "mech": "shockwave",
+        "name": "Power Stone",
+        "damage": 115,
+        "radius": 5.5,
+        "color": "#e0703a",
+        "tags": [
+          "shockwave",
+          "energy"
+        ],
+        "desc": "The power crystal flares and blasts everything around him."
+      }
+    ],
+    "ultimate": {
+      "mech": "aoe",
+      "name": "The Snap",
+      "radius": 8,
+      "damage": 320,
+      "castTime": 1.1,
+      "knockdown": true,
+      "color": "#bd81fc",
+      "tags": [
+        "aoe",
+        "energy"
+      ],
+      "desc": "Release a wide shockwave from the Infinity Gauntlet."
+    },
+    "transform": null,
+    "hitbox": {
+      "radius": 0.54,
+      "height": 2.31
+    }
   },
   {
-    id: 'ronin', name: 'Ronin Zero', style: 'Cyber swordsman', personality: 'ADAPTIVE',
-    description: 'Cyber-samurai who studies every move you make, then makes it better.',
-    stats: { hp: 1000, power: 1.1, defense: 1.0, speed: 6.9, intelligence: 0.85, reaction: 0.85, energyRegen: 6 },
-    look: { body: '#151515', accent: '#ff3355', skin: '#d6a27c', glow: '#ff3355', height: 1.02, bulk: 0.95, head: 'visor', extra: ['sword', 'scarf'] },
-    abilities: [
-      { mech: 'teleport', name: 'Phase Step', mode: 'behind', color: '#ff3355', desc: 'Appears behind the opponent.' },
-      { mech: 'projectile', name: 'Crescent Wave', color: '#ff5577', damage: 75, speed: 22, radius: 0.6, tags: ['energy', 'projectile', 'slash'], desc: 'A flying sword slash.' },
-      { mech: 'reflect', name: 'Mirror Guard', color: '#e6e6ff', desc: 'Sends projectiles straight back and parries strikes.' },
-      { mech: 'clones', name: 'Shadow Copies', color: '#4a2c26', desc: 'Two shadows that confuse and explode.' },
+    "id": "spider-man",
+    "name": "Spider-Man",
+    "passives": [
+      "quickCooldowns"
     ],
-    ultimate: { mech: 'flurry', name: 'Zero Hour', hits: 9, damage: 230, dilate: 0.35, dilateTime: 2.2, castTime: 0.4, color: '#ff3355', desc: 'Slows time for the opponent, then nine cuts.' },
-    transform: { mech: 'transform', name: 'Blood Moon', color: '#ff3355' },
+    "style": "Web slinger",
+    "personality": "UNPREDICTABLE",
+    "description": "Use Web Yank and Web Shot to set up Web Barrage.",
+    "stats": {
+      "hp": 950,
+      "power": 0.95,
+      "defense": 0.9,
+      "speed": 7.8,
+      "intelligence": 0.75,
+      "reaction": 0.9,
+      "energyRegen": 7,
+      "balance": 1.45
+    },
+    "look": {
+      "body": "#1b4332",
+      "accent": "#ffd60a",
+      "skin": "#c68642",
+      "glow": "#e9ff70",
+      "height": 0.9889,
+      "bulk": 0.85,
+      "head": "hood",
+      "hair": "#222222",
+      "extra": [
+        "goggles"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "pull",
+        "name": "Web Yank",
+        "damage": 50,
+        "color": "#e8f3ff",
+        "tags": [
+          "pull",
+          "projectile",
+          "physical"
+        ],
+        "desc": "Sticks a thread on the opponent and yanks them in.",
+        "stun": 0.72,
+        "range": 15,
+        "speed": 32
+      },
+      {
+        "mech": "projectile",
+        "name": "Web Shot",
+        "count": 5,
+        "spread": 0.4,
+        "damage": 30,
+        "speed": 28,
+        "cooldown": 4,
+        "color": "#f3f6ff",
+        "tags": [
+          "physical",
+          "projectile"
+        ],
+        "desc": "A rapid web burst briefly stuns on contact.",
+        "stun": 0.5
+      },
+      {
+        "mech": "speed",
+        "name": "Spider Reflexes",
+        "mult": 1.45,
+        "color": "#e9ff70",
+        "desc": "Feels attacks coming: moves and strikes faster."
+      },
+      {
+        "mech": "shockwave",
+        "name": "Spider Slam",
+        "damage": 100,
+        "radius": 4.5,
+        "color": "#ffd60a",
+        "desc": "Swings in on a thread feet-first and knocks everyone back."
+      }
+    ],
+    "ultimate": {
+      "mech": "flurry",
+      "name": "Web Barrage",
+      "hits": 10,
+      "damage": 270,
+      "color": "#e9ff70",
+      "desc": "Ties the opponent up, then bounces off every wall."
+    },
+    "transform": null,
+    "hitbox": {
+      "radius": 0.36,
+      "height": 1.78
+    }
   },
   {
-    id: 'nova', name: 'Nova Rex', style: 'Cosmic overlord', personality: 'ARROGANT',
-    description: 'Self-declared ruler of eleven galaxies. Has never lost an argument.',
-    stats: { hp: 1300, power: 1.2, defense: 1.1, speed: 5.8, intelligence: 0.65, reaction: 0.6, energyRegen: 6 },
-    look: { body: '#3b3350', accent: '#ffd166', skin: '#9a92b8', glow: '#a9c4a4', height: 1.1, bulk: 1.15, head: 'crown', extra: ['cape'] },
-    abilities: [
-      { mech: 'beam', name: 'Nova Beam', color: '#a9c4a4', damage: 160, desc: 'Charged cosmic beam. Can clash with other beams.' },
-      { mech: 'meteor', name: 'Star Fall', color: '#ffb347', damage: 135, desc: 'Calls a small star down on the opponent.' },
-      { mech: 'gravity', name: 'Event Horizon', damage: 80, color: '#4f8f84', desc: 'A well that drags the opponent and debris in, then implodes.' },
-      { mech: 'absorb', name: 'Cosmic Siphon', color: '#a9c4a4', desc: 'Drinks energy attacks to refill his own.' },
+    "id": "saitama",
+    "name": "Saitama",
+    "passives": [
+      "armor"
     ],
-    ultimate: { mech: 'fireExplosion', name: 'Supernova', target: 'self', radius: 7, damage: 260, delay: 1.1, castTime: 0.5, color: '#ffd166', tags: ['fire', 'explosion', 'energy'], desc: 'He becomes a star. Run.' },
-    transform: { mech: 'transform', name: 'Ascended', color: '#ffd166' },
+    "style": "Hero for fun",
+    "personality": "DEFENSIVE",
+    "description": "Use Consecutive Normal Punches and Serious Side Steps to set up Serious Punch.",
+    "stats": {
+      "hp": 1250,
+      "power": 1.35,
+      "defense": 1.2,
+      "speed": 6.6,
+      "intelligence": 0.5,
+      "reaction": 0.7,
+      "energyRegen": 5,
+      "balance": 1.21
+    },
+    "look": {
+      "body": "#adb5bd",
+      "accent": "#e63946",
+      "skin": "#f1c27d",
+      "glow": "#ffffff",
+      "height": 1.0,
+      "bulk": 1,
+      "head": "bald",
+      "extra": [
+        "headband"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "flurry",
+        "name": "Consecutive Normal Punches",
+        "hits": 8,
+        "damage": 150,
+        "cooldown": 10,
+        "color": "#ffffff",
+        "desc": "A hundred punches. He calls it a warm-up."
+      },
+      {
+        "mech": "speed",
+        "name": "Serious Side Steps",
+        "mult": 1.6,
+        "color": "#e63946",
+        "desc": "Runs like the supermarket is about to close."
+      },
+      {
+        "mech": "shockwave",
+        "name": "Normal Punch",
+        "damage": 95,
+        "radius": 5,
+        "color": "#ffffff",
+        "desc": "A bored stomp that cracks the arena."
+      },
+      {
+        "mech": "shield",
+        "name": "Unfazed",
+        "amount": 240,
+        "color": "#dee2e6",
+        "desc": "Takes hits without noticing."
+      }
+    ],
+    "ultimate": {
+      "mech": "projectile",
+      "name": "Serious Punch",
+      "radius": 1.6,
+      "damage": 330,
+      "speed": 34,
+      "range": 24,
+      "castTime": 0.8,
+      "color": "#ffffff",
+      "tags": [
+        "physical",
+        "projectile",
+        "heavy"
+      ],
+      "desc": "A single shock front with extreme knockback.",
+      "kb": 16
+    },
+    "transform": null,
+    "hitbox": {
+      "radius": 0.34,
+      "height": 1.8
+    }
   },
   {
-    id: 'frost', name: 'Frost Vex', passives: ['quickCooldowns', 'lastStand'], style: 'Ice witch', personality: 'TACTICAL',
-    description: 'Ice witch with a cold heart and colder jokes.',
-    stats: { hp: 980, power: 1.0, defense: 0.95, speed: 6.3, intelligence: 0.85, reaction: 0.7, energyRegen: 7, balance: 1.06 },
-    look: { body: '#e8fbff', accent: '#3fa7d6', skin: '#cfe3ee', glow: '#9ff3ff', height: 1.0, bulk: 0.9, head: 'witch', hair: '#ffffff', extra: ['cape'] },
-    abilities: [
-      { mech: 'ice', name: 'Frost Lance', color: '#9ff3ff', damage: 70, cooldown: 5, freeze: 1.4, desc: 'Ice spear that freezes on hit.' },
-      { mech: 'invisibility', name: 'Whiteout', color: '#e8fbff', desc: 'Vanishes into a snow flurry.' },
-      { mech: 'aoe', name: 'Glacier Spikes', radius: 4.2, damage: 115, freeze: 1.0, color: '#9ff3ff', tags: ['ice', 'aoe'], desc: 'Spikes burst from the floor around her.' },
-      { mech: 'shield', name: 'Ice Mirror', amount: 180, color: '#bff6ff', desc: 'A shell of ice.' },
+    "id": "superman",
+    "name": "Superman",
+    "style": "Kryptonian protector",
+    "personality": "ADAPTIVE",
+    "description": "Use Heat Vision and Freeze Breath to set up Kryptonian Comet.",
+    "stats": {
+      "hp": 1200,
+      "power": 1.2,
+      "defense": 1.15,
+      "speed": 6.4,
+      "intelligence": 0.7,
+      "reaction": 0.75,
+      "energyRegen": 6,
+      "balance": 1.3
+    },
+    "look": {
+      "body": "#0a9396",
+      "accent": "#e9d8a6",
+      "skin": "#c68642",
+      "glow": "#ffd166",
+      "height": 1.0833,
+      "bulk": 1.05,
+      "head": "ponytail",
+      "hair": "#3d2b1f",
+      "extra": [
+        "cape"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "beam",
+        "name": "Heat Vision",
+        "damage": 165,
+        "duration": 0.7,
+        "color": "#ff362a",
+        "tags": [
+          "energy",
+          "beam",
+          "fire"
+        ],
+        "desc": "Twin beams of sunlight from her eyes."
+      },
+      {
+        "mech": "ice",
+        "name": "Freeze Breath",
+        "damage": 50,
+        "freeze": 1.2,
+        "color": "#caf0f8",
+        "desc": "A freezing breath that locks the opponent in ice."
+      },
+      {
+        "mech": "shockwave",
+        "name": "Sonic Clap",
+        "damage": 100,
+        "radius": 5,
+        "color": "#ffd166",
+        "desc": "Drops out of the sky. The landing knocks everyone back."
+      },
+      {
+        "mech": "regen",
+        "name": "Solar Recovery",
+        "amount": 150,
+        "color": "#ffd166",
+        "desc": "Soaks up light to heal."
+      }
     ],
-    ultimate: { mech: 'aoe', name: 'Absolute Zero', radius: 7.5, damage: 280, freeze: 2.0, castTime: 0.9, color: '#e8fbff', tags: ['ice', 'aoe'], desc: 'Freezes everything nearby, then shatters it.' },
-    transform: null,
+    "ultimate": {
+      "mech": "meteor",
+      "name": "Kryptonian Comet",
+      "radius": 3.6,
+      "damage": 300,
+      "delay": 1.2,
+      "track": 0.5,
+      "castTime": 0.6,
+      "color": "#ffd166",
+      "tags": [
+        "energy",
+        "meteor"
+      ],
+      "desc": "Flies out of sight, then comes down like a falling star."
+    },
+    "transform": null,
+    "hitbox": {
+      "radius": 0.35,
+      "height": 1.95
+    }
   },
   {
-    id: 'chacha', name: 'Chacha Chaos', passives: [], style: 'Prankster uncle', personality: 'UNPREDICTABLE',
-    description: 'Neighbourhood uncle, professional prankster, unlicensed fireworks dealer.',
-    stats: { hp: 1100, power: 1.0, defense: 1.0, speed: 6.2, intelligence: 0.55, reaction: 0.6, energyRegen: 6.5, balance: 0.95 },
-    look: { body: '#2d6a4f', accent: '#ffd23f', skin: '#c68a5d', glow: '#ff5e5b', height: 0.95, bulk: 1.2, head: 'cap', hair: '#3a3a3a', extra: ['moustache', 'belly'] },
-    abilities: [
-      { mech: 'fireExplosion', name: 'Banana Bomb', color: '#ffd23f', damage: 90, radius: 3, desc: 'Nobody knows why the banana explodes.' },
-      { mech: 'clones', name: 'Cousin Squad', count: 3, damage: 35, color: '#ffd23f', desc: 'Three cousins show up uninvited.' },
-      { mech: 'projectile', name: 'Chappal Strike', color: '#c47a3d', damage: 55, speed: 24, homing: 0.9, tags: ['physical', 'projectile'], desc: 'The legendary homing slipper.' },
-      { mech: 'speed', name: 'Chai Rush', mult: 1.4, color: '#c47a3d', desc: 'Three cups of chai. Fast uncle.' },
+    "id": "naruto",
+    "name": "Naruto Uzumaki",
+    "style": "Leaf shinobi",
+    "personality": "AGGRESSIVE",
+    "description": "Use Shadow Clone Jutsu and Rasengan to set up Rasenshuriken.",
+    "stats": {
+      "hp": 1050,
+      "power": 1.05,
+      "defense": 0.95,
+      "speed": 7.3,
+      "intelligence": 0.65,
+      "reaction": 0.75,
+      "energyRegen": 7,
+      "balance": 0.98
+    },
+    "look": {
+      "body": "#22223b",
+      "accent": "#4cc9f0",
+      "skin": "#e0ac69",
+      "glow": "#4cc9f0",
+      "height": 0.9667,
+      "bulk": 0.9,
+      "head": "spiky",
+      "hair": "#9d0208",
+      "extra": [
+        "facemask",
+        "scarf"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "clones",
+        "name": "Shadow Clone Jutsu",
+        "count": 4,
+        "damage": 35,
+        "color": "#4cc9f0",
+        "desc": "Four copies of him jump in at once."
+      },
+      {
+        "mech": "projectile",
+        "name": "Rasengan",
+        "damage": 95,
+        "speed": 16,
+        "radius": 0.55,
+        "range": 12,
+        "color": "#62cdff",
+        "tags": [
+          "energy",
+          "projectile",
+          "wind"
+        ],
+        "desc": "A spinning ball of wind in his palm.",
+        "homing": 1.4
+      },
+      {
+        "mech": "teleport",
+        "name": "Body Flicker",
+        "mode": "flank",
+        "color": "#adb5bd",
+        "desc": "Vanishes in smoke and appears at your side."
+      },
+      {
+        "mech": "speed",
+        "name": "Chakra Rush",
+        "mult": 1.5,
+        "color": "#90e0ef",
+        "desc": "Runs on the wind."
+      }
     ],
-    ultimate: { mech: 'fireExplosion', name: 'Grand Finale', count: 5, spread: 3, delay: 0.7, damage: 70, radius: 2.4, castTime: 0.6, color: '#ff5e5b', tags: ['fire', 'explosion'], desc: 'Wedding-season fireworks, all at once.' },
-    transform: { mech: 'transform', name: 'Shaadi Mode', color: '#ff5e5b' },
+    "ultimate": {
+      "mech": "projectile",
+      "name": "Rasenshuriken",
+      "radius": 0.94,
+      "damage": 290,
+      "speed": 18,
+      "castTime": 0.8,
+      "color": "#81dcff",
+      "tags": [
+        "energy",
+        "projectile",
+        "wind"
+      ],
+      "desc": "A spinning star of wind as big as a car."
+    },
+    "transform": {
+      "mech": "transform",
+      "name": "Sage Mode",
+      "color": "#4cc9f0"
+    },
+    "hitbox": {
+      "radius": 0.34,
+      "height": 1.74
+    }
   },
   {
-    id: 'sentinel', name: 'Sentinel MK-7', passives: ['plating'], style: 'Security robot', personality: 'DEFENSIVE',
-    description: 'Decommissioned security robot. Reactivated. Annoyed.',
-    stats: { hp: 1200, power: 1.05, defense: 1.2, speed: 5.6, intelligence: 0.8, reaction: 0.8, energyRegen: 6, balance: 0.95 },
-    look: { body: '#adb5bd', accent: '#ff4d6d', skin: '#495057', glow: '#4dd2ff', height: 1.08, bulk: 1.2, head: 'robot', extra: ['antenna', 'pads'] },
-    abilities: [
-      { mech: 'projectile', name: 'Plasma Cannon', color: '#4dd2ff', damage: 65, speed: 21, desc: 'Arm cannon shot.' },
-      { mech: 'beam', name: 'Rail Laser', color: '#ff4d6d', damage: 160, desc: 'Charged chest laser. Can clash with other beams.' },
-      { mech: 'regen', name: 'Repair Protocol', amount: 130, color: '#7cff9b', desc: 'Nanobots patch the armour.' },
-      { mech: 'flight', name: 'Jet Thrusters', color: '#ffa94d', desc: 'Hovers out of melee range.' },
+    "id": "iron-man",
+    "name": "Iron Man",
+    "passives": [
+      "plating"
     ],
-    ultimate: { mech: 'meteor', name: 'Orbital Strike', kind: 'orbital', radius: 3.0, damage: 240, delay: 1.5, track: 0.6, castTime: 0.6, color: '#ff4d6d', tags: ['energy', 'meteor', 'beam'], desc: 'A satellite laser that follows the target, then fires.' },
-    transform: { mech: 'transform', name: 'Overdrive', color: '#ff4d6d' },
-  },
-  // ---- second wave: twenty original fighters built on classic "who would win" power types ----
-  {
-    id: 'kiko', name: 'Kiko Cargo', style: 'Gadget delivery robot', personality: 'TACTICAL',
-    description: 'A delivery robot from the year 2299. Its cargo hatch holds whatever the fight needs.',
-    stats: { hp: 1050, power: 0.95, defense: 1.05, speed: 5.8, intelligence: 0.85, reaction: 0.65, energyRegen: 7, balance: 1.21 },
-    look: { body: '#ff8c42', accent: '#fff3e0', skin: '#4a4e69', glow: '#80ffdb', height: 0.8, bulk: 1.35, head: 'robot', extra: ['antenna', 'belly'] },
-    abilities: [
-      { mech: 'teleport', name: 'Shortcut Door', mode: 'behind', color: '#d9785a', desc: 'Opens a door behind you and steps out of it.' },
-      { mech: 'projectile', name: 'Wind Cannon', color: '#caf0f8', damage: 90, speed: 24, radius: 0.7, tags: ['energy', 'projectile', 'wind'], desc: 'A blast of squeezed air from its arm cannon.' },
-      { mech: 'size', name: 'Shrink Beam', target: 'enemy', scale: 0.6, duration: 5, color: '#ffd166', desc: 'Shrinks the opponent: shorter reach, weaker hits.' },
-      { mech: 'throwObject', name: 'Mystery Crate', damage: 120, color: '#ffd166', desc: 'Throws a crate from the hatch. Nobody knows what is inside.' },
+    "style": "Armored inventor",
+    "personality": "ARROGANT",
+    "description": "Use Repulsor and Micro Missiles to set up Unibeam.",
+    "stats": {
+      "hp": 1100,
+      "power": 1.1,
+      "defense": 1.15,
+      "speed": 6.2,
+      "intelligence": 0.9,
+      "reaction": 0.75,
+      "energyRegen": 6.5,
+      "balance": 1.16
+    },
+    "look": {
+      "body": "#343a40",
+      "accent": "#00b4d8",
+      "skin": "#495057",
+      "glow": "#90e0ef",
+      "height": 1.0889,
+      "bulk": 1.15,
+      "head": "visor",
+      "extra": [
+        "pads",
+        "backpack"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "projectile",
+        "name": "Repulsor",
+        "damage": 80,
+        "speed": 28,
+        "cooldown": 2.6,
+        "color": "#90e0ef",
+        "desc": "Energy blast from the glove."
+      },
+      {
+        "mech": "fireExplosion",
+        "name": "Micro Missiles",
+        "count": 3,
+        "spread": 1.4,
+        "damage": 55,
+        "radius": 2.2,
+        "delay": 0.7,
+        "color": "#ffb703",
+        "tags": [
+          "fire",
+          "explosion",
+          "explosive"
+        ],
+        "desc": "Three tiny missiles from the shoulder pods."
+      },
+      {
+        "mech": "flight",
+        "name": "Boot Thrusters",
+        "color": "#ffb703",
+        "desc": "Jet boots lift him off the arena."
+      },
+      {
+        "mech": "drones",
+        "name": "Drone Swarm",
+        "count": 3,
+        "damage": 22,
+        "color": "#00b4d8",
+        "desc": "Two drones that cover him."
+      }
     ],
-    ultimate: { mech: 'projectile', name: 'Cargo Avalanche', count: 12, spread: 1.1, homing: 1.6, damage: 30, speed: 16, castTime: 0.6, color: '#ff8c42', tags: ['physical', 'projectile'], desc: 'Empties the whole hatch: twelve random gadgets at once.' },
-    transform: null,
-  },
-  {
-    id: 'kenzo', name: 'Kenzo Flare', style: 'Sky martial artist', personality: 'ADAPTIVE',
-    description: 'Trains by punching waterfalls. Gets stronger every time he loses.',
-    stats: { hp: 1100, power: 1.15, defense: 1.0, speed: 7.0, intelligence: 0.7, reaction: 0.8, energyRegen: 6.5, balance: 0.92 },
-    look: { body: '#0f4c5c', accent: '#f1faee', skin: '#e0ac69', glow: '#ffe66d', height: 1.0, bulk: 1.05, head: 'topknot', hair: '#1b1b1b', extra: [] },
-    abilities: [
-      { mech: 'beam', name: 'Sunrise Wave', damage: 170, color: '#ffe66d', desc: 'Cups his hands, charges, and fires a golden wave. Can clash with other beams.' },
-      { mech: 'teleport', name: 'Flash Step', mode: 'behind', color: '#ffe66d', desc: 'Too fast to see: appears behind the opponent.' },
-      { mech: 'flight', name: 'Cloud Step', color: '#f1faee', desc: 'Walks on the air.' },
-      { mech: 'flurry', name: 'Rising Combo', hits: 5, damage: 90, cooldown: 15, color: '#ffe66d', desc: 'Six fast strikes that end in a launcher.' },
-    ],
-    ultimate: { mech: 'meteor', name: 'World Orb', radius: 4.2, damage: 310, delay: 1.6, castTime: 1.0, color: '#9bf6ff', tags: ['energy', 'meteor'], desc: 'Gathers energy from everything around him into one giant orb, then drops it.' },
-    transform: { mech: 'transform', name: 'Still Mind', color: '#e0e0ff', speed: 1.15 },
-  },
-  {
-    id: 'zaruk', name: 'Overlord Zaruk', passives: ['armor'], style: 'Titan conqueror', personality: 'TACTICAL',
-    description: 'A titan who takes one crystal from every world he conquers. Three orbit his head. He wants more.',
-    stats: { hp: 1500, power: 1.3, defense: 1.25, speed: 5.0, intelligence: 0.8, reaction: 0.55, energyRegen: 5.5, balance: 1.14 },
-    look: { body: '#2b2d42', accent: '#d4a373', skin: '#6c757d', glow: '#e0703a', height: 1.25, bulk: 1.5, head: 'bald', extra: ['horns', 'crystals', 'pads'] },
-    abilities: [
-      { mech: 'gravity', name: 'Crush Field', damage: 90, color: '#8a5426', desc: 'Makes the ground around the opponent twenty times heavier.' },
-      { mech: 'timeDilation', name: 'Time Crystal', duration: 2.5, factor: 0.45, color: '#06d6a0', desc: 'Slows the opponent down to a crawl.' },
-      { mech: 'teleport', name: 'Space Crystal', mode: 'behind', color: '#4361ee', desc: 'Folds space and steps through it.' },
-      { mech: 'shockwave', name: 'Power Crystal', damage: 115, radius: 5.5, color: '#e0703a', tags: ['shockwave', 'energy'], desc: 'The power crystal flares and blasts everything around him.' },
-    ],
-    ultimate: { mech: 'aoe', name: 'Reality Fold', radius: 8, damage: 320, castTime: 1.1, knockdown: true, color: '#e0703a', tags: ['aoe', 'energy'], desc: 'Folds the roof in half around him.' },
-    transform: null,
-  },
-  {
-    id: 'tangle', name: 'Tangle Jett', passives: ['quickCooldowns'], style: 'Thread-slinging acrobat', personality: 'UNPREDICTABLE',
-    description: 'Parkour kid with sticky-thread spools on both wrists. Talks for the whole fight.',
-    stats: { hp: 950, power: 0.95, defense: 0.9, speed: 7.8, intelligence: 0.75, reaction: 0.9, energyRegen: 7, balance: 1.45 },
-    look: { body: '#1b4332', accent: '#ffd60a', skin: '#c68642', glow: '#e9ff70', height: 0.95, bulk: 0.85, head: 'hood', hair: '#222222', extra: ['goggles'] },
-    abilities: [
-      { mech: 'pull', name: 'Thread Yank', damage: 50, color: '#f8f9fa', tags: ['pull', 'projectile', 'physical'], desc: 'Sticks a thread on the opponent and yanks them in.' },
-      { mech: 'projectile', name: 'Thread Volley', count: 5, spread: 0.4, damage: 30, speed: 28, cooldown: 4, color: '#f8f9fa', tags: ['physical', 'projectile'], desc: 'Five sticky shots in a row.' },
-      { mech: 'speed', name: 'Danger Sense', mult: 1.45, color: '#e9ff70', desc: 'Feels attacks coming: moves and strikes faster.' },
-      { mech: 'shockwave', name: 'Swing Kick', damage: 100, radius: 4.5, color: '#ffd60a', desc: 'Swings in on a thread feet-first and knocks everyone back.' },
-    ],
-    ultimate: { mech: 'flurry', name: 'Tangle Storm', hits: 10, damage: 270, color: '#e9ff70', desc: 'Ties the opponent up, then bounces off every wall.' },
-    transform: null,
-  },
-  {
-    id: 'jim', name: 'Gym Jim', passives: ['armor'], style: 'Bored strongman', personality: 'DEFENSIVE',
-    description: 'Did a hundred push-ups a day for three years. Now every fight ends too fast and he is bored.',
-    stats: { hp: 1250, power: 1.35, defense: 1.2, speed: 6.6, intelligence: 0.5, reaction: 0.7, energyRegen: 5, balance: 1.21 },
-    look: { body: '#adb5bd', accent: '#e63946', skin: '#f1c27d', glow: '#ffffff', height: 1.0, bulk: 1.0, head: 'bald', extra: ['headband'] },
-    abilities: [
-      { mech: 'flurry', name: 'Lazy Jabs', hits: 8, damage: 150, cooldown: 10, color: '#ffffff', desc: 'A hundred punches. He calls it a warm-up.' },
-      { mech: 'speed', name: 'Sale Sprint', mult: 1.6, color: '#e63946', desc: 'Runs like the supermarket is about to close.' },
-      { mech: 'shockwave', name: 'Yawn Stomp', damage: 95, radius: 5, color: '#ffffff', desc: 'A bored stomp that cracks the roof.' },
-      { mech: 'shield', name: 'Not Even Tired', amount: 240, color: '#dee2e6', desc: 'Takes hits without noticing.' },
-    ],
-    ultimate: { mech: 'projectile', name: 'One Real Punch', radius: 1.6, damage: 330, speed: 30, range: 24, castTime: 0.8, color: '#ffffff', tags: ['physical', 'projectile', 'heavy'], desc: 'For once, he tries. The wind from the punch crosses the whole roof.' },
-    transform: null,
-  },
-  {
-    id: 'sunward', name: 'Sunward', style: 'Solar guardian', personality: 'ADAPTIVE',
-    description: 'Draws her strength from sunlight. Polite, patient, and can lift a bus with one hand.',
-    stats: { hp: 1200, power: 1.2, defense: 1.15, speed: 6.4, intelligence: 0.7, reaction: 0.75, energyRegen: 6, balance: 1.3 },
-    look: { body: '#0a9396', accent: '#e9d8a6', skin: '#c68642', glow: '#ffd166', height: 1.05, bulk: 1.05, head: 'ponytail', hair: '#3d2b1f', extra: ['cape'] },
-    abilities: [
-      { mech: 'beam', name: 'Sun Gaze', damage: 165, duration: 0.7, color: '#ff9f1c', tags: ['energy', 'beam', 'fire'], desc: 'Twin beams of sunlight from her eyes.' },
-      { mech: 'ice', name: 'Frost Breath', damage: 50, freeze: 1.2, color: '#caf0f8', desc: 'A freezing breath that locks the opponent in ice.' },
-      { mech: 'shockwave', name: 'Sky Drop', damage: 100, radius: 5, color: '#ffd166', desc: 'Drops out of the sky. The landing knocks everyone back.' },
-      { mech: 'regen', name: 'Solar Charge', amount: 150, color: '#ffd166', desc: 'Soaks up light to heal.' },
-    ],
-    ultimate: { mech: 'meteor', name: 'Falling Star', radius: 3.6, damage: 300, delay: 1.2, track: 0.5, castTime: 0.6, color: '#ffd166', tags: ['energy', 'meteor'], desc: 'Flies out of sight, then comes down like a falling star.' },
-    transform: null,
+    "ultimate": {
+      "mech": "beam",
+      "name": "Unibeam",
+      "damage": 320,
+      "duration": 1.1,
+      "radius": 0.9,
+      "castTime": 1.1,
+      "color": "#90e0ef",
+      "tags": [
+        "energy",
+        "beam"
+      ],
+      "desc": "Every watt in the suit, in one beam."
+    },
+    "transform": null,
+    "hitbox": {
+      "radius": 0.38,
+      "height": 1.96
+    }
   },
   {
-    id: 'ren', name: 'Ren Tempest', style: 'Storm ninja', personality: 'AGGRESSIVE',
-    description: 'Loud, stubborn, and never fights alone: there are always four more of him.',
-    stats: { hp: 1050, power: 1.05, defense: 0.95, speed: 7.3, intelligence: 0.65, reaction: 0.75, energyRegen: 7, balance: 0.98 },
-    look: { body: '#22223b', accent: '#4cc9f0', skin: '#e0ac69', glow: '#4cc9f0', height: 0.95, bulk: 0.9, head: 'spiky', hair: '#9d0208', extra: ['facemask', 'scarf'] },
-    abilities: [
-      { mech: 'clones', name: 'Echo Clones', count: 4, damage: 35, color: '#4cc9f0', desc: 'Four copies of him jump in at once.' },
-      { mech: 'projectile', name: 'Spiral Orb', damage: 95, speed: 16, radius: 0.6, range: 12, color: '#4cc9f0', tags: ['energy', 'projectile', 'wind'], desc: 'A spinning ball of wind in his palm.' },
-      { mech: 'teleport', name: 'Smoke Step', mode: 'flank', color: '#adb5bd', desc: 'Vanishes in smoke and appears at your side.' },
-      { mech: 'speed', name: 'Wind Dash', mult: 1.5, color: '#90e0ef', desc: 'Runs on the wind.' },
+    "id": "gojo",
+    "name": "Satoru Gojo",
+    "passives": [
+      "quickCooldowns"
     ],
-    ultimate: { mech: 'projectile', name: 'Gale Star', radius: 1.3, damage: 290, speed: 18, castTime: 0.8, color: '#90e0ef', tags: ['energy', 'projectile', 'wind'], desc: 'A spinning star of wind as big as a car.' },
-    transform: { mech: 'transform', name: 'Storm Mode', color: '#4cc9f0' },
+    "style": "Limitless sorcerer",
+    "personality": "ARROGANT",
+    "description": "Use Infinity and Blue to set up Hollow Purple.",
+    "stats": {
+      "hp": 1000,
+      "power": 1.15,
+      "defense": 0.9,
+      "speed": 6.6,
+      "intelligence": 0.95,
+      "reaction": 0.9,
+      "energyRegen": 7,
+      "balance": 1.45
+    },
+    "look": {
+      "body": "#332c42",
+      "accent": "#d9cfae",
+      "skin": "#f1d3b3",
+      "glow": "#a9c4a4",
+      "height": 1.0722,
+      "bulk": 0.9,
+      "head": "slick",
+      "hair": "#564c68",
+      "extra": [
+        "shades"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "reflect",
+        "name": "Infinity",
+        "duration": 1.1,
+        "color": "#d9cfae",
+        "desc": "Attacks stop just short of him and bounce away."
+      },
+      {
+        "mech": "gravity",
+        "name": "Blue",
+        "damage": 85,
+        "color": "#398fff",
+        "desc": "A point that pulls everything into itself."
+      },
+      {
+        "mech": "aoe",
+        "name": "Red",
+        "radius": 4.2,
+        "damage": 110,
+        "color": "#ff393d",
+        "tags": [
+          "aoe",
+          "energy"
+        ],
+        "desc": "The empty space around him pushes outward all at once."
+      },
+      {
+        "mech": "timeDilation",
+        "name": "Unlimited Void",
+        "duration": 2.6,
+        "factor": 0.4,
+        "color": "#d9cfae",
+        "desc": "Traps the opponent in a moment that never ends."
+      }
+    ],
+    "ultimate": {
+      "mech": "projectile",
+      "name": "Hollow Purple",
+      "radius": 1.08,
+      "damage": 300,
+      "speed": 18,
+      "homing": 0.6,
+      "range": 26,
+      "castTime": 1,
+      "color": "#8b48ee",
+      "tags": [
+        "energy",
+        "projectile"
+      ],
+      "desc": "Two forces collide into an orb that erases what it touches."
+    },
+    "transform": null,
+    "hitbox": {
+      "radius": 0.3,
+      "height": 1.93
+    }
   },
   {
-    id: 'rocco', name: 'Rampage Rocco', passives: ['armor'], style: 'Rage giant', personality: 'AGGRESSIVE',
-    description: 'Construction foreman with a famous temper. The angrier he gets, the bigger he gets.',
-    stats: { hp: 1450, power: 1.3, defense: 1.1, speed: 5.6, intelligence: 0.4, reaction: 0.5, energyRegen: 5.5, balance: 0.87 },
-    look: { body: '#495057', accent: '#ffba08', skin: '#d4a373', glow: '#ff4800', height: 1.2, bulk: 1.5, head: 'mohawk', hair: '#2b2b2b', extra: ['pads'] },
-    abilities: [
-      { mech: 'shockwave', name: 'Clap Quake', damage: 110, radius: 5.6, color: '#ffba08', desc: 'Claps so hard the air turns into a shockwave.' },
-      { mech: 'aoe', name: 'Ground Smash', radius: 4.5, damage: 120, color: '#ff4800', tags: ['aoe', 'ground'], desc: 'Both fists into the floor.' },
-      { mech: 'regen', name: 'Hot Blood', amount: 180, color: '#ff4800', desc: 'Anger heals him.' },
-      { mech: 'size', name: 'Boiling Point', scale: 1.3, duration: 5, target: 'self', color: '#ff4800', desc: 'Grows with his temper.' },
+    "id": "thor",
+    "name": "Thor",
+    "style": "God of Thunder",
+    "personality": "AGGRESSIVE",
+    "description": "Use Lightning Strike and Hammer Throw to set up Bifrost.",
+    "stats": {
+      "hp": 1300,
+      "power": 1.2,
+      "defense": 1.1,
+      "speed": 5.8,
+      "intelligence": 0.55,
+      "reaction": 0.6,
+      "energyRegen": 6,
+      "balance": 0.95
+    },
+    "look": {
+      "body": "#3d405b",
+      "accent": "#9c6644",
+      "skin": "#e5b99a",
+      "glow": "#4cc9f0",
+      "height": 1.1111,
+      "bulk": 1.3,
+      "head": "viking",
+      "hair": "#b08968",
+      "extra": [
+        "beard",
+        "axe"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "meteor",
+        "name": "Lightning Strike",
+        "kind": "lightning",
+        "radius": 2.6,
+        "damage": 130,
+        "delay": 0.8,
+        "color": "#bfefff",
+        "tags": [
+          "electric",
+          "meteor"
+        ],
+        "desc": "Calls lightning down on the opponent."
+      },
+      {
+        "mech": "projectile",
+        "name": "Hammer Throw",
+        "damage": 85,
+        "speed": 22,
+        "radius": 0.55,
+        "color": "#9fdcff",
+        "tags": [
+          "physical",
+          "electric",
+          "projectile"
+        ],
+        "desc": "Hurl Mjolnir in a spinning arc."
+      },
+      {
+        "mech": "flight",
+        "name": "Hammer Flight",
+        "color": "#4cc9f0",
+        "desc": "Rides the wind above the arena."
+      },
+      {
+        "mech": "electricAoe",
+        "name": "Storm Surge",
+        "damage": 105,
+        "color": "#7fd8ff",
+        "desc": "Lightning crackles all around him. Wet targets take more."
+      }
     ],
-    ultimate: { mech: 'aoe', name: 'Meltdown Slam', radius: 7.5, damage: 300, castTime: 1.0, color: '#ff4800', tags: ['aoe', 'ground', 'shockwave'], desc: 'Jumps sky-high and lands on the whole roof.' },
-    transform: { mech: 'transform', name: 'Full Rage', color: '#ff4800', speed: 1.05 },
+    "ultimate": {
+      "mech": "beam",
+      "name": "Bifrost",
+      "damage": 300,
+      "duration": 1,
+      "radius": 0.8,
+      "castTime": 1,
+      "color": "#bfefff",
+      "tags": [
+        "electric",
+        "energy",
+        "beam"
+      ],
+      "desc": "Channel a storm through Mjolnir."
+    },
+    "transform": {
+      "mech": "transform",
+      "name": "Thunder God",
+      "color": "#4cc9f0"
+    },
+    "hitbox": {
+      "radius": 0.37,
+      "height": 2
+    }
   },
   {
-    id: 'ace', name: 'Ace Alloy', passives: ['plating'], style: 'Armoured inventor', personality: 'ARROGANT',
-    description: 'Billionaire inventor in a suit he built in a weekend. Version 46. The other 45 exploded.',
-    stats: { hp: 1100, power: 1.1, defense: 1.15, speed: 6.2, intelligence: 0.9, reaction: 0.75, energyRegen: 6.5, balance: 1.16 },
-    look: { body: '#343a40', accent: '#00b4d8', skin: '#495057', glow: '#90e0ef', height: 1.05, bulk: 1.15, head: 'visor', extra: ['pads', 'backpack'] },
-    abilities: [
-      { mech: 'projectile', name: 'Palm Blaster', damage: 80, speed: 28, cooldown: 2.6, color: '#90e0ef', desc: 'Energy blast from the glove.' },
-      { mech: 'fireExplosion', name: 'Micro Missiles', count: 3, spread: 1.4, damage: 55, radius: 2.2, delay: 0.7, color: '#ffb703', tags: ['fire', 'explosion', 'explosive'], desc: 'Three tiny missiles from the shoulder pods.' },
-      { mech: 'flight', name: 'Boot Jets', color: '#ffb703', desc: 'Jet boots lift him off the roof.' },
-      { mech: 'drones', name: 'Wingman Drones', count: 3, damage: 22, color: '#00b4d8', desc: 'Two drones that cover him.' },
+    "id": "batman",
+    "name": "Batman",
+    "passives": [
+      "quickCooldowns"
     ],
-    ultimate: { mech: 'beam', name: 'Overload Beam', damage: 320, duration: 1.1, radius: 0.9, castTime: 1.1, color: '#90e0ef', tags: ['energy', 'beam'], desc: 'Every watt in the suit, in one beam.' },
-    transform: null,
+    "style": "Gotham detective",
+    "personality": "TACTICAL",
+    "description": "Use Batarang and Explosive Gel to set up Dark Knight Combo.",
+    "stats": {
+      "hp": 1050,
+      "power": 1,
+      "defense": 1.05,
+      "speed": 6.5,
+      "intelligence": 1,
+      "reaction": 0.85,
+      "energyRegen": 6.5,
+      "balance": 1.28
+    },
+    "look": {
+      "body": "#14213d",
+      "accent": "#4a4e69",
+      "skin": "#e0ac69",
+      "glow": "#fca311",
+      "height": 1.0556,
+      "bulk": 1.05,
+      "head": "cowl",
+      "extra": [
+        "cape"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "projectile",
+        "name": "Batarang",
+        "count": 3,
+        "spread": 0.3,
+        "damage": 34,
+        "speed": 28,
+        "color": "#fca311",
+        "tags": [
+          "physical",
+          "projectile",
+          "slash"
+        ],
+        "desc": "Three wing-shaped darts."
+      },
+      {
+        "mech": "fireExplosion",
+        "name": "Explosive Gel",
+        "damage": 105,
+        "radius": 2.8,
+        "delay": 0.9,
+        "color": "#fca311",
+        "desc": "Sticks a charge to the floor. Then it goes off."
+      },
+      {
+        "mech": "invisibility",
+        "name": "Smoke Pellet",
+        "color": "#6c757d",
+        "desc": "Disappears in smoke."
+      },
+      {
+        "mech": "pull",
+        "name": "Grapnel",
+        "color": "#adb5bd",
+        "tags": [
+          "pull",
+          "projectile",
+          "physical"
+        ],
+        "desc": "Grappling line that drags the opponent in."
+      }
+    ],
+    "ultimate": {
+      "mech": "flurry",
+      "name": "Dark Knight Combo",
+      "hits": 9,
+      "damage": 230,
+      "color": "#fca311",
+      "desc": "Nine strikes, each one planned."
+    },
+    "transform": null,
+    "hitbox": {
+      "radius": 0.38,
+      "height": 1.9
+    }
   },
   {
-    id: 'sorin', name: 'Sorin Vale', passives: ['quickCooldowns'], style: 'Untouchable sorcerer', personality: 'ARROGANT',
-    description: 'Nothing touches him. Attacks slow to a crawl a hand-width from his face, and he knows it.',
-    stats: { hp: 1000, power: 1.15, defense: 0.9, speed: 6.6, intelligence: 0.95, reaction: 0.9, energyRegen: 7, balance: 1.45 },
-    look: { body: '#332c42', accent: '#d9cfae', skin: '#f1d3b3', glow: '#a9c4a4', height: 1.12, bulk: 0.9, head: 'slick', hair: '#564c68', extra: ['shades'] },
-    abilities: [
-      { mech: 'reflect', name: 'Endless Gap', duration: 1.1, color: '#d9cfae', desc: 'Attacks stop just short of him and bounce away.' },
-      { mech: 'gravity', name: 'Collapse Point', damage: 85, color: '#4f8f84', desc: 'A point that pulls everything into itself.' },
-      { mech: 'aoe', name: 'Pressure Bloom', radius: 4.2, damage: 110, color: '#a9c4a4', tags: ['aoe', 'energy'], desc: 'The empty space around him pushes outward all at once.' },
-      { mech: 'timeDilation', name: 'Infinite Room', duration: 2.6, factor: 0.4, color: '#d9cfae', desc: 'Traps the opponent in a moment that never ends.' },
+    "id": "ben-10",
+    "name": "Ben 10",
+    "style": "Omnitrix wielder",
+    "personality": "UNPREDICTABLE",
+    "description": "Use Way Big and XLR8 to set up Omnitrix Overload.",
+    "stats": {
+      "hp": 1000,
+      "power": 1,
+      "defense": 1,
+      "speed": 6.8,
+      "intelligence": 0.6,
+      "reaction": 0.7,
+      "energyRegen": 7,
+      "balance": 0.87
+    },
+    "look": {
+      "body": "#2a9d8f",
+      "accent": "#264653",
+      "skin": "#f1c27d",
+      "glow": "#80ed99",
+      "height": 0.85,
+      "bulk": 0.9,
+      "head": "cap",
+      "hair": "#6f4518",
+      "extra": [
+        "gauntlet"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "size",
+        "name": "Way Big",
+        "scale": 1.35,
+        "duration": 5,
+        "target": "self",
+        "color": "#80ed99",
+        "desc": "Turns into a giant."
+      },
+      {
+        "mech": "speed",
+        "name": "XLR8",
+        "mult": 1.6,
+        "color": "#80ed99",
+        "desc": "Turns into something very fast."
+      },
+      {
+        "mech": "shield",
+        "name": "Diamondhead",
+        "amount": 230,
+        "color": "#b5e48c",
+        "desc": "Turns into living crystal."
+      },
+      {
+        "mech": "fireExplosion",
+        "name": "Heatblast",
+        "damage": 100,
+        "radius": 3,
+        "color": "#ff7b00",
+        "desc": "Turns into fire for one big blast."
+      }
     ],
-    ultimate: { mech: 'projectile', name: 'Erase Orb', radius: 1.5, damage: 300, speed: 17, homing: 0.6, range: 26, castTime: 1.0, color: '#a9c4a4', tags: ['energy', 'projectile'], desc: 'Two forces collide into an orb that erases what it touches.' },
-    transform: null,
+    "ultimate": {
+      "mech": "aoe",
+      "name": "Omnitrix Overload",
+      "radius": 7,
+      "damage": 290,
+      "castTime": 1,
+      "color": "#80ed99",
+      "tags": [
+        "aoe",
+        "energy"
+      ],
+      "desc": "Unleash a close-range surge of Omnitrix energy."
+    },
+    "transform": {
+      "mech": "transform",
+      "name": "Alien Power",
+      "color": "#80ed99"
+    },
+    "hitbox": {
+      "radius": 0.32,
+      "height": 1.53
+    }
   },
   {
-    id: 'skarn', name: 'Skarn Thunderjarl', style: 'Storm warlord', personality: 'AGGRESSIVE',
-    description: 'A sea-raider king who caught a storm in his axe and never let it go.',
-    stats: { hp: 1300, power: 1.2, defense: 1.1, speed: 5.8, intelligence: 0.55, reaction: 0.6, energyRegen: 6, balance: 0.95 },
-    look: { body: '#3d405b', accent: '#9c6644', skin: '#e5b99a', glow: '#4cc9f0', height: 1.15, bulk: 1.3, head: 'viking', hair: '#b08968', extra: ['beard', 'axe'] },
-    abilities: [
-      { mech: 'meteor', name: 'Sky Strike', kind: 'lightning', radius: 2.6, damage: 130, delay: 0.8, color: '#bfefff', tags: ['electric', 'meteor'], desc: 'Calls lightning down on the opponent.' },
-      { mech: 'projectile', name: 'Axe Throw', damage: 85, speed: 22, radius: 0.55, color: '#4cc9f0', tags: ['physical', 'electric', 'projectile'], desc: 'Throws the axe. It always comes back.' },
-      { mech: 'flight', name: 'Storm Ride', color: '#4cc9f0', desc: 'Rides the wind above the roof.' },
-      { mech: 'electricAoe', name: 'Thunder Ring', damage: 105, color: '#7fd8ff', desc: 'Lightning crackles all around him. Wet targets take more.' },
+    "id": "deadpool",
+    "name": "Deadpool",
+    "passives": [
+      "lastStand"
     ],
-    ultimate: { mech: 'beam', name: 'Storm Lance', damage: 300, duration: 1.0, radius: 0.8, castTime: 1.0, color: '#bfefff', tags: ['electric', 'energy', 'beam'], desc: 'The whole storm, poured through the axe.' },
-    transform: { mech: 'transform', name: 'Storm Crown', color: '#4cc9f0' },
+    "style": "Regenerating mercenary",
+    "personality": "UNPREDICTABLE",
+    "description": "Use Healing Factor and Double Tap to set up Maximum Effort.",
+    "stats": {
+      "hp": 1150,
+      "power": 1.05,
+      "defense": 0.9,
+      "speed": 6.8,
+      "intelligence": 0.65,
+      "reaction": 0.75,
+      "energyRegen": 6.5,
+      "balance": 1.45
+    },
+    "look": {
+      "body": "#ffb703",
+      "accent": "#023047",
+      "skin": "#c58c85",
+      "glow": "#fb8500",
+      "height": 1.0389,
+      "bulk": 1,
+      "head": "bucket",
+      "hair": "#023047",
+      "extra": [
+        "shades",
+        "blades"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "regen",
+        "name": "Healing Factor",
+        "amount": 200,
+        "duration": 4,
+        "cooldown": 14,
+        "color": "#80ffdb",
+        "desc": "Heals from anything. Complains the whole time."
+      },
+      {
+        "mech": "projectile",
+        "name": "Double Tap",
+        "count": 4,
+        "spread": 0.2,
+        "damage": 30,
+        "speed": 32,
+        "color": "#fb8500",
+        "desc": "Two blasters, no aiming."
+      },
+      {
+        "mech": "teleport",
+        "name": "Teleporter",
+        "mode": "flank",
+        "color": "#fb8500",
+        "desc": "A teleport belt he definitely paid for."
+      },
+      {
+        "mech": "fireExplosion",
+        "name": "Frag Grenade",
+        "count": 3,
+        "spread": 1.6,
+        "damage": 62,
+        "radius": 2.2,
+        "color": "#fb8500",
+        "desc": "Juggles three grenades. Drops all three."
+      }
+    ],
+    "ultimate": {
+      "mech": "flurry",
+      "name": "Maximum Effort",
+      "hits": 10,
+      "damage": 240,
+      "color": "#ffd166",
+      "desc": "Both swords out, no plan at all."
+    },
+    "transform": null,
+    "hitbox": {
+      "radius": 0.3,
+      "height": 1.87
+    }
   },
   {
-    id: 'nightjar', name: 'Nightjar', passives: ['quickCooldowns'], style: 'Gadget vigilante', personality: 'TACTICAL',
-    description: 'Detective by day, rooftop vigilante by night. Has a plan for every fighter in this game.',
-    stats: { hp: 1050, power: 1.0, defense: 1.05, speed: 6.5, intelligence: 1.0, reaction: 0.85, energyRegen: 6.5, balance: 1.28 },
-    look: { body: '#14213d', accent: '#4a4e69', skin: '#e0ac69', glow: '#fca311', height: 1.05, bulk: 1.05, head: 'cowl', extra: ['cape'] },
-    abilities: [
-      { mech: 'projectile', name: 'Wing Darts', count: 3, spread: 0.3, damage: 34, speed: 28, color: '#fca311', tags: ['physical', 'projectile', 'slash'], desc: 'Three wing-shaped darts.' },
-      { mech: 'fireExplosion', name: 'Sticky Charge', damage: 105, radius: 2.8, delay: 0.9, color: '#fca311', desc: 'Sticks a charge to the floor. Then it goes off.' },
-      { mech: 'invisibility', name: 'Smoke Pellet', color: '#6c757d', desc: 'Disappears in smoke.' },
-      { mech: 'pull', name: 'Grapnel', color: '#adb5bd', tags: ['pull', 'projectile', 'physical'], desc: 'Grappling line that drags the opponent in.' },
+    "id": "luffy",
+    "name": "Monkey D. Luffy",
+    "style": "Straw Hat captain",
+    "personality": "AGGRESSIVE",
+    "description": "Use Gum-Gum Grab and Gum-Gum Pistol to set up Gum-Gum Bazooka.",
+    "stats": {
+      "hp": 1150,
+      "power": 1.1,
+      "defense": 1,
+      "speed": 6.9,
+      "intelligence": 0.5,
+      "reaction": 0.75,
+      "energyRegen": 6.5,
+      "balance": 1
+    },
+    "look": {
+      "body": "#f8f9fa",
+      "accent": "#e63946",
+      "skin": "#f1c27d",
+      "glow": "#ffbe0b",
+      "height": 0.9833,
+      "bulk": 0.95,
+      "head": "chef",
+      "hair": "#111111",
+      "extra": [
+        "scarf"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "pull",
+        "name": "Gum-Gum Grab",
+        "range": 13,
+        "color": "#ffbe0b",
+        "tags": [
+          "pull",
+          "projectile",
+          "physical"
+        ],
+        "desc": "His arm stretches out and grabs you."
+      },
+      {
+        "mech": "projectile",
+        "name": "Gum-Gum Pistol",
+        "damage": 80,
+        "speed": 26,
+        "radius": 0.5,
+        "range": 14,
+        "color": "#ff9b78",
+        "tags": [
+          "physical",
+          "projectile"
+        ],
+        "desc": "A punch from across the arena.",
+        "kb": 7
+      },
+      {
+        "mech": "shockwave",
+        "name": "Gum-Gum Stamp",
+        "damage": 95,
+        "radius": 5,
+        "color": "#ffbe0b",
+        "desc": "Bounces up high and lands hard."
+      },
+      {
+        "mech": "reflect",
+        "name": "Gum-Gum Balloon",
+        "color": "#ffbe0b",
+        "desc": "Shots bounce right off him."
+      }
     ],
-    ultimate: { mech: 'flurry', name: 'Night Lesson', hits: 9, damage: 230, color: '#fca311', desc: 'Nine strikes, each one planned.' },
-    transform: null,
+    "ultimate": {
+      "mech": "projectile",
+      "name": "Gum-Gum Bazooka",
+      "radius": 1.8,
+      "damage": 300,
+      "speed": 20,
+      "castTime": 0.9,
+      "color": "#e63946",
+      "tags": [
+        "physical",
+        "projectile",
+        "heavy"
+      ],
+      "desc": "Blows up his fist like a balloon and fires it."
+    },
+    "transform": {
+      "mech": "transform",
+      "name": "Gear Second",
+      "color": "#ffbe0b",
+      "speed": 1.2
+    },
+    "hitbox": {
+      "radius": 0.33,
+      "height": 1.77
+    }
   },
   {
-    id: 'zeke', name: 'Zeke Shift', style: 'Shape-shifting kid', personality: 'UNPREDICTABLE',
-    description: 'Found an alien wristband in a meteor crater. Ten forms, no instructions.',
-    stats: { hp: 1000, power: 1.0, defense: 1.0, speed: 6.8, intelligence: 0.6, reaction: 0.7, energyRegen: 7, balance: 0.87 },
-    look: { body: '#2a9d8f', accent: '#264653', skin: '#f1c27d', glow: '#80ed99', height: 0.85, bulk: 0.9, head: 'cap', hair: '#6f4518', extra: ['gauntlet'] },
-    abilities: [
-      { mech: 'size', name: 'Colossus Form', scale: 1.35, duration: 5, target: 'self', color: '#80ed99', desc: 'Turns into a giant.' },
-      { mech: 'speed', name: 'Blur Form', mult: 1.6, color: '#80ed99', desc: 'Turns into something very fast.' },
-      { mech: 'shield', name: 'Crystal Form', amount: 230, color: '#b5e48c', desc: 'Turns into living crystal.' },
-      { mech: 'fireExplosion', name: 'Blaze Form', damage: 100, radius: 3, color: '#ff7b00', desc: 'Turns into fire for one big blast.' },
+    "id": "kratos",
+    "name": "Kratos",
+    "passives": [
+      "armor"
     ],
-    ultimate: { mech: 'aoe', name: 'Cosmic Form', radius: 7, damage: 290, castTime: 1.0, color: '#80ed99', tags: ['aoe', 'energy'], desc: 'The wristband picks its strongest form. Even Zeke is scared of it.' },
-    transform: { mech: 'transform', name: 'Wild Form', color: '#80ed99' },
+    "style": "Spartan warrior",
+    "personality": "AGGRESSIVE",
+    "description": "Use Blades of Chaos and Cyclone of Chaos to set up Wrath of Sparta.",
+    "stats": {
+      "hp": 1350,
+      "power": 1.25,
+      "defense": 1.15,
+      "speed": 5.8,
+      "intelligence": 0.6,
+      "reaction": 0.65,
+      "energyRegen": 5.5,
+      "balance": 0.93
+    },
+    "look": {
+      "body": "#6c584c",
+      "accent": "#d4a373",
+      "skin": "#8d5524",
+      "glow": "#ff5400",
+      "height": 1.1111,
+      "bulk": 1.3,
+      "head": "helmet",
+      "hair": "#9d0208",
+      "extra": [
+        "chains",
+        "pads"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "pull",
+        "name": "Blades of Chaos",
+        "color": "#d4a373",
+        "tags": [
+          "pull",
+          "projectile",
+          "physical"
+        ],
+        "desc": "A hooked chain that drags the opponent in."
+      },
+      {
+        "mech": "aoe",
+        "name": "Cyclone of Chaos",
+        "radius": 4,
+        "damage": 115,
+        "color": "#ff5400",
+        "tags": [
+          "aoe",
+          "fire",
+          "slash"
+        ],
+        "desc": "Spins burning chains all around him."
+      },
+      {
+        "mech": "shield",
+        "name": "Guardian Shield",
+        "amount": 240,
+        "color": "#d4a373",
+        "desc": "Raises his old arena shield."
+      },
+      {
+        "mech": "shockwave",
+        "name": "Spartan Stomp",
+        "damage": 95,
+        "radius": 4.8,
+        "color": "#d4a373",
+        "desc": "The stomp that ended a thousand fights."
+      }
+    ],
+    "ultimate": {
+      "mech": "flurry",
+      "name": "Wrath of Sparta",
+      "hits": 10,
+      "damage": 260,
+      "color": "#ff5400",
+      "desc": "Ten blows, one for every year of exile."
+    },
+    "transform": {
+      "mech": "transform",
+      "name": "Spartan Rage",
+      "color": "#ff5400"
+    },
+    "hitbox": {
+      "radius": 0.36,
+      "height": 2
+    }
   },
   {
-    id: 'vorgath', name: 'Vorgath the Cursed', passives: ['lastStand'], style: 'Cursed demon king', personality: 'ARROGANT',
-    description: 'A demon king sealed in a rooftop shrine for a thousand years. Someone opened it.',
-    stats: { hp: 1150, power: 1.25, defense: 1.0, speed: 6.5, intelligence: 0.85, reaction: 0.8, energyRegen: 6.5, balance: 0.93 },
-    look: { body: '#1a1a1a', accent: '#9d0208', skin: '#e8b4a0', glow: '#cf4a2e', height: 1.08, bulk: 1.0, head: 'longhair', hair: '#3c0008', extra: ['horns'] },
-    abilities: [
-      { mech: 'projectile', name: 'Unseen Cut', damage: 70, speed: 30, radius: 0.5, color: '#cf4a2e', tags: ['energy', 'projectile', 'slash'], desc: 'A cut that flies faster than you can see.' },
-      { mech: 'fireExplosion', name: 'Ember Arrow', damage: 120, radius: 3.2, color: '#ff7b00', desc: 'An arrow of black fire.' },
-      { mech: 'regen', name: 'Cursed Mend', amount: 160, color: '#cf4a2e', desc: 'Wounds close on their own.' },
-      { mech: 'aoe', name: 'Cleave Field', radius: 4.2, damage: 110, color: '#cf4a2e', tags: ['aoe', 'slash'], desc: 'Everything near him gets cut.' },
+    "id": "shinchan",
+    "name": "Shinchan",
+    "passives": [
+      "quickCooldowns"
     ],
-    ultimate: { mech: 'flurry', name: 'Thousand Cuts', hits: 12, damage: 260, color: '#cf4a2e', desc: 'For a moment, every inch of air around the opponent cuts.' },
-    transform: { mech: 'transform', name: 'True Form', color: '#cf4a2e' },
+    "style": "Kindergarten trickster",
+    "personality": "UNPREDICTABLE",
+    "description": "Use Action Mask Squad and Hide and Seek to set up Kasukabe Chaos.",
+    "stats": {
+      "hp": 900,
+      "power": 0.85,
+      "defense": 0.9,
+      "speed": 7.4,
+      "intelligence": 0.5,
+      "reaction": 0.8,
+      "energyRegen": 7.5,
+      "balance": 1.43
+    },
+    "look": {
+      "body": "#7cb518",
+      "accent": "#fb8500",
+      "skin": "#f1c27d",
+      "glow": "#ffd60a",
+      "height": 0.6667,
+      "bulk": 1.05,
+      "head": "hood",
+      "extra": [
+        "tail"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "clones",
+        "name": "Action Mask Squad",
+        "count": 3,
+        "damage": 42,
+        "color": "#ffd60a",
+        "desc": "His friends show up and copy everything he does."
+      },
+      {
+        "mech": "invisibility",
+        "name": "Hide and Seek",
+        "color": "#7cb518",
+        "desc": "You will never find him."
+      },
+      {
+        "mech": "projectile",
+        "name": "Chocobi Toss",
+        "damage": 70,
+        "speed": 20,
+        "radius": 0.55,
+        "color": "#4cc9f0",
+        "tags": [
+          "physical",
+          "projectile",
+          "water"
+        ],
+        "desc": "Soaks the target. Wet targets take more from electricity."
+      },
+      {
+        "mech": "shockwave",
+        "name": "Butt Bump",
+        "damage": 95,
+        "radius": 4.5,
+        "color": "#ffd60a",
+        "desc": "Stamps both feet. The whole arena shakes."
+      }
+    ],
+    "ultimate": {
+      "mech": "aoe",
+      "name": "Kasukabe Chaos",
+      "radius": 6.5,
+      "damage": 270,
+      "castTime": 0.9,
+      "knockdown": true,
+      "color": "#ffd60a",
+      "tags": [
+        "aoe"
+      ],
+      "desc": "A dance so silly that everyone nearby falls over laughing."
+    },
+    "transform": null,
+    "hitbox": {
+      "radius": 0.49,
+      "height": 1.2
+    }
   },
   {
-    id: 'quip', name: 'Quip Malone', passives: ['lastStand'], style: 'Mouthy mercenary', personality: 'UNPREDICTABLE',
-    description: 'Mercenary who heals from anything and never stops talking. Thinks this fight is being filmed. He is right.',
-    stats: { hp: 1150, power: 1.05, defense: 0.9, speed: 6.8, intelligence: 0.65, reaction: 0.75, energyRegen: 6.5, balance: 1.45 },
-    look: { body: '#ffb703', accent: '#023047', skin: '#c58c85', glow: '#fb8500', height: 1.02, bulk: 1.0, head: 'bucket', hair: '#023047', extra: ['shades', 'blades'] },
-    abilities: [
-      { mech: 'regen', name: 'Shrug It Off', amount: 200, duration: 4, cooldown: 14, color: '#80ffdb', desc: 'Heals from anything. Complains the whole time.' },
-      { mech: 'projectile', name: 'Twin Blasters', count: 4, spread: 0.2, damage: 30, speed: 32, color: '#fb8500', desc: 'Two blasters, no aiming.' },
-      { mech: 'teleport', name: 'Belt Blink', mode: 'flank', color: '#fb8500', desc: 'A teleport belt he definitely paid for.' },
-      { mech: 'fireExplosion', name: 'Grenade Juggle', count: 3, spread: 1.6, damage: 62, radius: 2.2, color: '#fb8500', desc: 'Juggles three grenades. Drops all three.' },
+    "id": "homelander",
+    "name": "Homelander",
+    "passives": [
+      "plating"
     ],
-    ultimate: { mech: 'flurry', name: 'Twin Blade Tantrum', hits: 10, damage: 240, color: '#ffd166', desc: 'Both swords out, no plan at all.' },
-    transform: null,
+    "style": "Vought powerhouse",
+    "personality": "ARROGANT",
+    "description": "Use Laser Vision and Flight to set up Supersonic Dive.",
+    "stats": {
+      "hp": 1250,
+      "power": 1.25,
+      "defense": 1.1,
+      "speed": 6.3,
+      "intelligence": 0.6,
+      "reaction": 0.7,
+      "energyRegen": 6,
+      "balance": 1.27
+    },
+    "look": {
+      "body": "#f8f9fa",
+      "accent": "#ffc300",
+      "skin": "#f1c27d",
+      "glow": "#ff595e",
+      "height": 1.0611,
+      "bulk": 1.1,
+      "head": "slick",
+      "hair": "#ffd166",
+      "extra": [
+        "cape"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "beam",
+        "name": "Laser Vision",
+        "damage": 175,
+        "color": "#ff3430",
+        "tags": [
+          "energy",
+          "beam",
+          "fire"
+        ],
+        "desc": "Red beams from his eyes. Can clash with other beams."
+      },
+      {
+        "mech": "flight",
+        "name": "Flight",
+        "color": "#ffc300",
+        "desc": "Looks down on everyone. Literally."
+      },
+      {
+        "mech": "shockwave",
+        "name": "Sonic Boom",
+        "damage": 100,
+        "radius": 5,
+        "color": "#ffc300",
+        "desc": "Lands for the cameras."
+      },
+      {
+        "mech": "fireExplosion",
+        "name": "Heat Burst",
+        "damage": 110,
+        "radius": 2.6,
+        "delay": 0.5,
+        "color": "#ff595e",
+        "desc": "A quick glare that sets the floor under you on fire."
+      }
+    ],
+    "ultimate": {
+      "mech": "meteor",
+      "name": "Supersonic Dive",
+      "kind": "orbital",
+      "count": 3,
+      "spread": 1.5,
+      "radius": 2.6,
+      "damage": 120,
+      "delay": 0.9,
+      "track": 0.6,
+      "castTime": 0.6,
+      "color": "#ff595e",
+      "tags": [
+        "energy",
+        "meteor",
+        "beam",
+        "fire"
+      ],
+      "desc": "Call down a series of searing strikes."
+    },
+    "transform": null,
+    "hitbox": {
+      "radius": 0.44,
+      "height": 1.91
+    }
   },
   {
-    id: 'bao', name: 'Bounce Bao', style: 'Stretchy noodle chef', personality: 'AGGRESSIVE',
-    description: 'Fell into a pot of magic dough as a kid. Now his arms stretch across the roof, and he is always hungry.',
-    stats: { hp: 1150, power: 1.1, defense: 1.0, speed: 6.9, intelligence: 0.5, reaction: 0.75, energyRegen: 6.5, balance: 1 },
-    look: { body: '#f8f9fa', accent: '#e63946', skin: '#f1c27d', glow: '#ffbe0b', height: 0.98, bulk: 0.95, head: 'chef', hair: '#111111', extra: ['scarf'] },
-    abilities: [
-      { mech: 'pull', name: 'Noodle Grab', range: 13, color: '#ffbe0b', tags: ['pull', 'projectile', 'physical'], desc: 'His arm stretches out and grabs you.' },
-      { mech: 'projectile', name: 'Stretch Punch', damage: 80, speed: 26, radius: 0.5, range: 14, color: '#e63946', tags: ['physical', 'projectile'], desc: 'A punch from across the roof.' },
-      { mech: 'shockwave', name: 'Bounce Slam', damage: 95, radius: 5, color: '#ffbe0b', desc: 'Bounces up high and lands hard.' },
-      { mech: 'reflect', name: 'Rubber Bounce', color: '#ffbe0b', desc: 'Shots bounce right off him.' },
+    "id": "sasuke",
+    "name": "Sasuke",
+    "passives": [
+      "quickCooldowns"
     ],
-    ultimate: { mech: 'projectile', name: 'Mega Fist Cannon', radius: 1.8, damage: 300, speed: 20, castTime: 0.9, color: '#e63946', tags: ['physical', 'projectile', 'heavy'], desc: 'Blows up his fist like a balloon and fires it.' },
-    transform: { mech: 'transform', name: 'Party Mode', color: '#ffbe0b', speed: 1.2 },
-  },
-  {
-    id: 'tarkon', name: 'Tarkon the Exile', passives: ['armor'], style: 'Exiled gladiator', personality: 'AGGRESSIVE',
-    description: 'Champion of a thousand arena fights. Now he fights on rooftops because nobody else will face him.',
-    stats: { hp: 1350, power: 1.25, defense: 1.15, speed: 5.8, intelligence: 0.6, reaction: 0.65, energyRegen: 5.5, balance: 0.93 },
-    look: { body: '#6c584c', accent: '#d4a373', skin: '#8d5524', glow: '#ff5400', height: 1.1, bulk: 1.3, head: 'helmet', hair: '#9d0208', extra: ['chains', 'pads'] },
-    abilities: [
-      { mech: 'pull', name: 'Chain Hook', color: '#d4a373', tags: ['pull', 'projectile', 'physical'], desc: 'A hooked chain that drags the opponent in.' },
-      { mech: 'aoe', name: 'Chain Whirl', radius: 4, damage: 115, color: '#ff5400', tags: ['aoe', 'fire', 'slash'], desc: 'Spins burning chains all around him.' },
-      { mech: 'shield', name: 'Bronze Guard', amount: 240, color: '#d4a373', desc: 'Raises his old arena shield.' },
-      { mech: 'shockwave', name: 'Arena Stomp', damage: 95, radius: 4.8, color: '#d4a373', desc: 'The stomp that ended a thousand fights.' },
+    "style": "Uchiha shinobi",
+    "personality": "TACTICAL",
+    "description": "Use Shuriken and Fireball Jutsu to set up Chidori Rush.",
+    "stats": {
+      "hp": 1050,
+      "power": 1,
+      "defense": 1.05,
+      "speed": 6.5,
+      "intelligence": 1,
+      "reaction": 0.85,
+      "energyRegen": 6.5,
+      "balance": 1.28
+    },
+    "look": {
+      "body": "#14213d",
+      "accent": "#4a4e69",
+      "skin": "#e0ac69",
+      "glow": "#fca311",
+      "height": 0.9833,
+      "bulk": 1.05,
+      "head": "cowl",
+      "extra": [
+        "cape"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "projectile",
+        "name": "Shuriken",
+        "count": 3,
+        "spread": 0.21,
+        "damage": 34,
+        "speed": 28,
+        "color": "#fca311",
+        "tags": [
+          "physical",
+          "projectile",
+          "slash"
+        ],
+        "desc": "Fan out three spinning blades."
+      },
+      {
+        "mech": "fireExplosion",
+        "name": "Fireball Jutsu",
+        "damage": 105,
+        "radius": 2.8,
+        "delay": 0.9,
+        "color": "#ff742a",
+        "desc": "Detonate a fireball at the target."
+      },
+      {
+        "mech": "teleport",
+        "name": "Sharingan Feint",
+        "color": "#6c757d",
+        "desc": "Slip behind the opponent to set up a combo.",
+        "mode": "behind"
+      },
+      {
+        "mech": "pull",
+        "name": "Chakra Pull",
+        "color": "#ac83e5",
+        "tags": [
+          "pull",
+          "projectile",
+          "physical"
+        ],
+        "desc": "Pull a rival into striking distance."
+      }
     ],
-    ultimate: { mech: 'flurry', name: "Exile's Fury", hits: 10, damage: 260, color: '#ff5400', desc: 'Ten blows, one for every year of exile.' },
-    transform: { mech: 'transform', name: 'Berserk', color: '#ff5400' },
-  },
-  {
-    id: 'vincent', name: 'Vincent Steel', passives: ['quickCooldowns'], style: 'Retired stuntman', personality: 'TACTICAL',
-    description: 'Retired action-movie stuntman. Calm, polite, and has never missed a mark.',
-    stats: { hp: 1000, power: 1.1, defense: 1.0, speed: 6.6, intelligence: 0.95, reaction: 0.95, energyRegen: 6.5, balance: 1.21 },
-    look: { body: '#0b090a', accent: '#e5e5e5', skin: '#e0ac69', glow: '#e5e5e5', height: 1.02, bulk: 0.95, head: 'slick', hair: '#1b1b1b', extra: [] },
-    abilities: [
-      { mech: 'projectile', name: 'Double Tap', count: 2, spread: 0.08, damage: 46, speed: 36, color: '#e5e5e5', tags: ['physical', 'projectile'], desc: 'Two shots, same spot.' },
-      { mech: 'reflect', name: 'Counter Grip', color: '#e5e5e5', desc: 'Catches the next strike and turns it around.' },
-      { mech: 'teleport', name: 'Slide Step', mode: 'flank', color: '#adb5bd', desc: 'Slides to your side before you can turn.' },
-      { mech: 'throwObject', name: 'Prop Toss', damage: 115, color: '#e5e5e5', desc: 'Throws the nearest piece of the set.' },
-    ],
-    ultimate: { mech: 'flurry', name: 'Close-Quarters Ballet', hits: 11, damage: 250, dilate: 0.5, dilateTime: 1.5, color: '#e5e5e5', desc: 'Eleven moves he rehearsed for twenty years.' },
-    transform: null,
-  },
-  {
-    id: 'tito', name: 'Tiny Tito', passives: ['quickCooldowns'], style: 'Mischief toddler', personality: 'UNPREDICTABLE',
-    description: 'Four and a half, in a dinosaur onesie, and completely impossible to catch.',
-    stats: { hp: 900, power: 0.85, defense: 0.9, speed: 7.4, intelligence: 0.5, reaction: 0.8, energyRegen: 7.5, balance: 1.43 },
-    look: { body: '#7cb518', accent: '#fb8500', skin: '#f1c27d', glow: '#ffd60a', height: 0.75, bulk: 1.05, head: 'hood', extra: ['tail'] },
-    abilities: [
-      { mech: 'clones', name: 'Copycat Crew', count: 3, damage: 42, color: '#ffd60a', desc: 'His friends show up and copy everything he does.' },
-      { mech: 'invisibility', name: 'Hide and Seek', color: '#7cb518', desc: 'You will never find him.' },
-      { mech: 'projectile', name: 'Water Balloon', damage: 70, speed: 20, radius: 0.55, color: '#4cc9f0', tags: ['physical', 'projectile', 'water'], desc: 'Soaks the target. Wet targets take more from electricity.' },
-      { mech: 'shockwave', name: 'Tantrum Stomp', damage: 95, radius: 4.5, color: '#ffd60a', desc: 'Stamps both feet. The whole roof shakes.' },
-    ],
-    ultimate: { mech: 'aoe', name: 'Wiggle Dance', radius: 6.5, damage: 270, castTime: 0.9, knockdown: true, color: '#ffd60a', tags: ['aoe'], desc: 'A dance so silly that everyone nearby falls over laughing.' },
-    transform: null,
-  },
-  {
-    id: 'paragon', name: 'Golden Paragon', passives: ['plating'], style: 'Celebrity superhero', personality: 'ARROGANT',
-    description: 'The most famous hero in the city, and he knows it. Smiles for every camera. Nobody sees what he does off camera.',
-    stats: { hp: 1250, power: 1.25, defense: 1.1, speed: 6.3, intelligence: 0.6, reaction: 0.7, energyRegen: 6, balance: 1.27 },
-    look: { body: '#f8f9fa', accent: '#ffc300', skin: '#f1c27d', glow: '#ff595e', height: 1.08, bulk: 1.1, head: 'slick', hair: '#ffd166', extra: ['cape'] },
-    abilities: [
-      { mech: 'beam', name: 'Glare Beam', damage: 175, color: '#ff595e', tags: ['energy', 'beam', 'fire'], desc: 'Red beams from his eyes. Can clash with other beams.' },
-      { mech: 'flight', name: 'Sky Throne', color: '#ffc300', desc: 'Looks down on everyone. Literally.' },
-      { mech: 'shockwave', name: 'Hero Landing', damage: 100, radius: 5, color: '#ffc300', desc: 'Lands for the cameras.' },
-      { mech: 'fireExplosion', name: 'Heat Glare', damage: 110, radius: 2.6, delay: 0.5, color: '#ff595e', desc: 'A quick glare that sets the floor under you on fire.' },
-    ],
-    ultimate: { mech: 'meteor', name: 'Sky Strafe', kind: 'orbital', count: 3, spread: 1.5, radius: 2.6, damage: 120, delay: 0.9, track: 0.6, castTime: 0.6, color: '#ff595e', tags: ['energy', 'meteor', 'beam', 'fire'], desc: 'Strafes the roof with his eyes from high above.' },
-    transform: null,
-  },
+    "ultimate": {
+      "mech": "flurry",
+      "name": "Chidori Rush",
+      "hits": 7,
+      "damage": 252,
+      "color": "#8abfff",
+      "desc": "Rush forward with a chain of lightning strikes."
+    },
+    "transform": null,
+    "hitbox": {
+      "radius": 0.35,
+      "height": 1.77
+    }
+  }
 ];
 
 export const PERSONALITY_NAMES = ['AGGRESSIVE', 'DEFENSIVE', 'TACTICAL', 'UNPREDICTABLE', 'ARROGANT', 'ADAPTIVE'];

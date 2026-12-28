@@ -45,7 +45,7 @@
       "accent": "#e63946",
       "skin": "#f1c27d",
       "glow": "#ffffff",
-      "height": 1,
+      "height": 1.0,
       "bulk": 1,
       "head": "bald",
       "extra": [
@@ -75,7 +75,7 @@
         "damage": 95,
         "radius": 5,
         "color": "#ffffff",
-        "desc": "A bored stomp that cracks the roof."
+        "desc": "A bored stomp that cracks the arena."
       },
       {
         "mech": "shield",
@@ -90,7 +90,7 @@
       "name": "Serious Punch",
       "radius": 1.6,
       "damage": 330,
-      "speed": 30,
+      "speed": 34,
       "range": 24,
       "castTime": 0.8,
       "color": "#ffffff",
@@ -99,8 +99,13 @@
         "projectile",
         "heavy"
       ],
-      "desc": "For once, he tries. The wind from the punch crosses the whole roof."
+      "desc": "A single shock front with extreme knockback.",
+      "kb": 16
     },
-    "transform": null
+    "transform": null,
+    "hitbox": {
+      "radius": 0.34,
+      "height": 1.8
+    }
   }
 }

@@ -19,11 +19,12 @@ import { titleScreen, mainMenu, arenaScreen, spotsFor } from './menus.js';
 import { selectScreen } from './select.js';
 
 // Tuned so a hard-AI boss beats normal-AI heroes about 30% of the time (60 simulated matches each).
-const BOSS_BY_HEROES = { 2: { hp: 2.1, power: 1.25, size: 1.15 }, 3: { hp: 3.6, power: 1.4, size: 1.25 }, 4: { hp: 4.6, power: 1.55, size: 1.32 } };
+const BOSS_BY_HEROES = { 2: { hp: 2.1, power: 1.25, size: 1.15 }, 3: { hp: 3.6, power: 1.4, size: 1.25 }, 4: { hp: 4.6, power: 1.55, size: 1.32 }, 5: { hp: 5.6, power: 1.65, size: 1.38 } };
 export const FORMATS = {
   '1v1':  { label: '1 vs 1', teams: () => [0, 1] },
   '2v2':  { label: '2 vs 2', teams: () => [0, 0, 1, 1] },
   'ffa3': { label: '3-way free-for-all', teams: () => [0, 1, 2] },
+  'ffa5': { label: '5-way free-for-all', teams: () => [0, 1, 2, 3, 4] },
   'ffa4': { label: '4-way free-for-all', teams: () => [0, 1, 2, 3] },
   '2v1':  { label: '2 vs 1', teams: () => [0, 0, 1], handicap: () => ({ 2: { hp: 2.45, power: 1.25 } }) },
   'coop': { label: 'Co-op vs boss', teams: (n) => [...new Array(n).fill(0), 1], handicap: (n) => ({ [n]: BOSS_BY_HEROES[n] }), boss: true },
@@ -162,7 +163,7 @@ export class App {
   // Who stands on the rock in the menus: the fighter this player used last.
   heroDef() {
     const r = store.roster(), saved = this.settings.hero; if (this.hero && r.some((d) => d.id === this.hero.id)) return this.hero;
-    const d = r.find((x) => x.id === saved?.id) || r.find((x) => modelSlots.has(x.id)) || r.find((x) => x.id === 'kenzo') || r[0];
+    const d = r.find((x) => x.id === saved?.id) || r.find((x) => modelSlots.has(x.id)) || r.find((x) => x.id === 'doraemon') || r[0];
     return (this.hero = dressed(d, saved?.costume || 0));
   }
   stageHero(quiet = false) {

@@ -56,9 +56,9 @@ const loader = new GLTFLoader(assetManager);`)
 (async()=>{
  const bundle=await es.build({entryPoints:[root+'/src/main.js'],write:false,bundle:true,minify:true,format:'iife',legalComments:'inline',target:'es2022',plugins:[plugin],alias:{'three/addons':path.resolve(root,'vendor/three/addons'),'three':path.resolve(root,'vendor/three/three.module.min.js')}});
  const js=bundle.outputFiles[0].text;
- let doc=read('index.html');
+ let doc=read('index.html').replace('<script src="vendor/peerjs/peerjs.min.js"></script>',()=>'<script>'+read('vendor/peerjs/peerjs.min.js').split('//# sourceMappingURL=')[0]+'\n</script>');
  const css=read('styles.css')+'\n'+read('src/models/studio.css').replace('./hills.svg','data:image/svg+xml;base64,'+b64('src/models/hills.svg'))+'\n'+read('vendor/fonts/offline.css').replace(/url\("([^"]+)"\)/g,(m,url)=>'url("data:font/woff2;base64,'+b64('vendor/fonts/'+url)+'")');
- const licenses=[...visit('assets'),...visit('vendor')].filter(f=>/license/i.test(f)).map(f=>f+'\n'+read(f)).join('\n\n');
+ const licenses=read('ROSTER-CREDITS.md')+'\n'+[...visit('assets'),...visit('vendor')].filter(f=>/license/i.test(f)).map(f=>f+'\n'+read(f)).join('\n\n');
  doc=doc.replace(/<link rel="stylesheet"[\s\S]*?<\/script>/,()=>'<style>'+css+'</style>')
  .replace(/<script type="module"[\s\S]*?<\/script>/,()=>'<script>globalThis.__localGameData='+JSON.stringify(assets)+';'+js.replace(/<\/script/gi,'<\\/script')+'</script>')
  .replace('</body>',()=>'<script type="text/plain" id="credits">'+licenses.replace(/<\/script/gi,'<\\/script')+'</script></body>');

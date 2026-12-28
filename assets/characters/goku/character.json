@@ -42,7 +42,7 @@
       "accent": "#f1faee",
       "skin": "#e0ac69",
       "glow": "#ffe66d",
-      "height": 1,
+      "height": 1.0444,
       "bulk": 1.05,
       "head": "topknot",
       "hair": "#1b1b1b",
@@ -53,8 +53,9 @@
         "mech": "beam",
         "name": "Kamehameha",
         "damage": 170,
-        "color": "#ffe66d",
-        "desc": "Cups his hands, charges, and fires a golden wave. Can clash with other beams."
+        "color": "#59caff",
+        "desc": "Cups his hands, charges, and fires a golden wave. Can clash with other beams.",
+        "castTime": 0.48
       },
       {
         "mech": "teleport",
@@ -84,9 +85,9 @@
       "name": "Spirit Bomb",
       "radius": 4.2,
       "damage": 310,
-      "delay": 1.6,
+      "delay": 1.05,
       "castTime": 1,
-      "color": "#9bf6ff",
+      "color": "#87ddff",
       "tags": [
         "energy",
         "meteor"
@@ -98,6 +99,10 @@
       "name": "Ultra Instinct",
       "color": "#e0e0ff",
       "speed": 1.15
+    },
+    "hitbox": {
+      "radius": 0.36,
+      "height": 1.88
     }
   }
 }

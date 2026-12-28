@@ -66,7 +66,7 @@
       "accent": "#ffc300",
       "skin": "#f1c27d",
       "glow": "#ff595e",
-      "height": 1.08,
+      "height": 1.0611,
       "bulk": 1.1,
       "head": "slick",
       "hair": "#ffd166",
@@ -79,7 +79,7 @@
         "mech": "beam",
         "name": "Laser Vision",
         "damage": 175,
-        "color": "#ff595e",
+        "color": "#ff3430",
         "tags": [
           "energy",
           "beam",
@@ -129,8 +129,12 @@
         "beam",
         "fire"
       ],
-      "desc": "Strafes the roof with his eyes from high above."
+      "desc": "Call down a series of searing strikes."
     },
-    "transform": null
+    "transform": null,
+    "hitbox": {
+      "radius": 0.44,
+      "height": 1.91
+    }
   }
 }

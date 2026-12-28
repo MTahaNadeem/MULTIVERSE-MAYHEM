@@ -4,7 +4,7 @@ import { BTN } from '../input/input.js';
 import { len2, angleTo, wrapAngle } from '../sim/util.js';
 
 const STRING = { jab: 'cross', cross: 'kick' };
-const BUFFER = 0.18; // seconds a press waits for the fighter to become free
+const BUFFER = 0.22; // seconds a press waits for the fighter to become free
 
 export class HumanController {
   // source(): returns { mx, mz, held, pressed } for this step (world-space move vector)

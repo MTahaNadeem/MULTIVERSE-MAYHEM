@@ -66,7 +66,7 @@
       "accent": "#4a4e69",
       "skin": "#e0ac69",
       "glow": "#fca311",
-      "height": 1.05,
+      "height": 0.9833,
       "bulk": 1.05,
       "head": "cowl",
       "extra": [
@@ -78,7 +78,7 @@
         "mech": "projectile",
         "name": "Shuriken",
         "count": 3,
-        "spread": 0.3,
+        "spread": 0.21,
         "damage": 34,
         "speed": 28,
         "color": "#fca311",
@@ -87,7 +87,7 @@
           "projectile",
           "slash"
         ],
-        "desc": "Three wing-shaped darts."
+        "desc": "Fan out three spinning blades."
       },
       {
         "mech": "fireExplosion",
@@ -95,35 +95,40 @@
         "damage": 105,
         "radius": 2.8,
         "delay": 0.9,
-        "color": "#fca311",
-        "desc": "Sticks a charge to the floor. Then it goes off."
+        "color": "#ff742a",
+        "desc": "Detonate a fireball at the target."
       },
       {
-        "mech": "invisibility",
+        "mech": "teleport",
         "name": "Sharingan Feint",
         "color": "#6c757d",
-        "desc": "Disappears in smoke."
+        "desc": "Slip behind the opponent to set up a combo.",
+        "mode": "behind"
       },
       {
         "mech": "pull",
         "name": "Chakra Pull",
-        "color": "#adb5bd",
+        "color": "#ac83e5",
         "tags": [
           "pull",
           "projectile",
           "physical"
         ],
-        "desc": "Grappling line that drags the opponent in."
+        "desc": "Pull a rival into striking distance."
       }
     ],
     "ultimate": {
       "mech": "flurry",
       "name": "Chidori Rush",
-      "hits": 9,
-      "damage": 230,
-      "color": "#fca311",
-      "desc": "Nine strikes, each one planned."
+      "hits": 7,
+      "damage": 252,
+      "color": "#8abfff",
+      "desc": "Rush forward with a chain of lightning strikes."
     },
-    "transform": null
+    "transform": null,
+    "hitbox": {
+      "radius": 0.35,
+      "height": 1.77
+    }
   }
 }

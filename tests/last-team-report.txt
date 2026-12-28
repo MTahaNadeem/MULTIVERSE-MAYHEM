@@ -1,35 +1,35 @@
 MULTIVERSE MAYHEM multi-fighter simulation report
-matches: 30 in 11.2 s; with issues: 0; deterministic 4-way replay: yes
+matches: 30 in 9.3 s; with issues: 0; deterministic 4-way replay: yes
 
 [2v2] 6 matches, 6 finished, 0 with issues
-  rounds 16: avg 27.6 s, min 18.3 s, max 34.9 s; endings KO 16
-  avg match 96.7 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 7.7
-  per match: hit 226.3, ko 6.0, block 7.8, parry 4.3, dodge 9.0, ultimate 8.0, beamClash 0.0, interaction 1.7, pickup 0.0
-  win rate by fighter: nightjar 100%, frost 100%, skarn 100%, kenzo 100%, zeke 100%, tarkon 100%, tito 100%, ren 50%, zaruk 50%, sunward 50%, kiko 50%, sorin 0%, vorgath 0%, quip 0%, ronin 0%, pockets 0%, chacha 0%
-  win rate by fighter (balanced only): nightjar 100%, frost 100%, skarn 100%, kenzo 100%, zeke 100%, tarkon 100%, tito 100%, ren 50%, zaruk 50%, sunward 50%, kiko 50%, sorin 0%, vorgath 0%, quip 0%, ronin 0%, pockets 0%, chacha 0%
+  rounds 15: avg 23.7 s, min 17.4 s, max 37.7 s; endings KO 15
+  avg match 81.2 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 5.0
+  per match: hit 222.7, ko 6.0, block 5.8, parry 2.8, dodge 8.2, ultimate 7.8, beamClash 0.0, interaction 0.5, pickup 0.0
+  win rate by fighter: naruto 100%, sasuke 100%, ben-10 100%, iron-man 100%, superman 100%, luffy 100%, spider-man 50%, homelander 50%, batman 40%, gojo 0%, kratos 0%, shinchan 0%, thanos 0%, thor 0%
+  win rate by fighter (balanced only): naruto 100%, sasuke 100%, ben-10 100%, iron-man 100%, superman 100%, luffy 100%, spider-man 50%, homelander 50%, batman 40%, gojo 0%, kratos 0%, shinchan 0%, thanos 0%, thor 0%
 
 [ffa3] 6 matches, 6 finished, 0 with issues
-  rounds 19: avg 29.0 s, min 21.9 s, max 37.7 s; endings KO 19
-  avg match 118.2 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 10.3
-  per match: hit 252.3, ko 6.3, block 8.3, parry 3.3, dodge 7.0, ultimate 8.3, beamClash 0.0, interaction 1.0, pickup 0.0
-  win rate by fighter: ronin 100%, vorgath 100%, nova 100%, tito 50%, ren 50%, chacha 33%, sentinel 0%, rocco 0%, quip 0%, zaruk 0%, skarn 0%, jim 0%, ace 0%, sorin 0%
-  win rate by fighter (balanced only): ronin 100%, vorgath 100%, nova 100%, tito 50%, ren 50%, chacha 33%, sentinel 0%, rocco 0%, quip 0%, zaruk 0%, skarn 0%, jim 0%, ace 0%, sorin 0%
+  rounds 16: avg 29.0 s, min 19.0 s, max 39.8 s; endings KO 16
+  avg match 100.6 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 9.2
+  per match: hit 199.0, ko 5.3, block 5.5, parry 3.5, dodge 8.7, ultimate 6.5, beamClash 0.0, interaction 1.2, pickup 0.0
+  win rate by fighter: superman 100%, iron-man 100%, shinchan 100%, goku 50%, homelander 50%, gojo 33%, deadpool 0%, sasuke 0%, kratos 0%, ben-10 0%, naruto 0%
+  win rate by fighter (balanced only): superman 100%, iron-man 100%, shinchan 100%, goku 50%, homelander 50%, gojo 33%, deadpool 0%, sasuke 0%, kratos 0%, ben-10 0%, naruto 0%
 
 [ffa4] 6 matches, 6 finished, 0 with issues
-  rounds 19: avg 29.3 s, min 18.0 s, max 39.4 s; endings KO 19
-  avg match 119.2 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 7.5
-  per match: hit 246.0, ko 9.5, block 12.0, parry 8.8, dodge 7.3, ultimate 11.3, beamClash 0.2, interaction 1.8, pickup 0.0
-  win rate by fighter: rocco 100%, brick 100%, vorgath 100%, nova 100%, bao 100%, sorin 50%, tito 0%, sentinel 0%, frost 0%, chacha 0%, quip 0%, ronin 0%, zaruk 0%, ren 0%, skarn 0%, jim 0%, ace 0%
-  win rate by fighter (balanced only): rocco 100%, brick 100%, vorgath 100%, nova 100%, bao 100%, sorin 50%, tito 0%, sentinel 0%, frost 0%, chacha 0%, quip 0%, ronin 0%, zaruk 0%, ren 0%, skarn 0%, jim 0%, ace 0%
+  rounds 16: avg 30.5 s, min 20.9 s, max 51.0 s; endings KO 16
+  avg match 104.5 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 6.8
+  per match: hit 272.8, ko 8.0, block 12.0, parry 4.7, dodge 10.5, ultimate 9.2, beamClash 0.2, interaction 5.2, pickup 0.0
+  win rate by fighter: batman 100%, goku 100%, gojo 67%, ben-10 50%, deadpool 0%, sasuke 0%, kratos 0%, homelander 0%, spider-man 0%, superman 0%, iron-man 0%, naruto 0%, shinchan 0%
+  win rate by fighter (balanced only): batman 100%, goku 100%, gojo 67%, ben-10 50%, deadpool 0%, sasuke 0%, kratos 0%, homelander 0%, spider-man 0%, superman 0%, iron-man 0%, naruto 0%, shinchan 0%
 
 [2v1] 6 matches, 6 finished, 0 with issues
-  rounds 13: avg 41.6 s, min 28.0 s, max 54.4 s; endings KO 13
-  avg match 110.1 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 10.0
-  per match: hit 194.8, ko 3.8, block 6.0, parry 3.5, dodge 7.3, ultimate 8.3, beamClash 0.0, interaction 0.0, pickup 0.0
-  lone side (team 1) won 3/6 (50%)
+  rounds 15: avg 32.6 s, min 23.9 s, max 42.4 s; endings KO 15
+  avg match 103.7 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 5.8
+  per match: hit 244.5, ko 4.0, block 5.2, parry 2.3, dodge 9.8, ultimate 9.2, beamClash 0.0, interaction 0.3, pickup 0.0
+  lone side (team 1) won 4/6 (67%)
 
 [coop-boss] 6 matches, 6 finished, 0 with issues
-  rounds 17: avg 52.0 s, min 36.9 s, max 64.7 s; endings KO 17
-  avg match 171.7 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 11.5
-  per match: hit 445.7, ko 7.0, block 16.2, parry 8.0, dodge 19.7, ultimate 16.5, beamClash 0.2, interaction 7.2, pickup 0.0
-  lone side (team 1) won 3/6 (50%)
+  rounds 16: avg 43.7 s, min 28.8 s, max 63.1 s; endings KO 16
+  avg match 139.6 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 9.5
+  per match: hit 372.5, ko 6.7, block 17.8, parry 3.5, dodge 14.5, ultimate 15.2, beamClash 0.0, interaction 0.0, pickup 0.0
+  lone side (team 1) won 1/6 (17%)
