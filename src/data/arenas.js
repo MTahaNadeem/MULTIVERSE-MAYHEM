@@ -1,9 +1,27 @@
 // Arena layouts. Cover boxes are axis-aligned (x/z centre, w/d full size, h height) and destructible.
-// Puddles make fighters wet (electric attacks do double). Only the rooftop is built so far;
-// the rest are listed so the menu can show what is planned.
+// Puddles make fighters wet (electric attacks do double). Green Valley is the main arena;
+// the rooftop is the older neon map, kept for now. The rest are listed so the menu can show
+// what is planned.
 export const ARENAS = [
   {
-    id: 'rooftop', name: 'Neon Rooftop', radius: 13, rain: true, ready: true,
+    id: 'valley', name: 'Green Valley', radius: 19, ready: true, renderer: 'valley',
+    description: 'A sunny meadow between cliffs, a waterfall and a winding river.',
+    spawns: [{ x: -4.5, z: 1 }, { x: 4.5, z: -1 }],
+    // boulders and trees: they shake when hit, break or topple when destroyed
+    covers: [
+      { kind: 'rock', x: -9.5, z: 6.5, w: 2.2, d: 1.9, h: 1.6, hp: 320 },
+      { kind: 'rock', x: 10.5, z: -6, w: 2.6, d: 2.2, h: 2.0, hp: 380 },
+      { kind: 'rock', x: 2.5, z: 11.5, w: 1.6, d: 1.5, h: 1.2, hp: 220 },
+      { kind: 'rock', x: -6, z: -11, w: 1.8, d: 1.7, h: 1.4, hp: 260 },
+      { kind: 'tree', x: -13, z: -3, w: 0.9, d: 0.9, h: 6.5, hp: 300 },
+      { kind: 'tree', x: 13.5, z: 6, w: 0.9, d: 0.9, h: 7, hp: 300 },
+      { kind: 'tree', x: 6, z: -13.5, w: 0.9, d: 0.9, h: 6, hp: 300 },
+      { kind: 'tree', x: -4, z: 14, w: 0.9, d: 0.9, h: 6.5, hp: 300 },
+    ],
+    puddles: [],
+  },
+  {
+    id: 'rooftop', name: 'Neon Rooftop (retired)', radius: 13, rain: true, ready: false,
     description: 'Rain-soaked helipad above a city that never sleeps.',
     spawns: [{ x: -6, z: 0 }, { x: 6, z: 0 }],
     covers: [

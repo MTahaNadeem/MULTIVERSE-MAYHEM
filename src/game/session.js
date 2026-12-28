@@ -7,7 +7,8 @@ import { HumanController } from './human.js';
 import { DialogueDirector } from './dialogue.js';
 import { HUD } from '../ui/hud.js';
 import { detectHighlights } from '../sim/highlights.js';
-import { toWorld } from '../input/input.js';
+import { toWorld, BTN } from '../input/input.js';
+const BTN_LOCK = BTN.LOCK;
 
 const EMPTY = { mx: 0, mz: 0, held: 0, pressed: 0 };
 
@@ -37,6 +38,7 @@ export class Session {
     const info = { defs: m.sourceDefs, teams: m.settings.teams, sizes: m.slots.map((s) => s.handicap?.size ?? 1), arena: m.arena };
     this.view.attach(info);
     this.view.director.playerCam = !!o.playerCam;
+    this.view.director.follow = o.follow ?? -1;
     const names = m.sourceDefs.map((d) => d.name);
     let pn = 0;
     this.hud = new HUD({
@@ -45,6 +47,7 @@ export class Session {
       playerLabels: o.playerLabels || m.slots.map((s) => (s.control === 'human' ? 'P' + ++pn : s.control === 'remote' ? 'ONLINE' : '')),
       heights: m.sourceDefs.map((d, i) => (d.look?.height ?? 1) * (m.slots[i].handicap?.size ?? 1)),
     }, o.hudSettings);
+    this.hud.followed = o.follow ?? -1;
     this.dialogue = new DialogueDirector({ ids: m.sourceDefs.map((d) => d.id), teams: m.settings.teams, seed: m.settings.seed });
     this.frameInput = {}; this.pending = {};
     this.firstStepOfFrame = true;
@@ -111,6 +114,9 @@ export class Session {
     const m = this.match;
     this.frameInput = inputState || {};
     this.firstStepOfFrame = true;
+    // camera look (mouse / right stick) and lock-on toggle for the follow camera
+    const fd = this.o.followDev, fi = fd && this.frameInput[fd];
+    if (fi && !this.paused) { this.view.director.lookInput(fi, dt); if (fi.pressed & BTN_LOCK) this.view.director.toggleLock(); }
     for (const [dev, st] of Object.entries(this.frameInput)) this.pending[dev] = this.paused ? 0 : (this.pending[dev] || 0) | st.pressed;
     if (!this.paused && !m.done) {
       this.acc += dt * this.view.director.timeScale * this.speed;

@@ -40,7 +40,24 @@ export class App {
     const unlock = () => this.audio.start().then(() => { this.audio.setMusic(this.mode !== 'menu', 0.5); this.audio.ambience(true); });
     addEventListener('pointerdown', unlock, { once: true }); addEventListener('keydown', unlock, { once: true });
     this.last = performance.now();
+    this.buildPerf();
     requestAnimationFrame((t) => this.frame(t));
+  }
+
+  // Corner readout of measured performance (F3 or Settings): frame rate, worst frame in the
+  // last second, CPU time of a frame and, where the browser allows, GPU time.
+  buildPerf() {
+    const el = this.perfEl = document.createElement('div'); el.id = 'perf'; document.body.appendChild(el);
+    const gl = this.view.renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    this.gpuName = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)).replace(/^ANGLE \(|\)$/g, '').split(',').slice(0, 2).join(',') : 'GPU';
+    const setOn = (on) => { this.settings.showPerf = on; store.saveSettings(this.settings); el.style.display = on ? 'block' : 'none'; this.view.measureGpu = on; };
+    this.setPerf = setOn; setOn(!!this.settings.showPerf);
+    addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); setOn(!this.settings.showPerf); } });
+    setInterval(() => {
+      if (!this.settings.showPerf) return;
+      const st = this.view.stats, v = this.view, c = v.renderer.getContext();
+      el.textContent = `${Math.round(st.fps)} fps · worst ${Math.round(st.worst)} ms · CPU ${st.ms.toFixed(1)} ms · GPU ${v.gpuExt ? st.gpu.toFixed(1) + ' ms' : 'n/a'}\n${v.q.label} · ${c.drawingBufferWidth}×${c.drawingBufferHeight} · ${v.renderer.info.render.calls} draws · ${this.gpuName}`;
+    }, 500);
   }
 
   hudSettings(extra = {}) { return { lang: this.settings.lang, damageNumbers: this.settings.damageNumbers, watermark: '', ...extra }; }
@@ -97,10 +114,23 @@ export class App {
     const slots = fmt.map((t, i) => ({ def: pick[i % pick.length], team: t, control: 'ai', difficulty: 'hard' }));
     this.endSession();
     this.mode = 'attract';
+    const token = this.loadToken = {};
+    this.view.preload(slots.map((x) => x.def)).then(() => {
+      if (this.loadToken !== token || this.mode !== 'attract' || this.session) return;
+      this.attractSession(slots);
+    }).catch((e) => console.warn('attract preload', e));
+  }
+  attractSession(slots) {
     this.session = new Session({ slots, settings: { mode: 'balanced', bestOf: 1, introTime: 5 }, view: this.view, audio: null, attract: true, hudSettings: this.hudSettings(), onEnd: () => setTimeout(() => { if (this.mode === 'attract') { this.session = null; this.startAttract(); } }, 600) });
     this.view.director.shakeScale = 0.4;
   }
-  endSession() { if (this.session) this.session.end(); this.session = null; }
+  endSession() {
+    if (this.session) this.session.end();
+    this.session = null; this.input.enabled = false; this.input.setCapture(null);
+    removeEventListener('beforeunload', this.leaveGuard);
+  }
+  // Ctrl is the dodge key and Ctrl+W closes a tab, so ask before leaving a match.
+  leaveGuard = (e) => { e.preventDefault(); e.returnValue = ''; };
 
   // ---- home ---------------------------------------------------------------------------------
   home() {
@@ -111,16 +141,21 @@ export class App {
     this.show(h('div', { class: 'screen home' },
       h('div', { class: 'logo' }, h('h1', {}, GAME.title.split(' ')[0], h('span', {}, GAME.title.split(' ').slice(1).join(' '))), h('p', {}, GAME.tagline)),
       h('div', { class: 'menu' },
-        item('Quick battle', 'random 1 vs 1, AI', () => this.quickBattle(), 'hot'),
+        item('Play now', 'you vs AI in Green Valley · keyboard + mouse', () => this.quickPlay(), 'hot'),
         item('Battle setup', '1v1 · teams · free-for-all · co-op', () => this.setupScreen()),
+        item('Watch AI battle', 'random 1 vs 1', () => this.quickBattle()),
         item('Tournament', '4 or 8 fighters', () => import('./tournament-screen.js').then((m) => m.tournamentScreen(this))),
-        item('Reel Studio', last ? 'make a short from your last match' : 'play a match first', () => import('./studio-screen.js').then((m) => m.studioScreen(this, last))),
         item('Play online', 'host or join a room', () => import('../net/online.js').then((m) => m.onlineScreen(this))),
         item('Fighters', 'roster and character editor', () => import('./fighters-screen.js').then((m) => m.fightersScreen(this))),
         item('Settings', null, () => this.settingsScreen()),
       ),
-      h('p', { class: 'now' }, `${GAME.title} ${GAME.version} · Up to 4 local players on keyboard and gamepads`),
+      h('p', { class: 'now' }, `${GAME.title} ${GAME.version} · private build · local players on keyboard, mouse and gamepads`),
     ));
+  }
+
+  quickPlay() {
+    const r = store.roster(), me = r.find((d) => d.id === 'kenzo') || r[0], foe = r.find((d) => d.id === 'kaida') || r[1];
+    this.startMatch({ slots: [{ def: me, team: 0, control: 'human' }, { def: foe, team: 1, control: 'ai', difficulty: 'normal' }], settings: { mode: 'balanced', bestOf: 3, arena: 'valley' }, devices: ['kbA', null] });
   }
 
   quickBattle() {
@@ -229,17 +264,32 @@ export class App {
 
   // ---- live match ---------------------------------------------------------------------------
   // cfg: { slots, settings, devices, onEnd?(result), backLabel?, remote? }
-  startMatch(cfg) {
+  async startMatch(cfg) {
     this.endSession();
     this.audio.start();
-    this.mode = 'live'; this.lastCfg = cfg; this.failed = false;
+    this.mode = 'loading'; this.lastCfg = cfg; this.failed = false;
+    const token = this.loadToken = {};
+    const bar = h('div', { class: 'loadbar' }, h('i', { style: { width: '0%' } }));
+    this.show(h('div', { class: 'screen loading' }, h('div', { class: 'panel' }, h('h3', {}, 'Loading fighters'), h('p', { class: 'sub' }, cfg.slots.map((x) => x.def.name).join(' · ')), bar)));
+    try { await this.view.preload(cfg.slots.map((x) => x.def), (k) => { bar.firstChild.style.width = Math.round(k * 100) + '%'; }); }
+    catch (e) { console.warn('preload', e); }
+    if (this.loadToken !== token) return;
+    this.mode = 'live';
+    const humans = cfg.devices.map((d, i) => (d ? i : -1)).filter((i) => i >= 0);
+    const cam = this.settings.camera;
+    const follow = humans.length === 1 && cam !== 'cinematic' && cam !== 'overhead' ? humans[0] : -1;
     this.session = new Session({
       slots: cfg.slots, settings: cfg.settings, view: this.view, audio: this.audio, devices: cfg.devices,
       hudSettings: this.hudSettings(), remoteInput: cfg.remoteInput, onSimEvent: cfg.onSimEvent, playerLabels: cfg.playerLabels,
-      playerCam: cfg.devices.some(Boolean) && this.settings.camera !== 'cinematic',
+      playerCam: humans.length > 0 && cam !== 'cinematic', follow, followDev: follow >= 0 ? cfg.devices[follow] : null,
       onEnd: (r) => this.onMatchEnd(r, cfg),
     });
     this.view.director.shakeScale = this.settings.shake;
+    this.view.director.sens = this.settings.mouseSens ?? 1;
+    this.view.director.followFov = this.settings.fov ?? 55;
+    this.input.enabled = true;
+    if (follow >= 0 && cfg.devices[follow] === 'kbA') this.input.setCapture($('#gl'));
+    if (humans.length) addEventListener('beforeunload', this.leaveGuard);
     cfg.onStart?.(this.session);
     this.fightScreen(cfg);
   }
@@ -302,8 +352,7 @@ export class App {
         h('p', { class: 'score', style: { font: '700 26px var(--ui)', margin: '6px 0 0' } }, teams.map((t, i) => `${t} ${s.wins[i]}`).join('  ·  ')),
         h('div', { style: { marginTop: '10px' } }, s.rounds.map((r) => h('div', { class: 'muted' }, `Round ${r.round}: ${r.winner >= 0 ? teams[r.winner] : 'Draw'} · ${r.method.toLowerCase()} · ${fmtTime(r.time)}${r.comeback ? ' · comeback' : ''}`)))),
       h('div', { class: 'row' },
-        h('button', { class: 'btn hot', onclick: () => import('./studio-screen.js').then((m) => m.studioScreen(this, result)) }, 'Make a reel'),
-        h('button', { class: 'btn cool', onclick: () => this.replayScreen(result, 0, back) }, 'Watch replay'),
+        h('button', { class: 'btn hot', onclick: () => this.replayScreen(result, 0, back) }, 'Watch replay'),
         this.lastCfg && !this.lastCfg.onEnd && !this.lastCfg.remote ? h('button', { class: 'btn', onclick: () => this.startMatch({ ...this.lastCfg, settings: { ...this.lastCfg.settings, seed: undefined } }) }, 'Rematch') : null,
         h('button', { class: 'btn', onclick: () => this.setupScreen() }, 'Battle setup'),
         h('button', { class: 'btn ghost', onclick: goBack }, back ? 'Back' : 'Home')),
@@ -316,10 +365,14 @@ export class App {
   }
 
   // ---- replay -------------------------------------------------------------------------------
-  replayScreen(result, t0 = 0, back) {
+  async replayScreen(result, t0 = 0, back) {
     const rp = result.replay;
     this.endSession();
     this.audio.start();
+    this.mode = 'loading';
+    const token = this.loadToken = {};
+    await this.view.preload(rp.slots.map((x) => x.def)).catch(() => {});
+    if (this.loadToken !== token) return;
     this.mode = 'replay';
     const s = this.session = new Session({ slots: rp.slots, settings: rp.settings, view: this.view, audio: this.audio, devices: rp.devices, replay: { inputs: rp.inputs }, hudSettings: this.hudSettings() });
     this.view.director.shakeScale = this.settings.shake;
@@ -339,7 +392,6 @@ export class App {
       h('div', { class: 'row' }, playBtn,
         chips([[0.25, '¼×'], [0.5, '½×'], [1, '1×'], [2, '2×']], 1, (v) => (s.speed = v), 'Replay speed'),
         clock, check, h('div', { style: { flex: 1 } }),
-        h('button', { class: 'btn small hot', onclick: () => { this.endSession(); import('./studio-screen.js').then((m) => m.studioScreen(this, result)); } }, 'Make a reel'),
         h('button', { class: 'btn small ghost', onclick: leave }, 'Back to results'))), { ingame: true });
     this.screenTick = () => {
       const t = s.match.time;
@@ -365,18 +417,21 @@ export class App {
       h('div', { class: 'top' }, h('button', { class: 'btn ghost small', onclick: () => this.home() }, '← Back'), h('h2', {}, 'Settings')),
       h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Graphics quality'),
         chips(Object.entries(QUALITY).map(([k, q]) => [k, q.label]), S.quality, (v) => { S.quality = v; save(); this.view.setQuality(v); this.resize(); this.endSession(); this.mode = 'menu'; this.startAttract(); }),
-        h('p', { class: 'sub', style: { marginTop: '8px' } }, 'Lower it if the game stutters. Cinematic is meant for recording reels on a strong computer.')),
+        h('p', { class: 'sub', style: { marginTop: '8px' } }, 'Low: 75% resolution, hard shadows, sparse grass. Medium: full resolution, no post effects. High: soft shadows, more grass and trees. Ultra: 125% resolution, 4K shadows, ambient occlusion and light bloom.'),
+        h('div', { style: { marginTop: '8px' } }, h('p', { class: 'label' }, 'Performance readout (F3)'), chips([[true, 'On'], [false, 'Off']], !!S.showPerf, (v) => this.setPerf(v)))),
       h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Fighter speech'),
         chips([['en', 'English'], ['ru', 'Roman Urdu'], ['ur', 'Urdu'], ['en+ur', 'English + Urdu'], ['en+ru', 'English + Roman Urdu'], ['off', 'Off']], S.lang, (v) => { S.lang = v; save(); })),
       h('div', { class: 'panel grid' },
         h('div', {}, h('p', { class: 'label' }, 'Damage numbers'), chips([[true, 'On'], [false, 'Off']], S.damageNumbers, (v) => { S.damageNumbers = v; save(); })),
-        h('div', {}, h('p', { class: 'label' }, 'Camera when you play'), chips([['steady', 'Steady'], ['cinematic', 'Cinematic']], S.camera, (v) => { S.camera = v; save(); })),
+        h('div', {}, h('p', { class: 'label' }, 'Camera when you play'), chips([['steady', 'Third-person'], ['overhead', 'Overhead'], ['cinematic', 'Cinematic']], S.camera, (v) => { S.camera = v; save(); })),
+        h('div', {}, h('p', { class: 'label' }, 'Mouse / stick sensitivity'), chips([[0.5, 'Low'], [1, 'Normal'], [1.6, 'High'], [2.4, 'Very high']], S.mouseSens ?? 1, (v) => { S.mouseSens = v; save(); })),
+        h('div', {}, h('p', { class: 'label' }, 'Field of view'), chips([[48, 'Narrow'], [55, 'Normal'], [64, 'Wide'], [72, 'Very wide']], S.fov ?? 55, (v) => { S.fov = v; save(); })),
         h('div', {}, h('p', { class: 'label' }, 'Camera shake'), chips([[0, 'Off'], [0.5, 'Low'], [1, 'Full']], S.shake, (v) => { S.shake = v; save(); })),
         h('div', {}, h('p', { class: 'label' }, 'Match behind the menus'), chips([[true, 'On'], [false, 'Off']], S.attract, (v) => { S.attract = v; save(); this.endSession(); this.mode = 'menu'; this.startAttract(); }))),
       h('div', { class: 'panel grid' }, vol('master', 'Master volume'), vol('music', 'Music'), vol('sfx', 'Effects')),
       h('div', { class: 'panel' }, h('h3', {}, 'Controls'),
-        h('p', {}, h('b', {}, 'Keyboard left: '), CONTROL_HELP.kbA), h('p', {}, h('b', {}, 'Keyboard right: '), CONTROL_HELP.kbB), h('p', {}, h('b', {}, 'Gamepad: '), CONTROL_HELP.pad),
-        h('p', { class: 'sub' }, 'Pause with Esc, Backspace or the gamepad Start button. With the steady camera, up always moves you up the screen; the cinematic camera turns with the fight and your directions turn with it.')),
+        h('p', {}, h('b', {}, 'Keyboard + mouse: '), CONTROL_HELP.kbA), h('p', {}, h('b', {}, 'Keyboard (arrows): '), CONTROL_HELP.kbB), h('p', {}, h('b', {}, 'Xbox controller: '), CONTROL_HELP.pad),
+        h('p', { class: 'sub' }, 'Click the game to capture the mouse; Esc releases it and pauses. Ctrl is dodge: the browser asks before Ctrl+W can close the tab during a match. With one local player the camera follows you from behind with lock-on; with several it switches to the overhead camera.')),
       h('div', { class: 'panel row' }, h('button', { class: 'btn', onclick: () => { store.clearRecords(); toast('Records cleared.'); } }, 'Clear match records')),
     ));
   }

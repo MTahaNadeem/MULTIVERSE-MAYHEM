@@ -40,7 +40,7 @@ export class Fighter {
     this.facing = facing;
     this.hp = this.maxHp * hpFrac; this.stamina = 100; this.energy = 50;
     this.state = 'idle'; this.stateTime = 0; this.action = null;
-    this.cooldowns = {}; this.buffs = {}; this.iframes = 0; this.counterWindow = 0;
+    this.cooldowns = {}; this.buffs = {}; this.iframes = 0; this.counterWindow = 0; this.airJumps = 0;
     this.comboHits = 0; this.calm = 0; this.stunLog = []; this.stunLeft = 0; this.launched = false;
     this.transformed = false; this.transformUsed = false; this.healedThisRound = 0;
     this.stride = 0; this.blockTime = 0; this.burnAcc = 0; this.ts = 1;
@@ -140,6 +140,32 @@ export class Fighter {
     this.world.emit('dodge', { side: this.side });
     return true;
   }
+  // Jump from the ground, or a second jump in the air (once until landing).
+  startJump() {
+    if (!this.canAct() || this.buffs.flight) return false;
+    const grounded = this.pos.y <= 0.0001;
+    if (!grounded && this.airJumps >= 1) return false;
+    if (this.stamina < 6) return false;
+    this.stamina -= grounded ? 6 : 10;
+    if (!grounded) this.airJumps = (this.airJumps || 0) + 1;
+    this.vel.y = grounded ? 9.2 : 8.4;
+    this.log(grounded ? 'jump' : 'doubleJump');
+    this.world.emit('jump', { side: this.side, x: this.pos.x, z: this.pos.z, double: !grounded });
+    return true;
+  }
+  // A fast burst along the move direction (toward the target if no direction is held). Unlike
+  // a dodge it has no invincibility, but costs less and covers more ground.
+  startDash(dx, dz) {
+    if (!this.canAct() || this.stamina < 12) return false;
+    const d = norm(dx, dz); if (!d.x && !d.z) return false;
+    this.stamina -= 12;
+    const sp = 17 * Math.min(1.25, this.speedMult());
+    this.vel.x = d.x * sp; this.vel.z = d.z * sp;
+    this.setState('dodge', { kind: 'dash', t: 0, dir: d, perfectUsed: true });
+    this.log('dash');
+    this.world.emit('dash', { side: this.side, x: this.pos.x, z: this.pos.z });
+    return true;
+  }
   startBlock(hold = 0.6) {
     if (this.state === 'block') { this.action.hold = Math.max(this.action.hold, hold); return true; }
     if (!this.canAct() || this.stamina < 8) return false;
@@ -224,7 +250,7 @@ export class Fighter {
       case 'idle': case 'move': {
         const frozen = w.phase !== 'fight' && w.phase !== 'intro';
         const im = len2(this.intent.mx, this.intent.mz);
-        const sp = frozen ? 0 : this.baseSpeed * this.speedMult() * (this.intent.run ? 1 : 0.6);
+        const sp = frozen ? 0 : this.baseSpeed * this.speedMult() * (this.intent.sprint && grounded ? 1.45 : this.intent.run ? 1 : 0.6);
         const tx = im > 0.01 ? (this.intent.mx / im) * sp : 0;
         const tz = im > 0.01 ? (this.intent.mz / im) * sp : 0;
         const k = Math.min(1, (grounded ? 12 : 4) * fdt);
@@ -236,6 +262,12 @@ export class Fighter {
       case 'attack': this.updateAttack(fdt, faceTarget); break;
       case 'dodge': {
         const a = this.action; a.t += fdt;
+        if (a.kind === 'dash') {
+          const k = Math.exp(-3.2 * fdt); this.vel.x *= k; this.vel.z *= k;
+          this.facing = turnToward(this.facing, faceTarget, 6 * fdt);
+          if (a.t >= 0.3) this.setState('idle');
+          break;
+        }
         const k = Math.exp(-5 * fdt); this.vel.x *= k; this.vel.z *= k;
         if (a.t >= 0.34) this.setState('idle');
         break;
@@ -290,6 +322,8 @@ export class Fighter {
     if (this.pos.y < 0) {
       this.pos.y = 0;
       const impact = this.vel.y; this.vel.y = 0;
+      this.airJumps = 0;
+      if (!this.launched && impact < -4 && (this.state === 'idle' || this.state === 'move')) w.emit('land', { side: this.side, x: this.pos.x, z: this.pos.z, hard: false, soft: true });
       if (this.launched) {
         this.launched = false;
         if (this.state === 'hitstun' || this.state === 'ko') {

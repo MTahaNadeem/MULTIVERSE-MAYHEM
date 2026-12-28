@@ -119,7 +119,7 @@ export class HUD {
       const x = right ? W - 4 * u : 4 * u, y = H * (portrait ? 0.3 : 0.32);
       g.save(); g.globalAlpha = clamp(1.3 - age, 0, 1) * 1; g.textAlign = right ? 'right' : 'left'; g.textBaseline = 'middle';
       const s = 1 + Math.max(0, 0.3 - age) * 1.2;
-      g.font = `${7 * u * s}px ${F_BIG}`; g.fillStyle = '#ffd23f'; g.shadowColor = 'rgba(255,170,0,0.8)'; g.shadowBlur = 2 * u;
+      g.font = `${7 * u * s}px ${F_BIG}`; g.fillStyle = '#ffd23f'; g.shadowColor = 'rgba(40,20,0,0.75)'; g.shadowBlur = 0.5 * u;
       g.fillText(String(c.n), x, y);
       const nw = g.measureText(String(c.n)).width;
       g.font = `700 ${2.6 * u}px ${F_UI}`; g.fillStyle = '#fff'; g.shadowBlur = 0;
@@ -213,7 +213,7 @@ export class HUD {
       const c = cs[cs.length - 1], age = this.time - c.t;
       g.globalAlpha = clamp(1.8 - age, 0, 1) * clamp(age * 8, 0, 1);
       g.font = `${(c.ult ? 3.2 : 2.3) * u}px ${F_BIG}`; g.textBaseline = 'top'; g.textAlign = right ? 'right' : 'left';
-      g.fillStyle = c.color || '#fff'; g.shadowColor = c.color || '#fff'; g.shadowBlur = 1.5 * u;
+      g.fillStyle = c.color || '#fff'; g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 0.4 * u;
       const ty = uy + uh + (this.info.controls[i] === 'human' ? 4.6 * u : 0.9 * u);
       g.fillText(c.text.toUpperCase(), (right ? x + w : x) + (right ? -1 : 1) * (1 - easeOut(age * 4)) * 3 * u, ty);
       g.shadowBlur = 0; g.globalAlpha = 1;
@@ -279,7 +279,7 @@ export class HUD {
         if (mw > maxW) g.font = `${size * maxW / mw}px ${F_BIG}`;
         const cy = H * (this.portrait ? 0.44 : 0.42);
         g.lineWidth = 0.9 * u; g.strokeStyle = 'rgba(0,0,0,0.85)'; g.lineJoin = 'round'; g.strokeText(a.text, W / 2, cy);
-        g.fillStyle = a.color; g.shadowColor = a.color; g.shadowBlur = 3 * u; g.fillText(a.text, W / 2, cy);
+        g.fillStyle = a.color; g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = 0.6 * u; g.lineWidth = 0.5 * u; g.strokeStyle = 'rgba(30,20,10,0.9)'; g.strokeText(a.text, W / 2, cy); g.fillText(a.text, W / 2, cy);
         if (a.sub) { g.shadowBlur = 0; g.font = `700 ${3.2 * u}px ${F_UI}`; g.fillStyle = '#fff'; g.fillText(a.sub, W / 2, cy + size * 0.62); }
         g.restore();
       }
@@ -330,6 +330,7 @@ export class HUD {
     I.controls.forEach((c, i) => {
       const col = this.playerColor(i); if (!col) return;
       const f = snap.f[i]; if (!f || f.st === 'ko') return;
+      if (i === this.followed) return; // the third-person camera is already behind you
       const h = 1.8 * (I.heights?.[i] ?? 1) * (f.sc || 1);
       const p = proj(f.x, f.y + h + 0.3, f.z); if (!p) return;
       const label = String(I.playerLabels?.[i] || (c === 'remote' ? 'ONLINE' : 'P')).toUpperCase();
@@ -393,7 +394,7 @@ export class HUD {
     g.font = `${(portrait ? 11 : 10) * u}px ${F_BIG}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
     const name = d.name.toUpperCase();
     g.lineWidth = 0.8 * u; g.strokeStyle = 'rgba(0,0,0,0.8)'; g.strokeText(name, x, y);
-    g.fillStyle = '#fff'; g.shadowColor = d.look?.glow || col; g.shadowBlur = 3 * u; g.fillText(name, x, y);
+    g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 0.6 * u; g.fillText(name, x, y);
     g.shadowBlur = 0;
     g.font = `700 ${3.2 * u}px ${F_UI}`; g.fillStyle = d.look?.glow || col;
     g.fillText(d.style || '', x + 0.4 * u, y + 4.2 * u);
@@ -416,7 +417,7 @@ export class HUD {
     g.font = `${8 * u}px ${F_BIG}`;
     const mw = g.measureText(text).width; if (mw > W * 0.9) g.font = `${8 * u * W * 0.9 / mw}px ${F_BIG}`;
     g.lineWidth = 0.8 * u; g.strokeStyle = 'rgba(0,0,0,0.85)'; g.strokeText(text, W / 2 + (1 - k) * 10 * u, H * 0.5);
-    g.fillStyle = '#fff'; g.shadowColor = '#ff3fd8'; g.shadowBlur = 3 * u; g.fillText(text, W / 2 + (1 - k) * 10 * u, H * 0.5);
+    g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 0.6 * u; g.fillText(text, W / 2 + (1 - k) * 10 * u, H * 0.5);
     g.restore();
   }
 
@@ -430,7 +431,7 @@ export class HUD {
       g.fillStyle = `rgba(6,4,14,${0.55 * fade})`; g.fillRect(0, 0, W, H);
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = `${(portrait ? 12 : 11) * u}px ${F_BIG}`;
-      g.fillStyle = '#ffd23f'; g.shadowColor = '#ff8a00'; g.shadowBlur = 3 * u;
+      g.fillStyle = '#ffd23f'; g.shadowColor = 'rgba(40,20,0,0.75)'; g.shadowBlur = 0.6 * u;
       g.fillText(o.title, W / 2, H * 0.4 - (1 - k) * 6 * u);
       g.shadowBlur = 0;
       g.font = `${(portrait ? 6.5 : 5.5) * u}px ${F_BIG}`; g.fillStyle = '#fff';

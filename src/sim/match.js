@@ -47,7 +47,7 @@ export class Match {
     this.slots = norm.slots; this.teamCount = norm.teamCount;
     this.settings = {
       mode: 'balanced', bestOf: 3, roundTime: 90, seed: (Math.random() * 1e9) | 0,
-      arena: 'rooftop', introTime: 6.5, ...settings,
+      arena: 'valley', introTime: 6.5, ...settings,
       difficulty: this.slots.map((s) => s.difficulty), control: this.slots.map((s) => s.control), teams: this.slots.map((s) => s.team),
     };
     const s = this.settings;

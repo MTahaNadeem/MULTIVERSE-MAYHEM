@@ -1,35 +1,35 @@
 MULTIVERSE MAYHEM multi-fighter simulation report
-matches: 450 in 57.9 s; with issues: 0; deterministic 4-way replay: yes
+matches: 30 in 6.6 s; with issues: 0; deterministic 4-way replay: yes
 
-[2v2] 90 matches, 90 finished, 0 with issues
-  rounds 216: avg 29.6 s, min 16.0 s, max 53.9 s; endings KO 216
-  avg match 92.4 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 6.3
-  per match: hit 231.5, ko 5.4, block 7.7, parry 3.2, dodge 8.5, ultimate 7.7, beamClash 0.1, interaction 7.6, pickup 1.5
-  win rate by fighter: skarn 87%, bao 73%, tarkon 73%, rocco 71%, frost 67%, chacha 67%, paragon 64%, quip 60%, vorgath 59%, zaruk 57%, sentinel 56%, tangle 54%, brick 54%, ren 50%, nova 47%, tito 45%, ronin 44%, sunward 43%, sorin 41%, nightjar 41%, pockets 40%, kaida 33%, kiko 31%, kenzo 30%, ace 30%, jim 25%, zeke 14%, vincent 0%
-  win rate by fighter (balanced only): nightjar 100%, frost 100%, rocco 100%, bao 80%, quip 75%, tarkon 75%, ronin 67%, skarn 67%, pockets 67%, chacha 60%, ren 57%, vorgath 50%, zaruk 50%, kiko 50%, nova 50%, paragon 50%, sentinel 50%, kaida 50%, tito 43%, sunward 43%, kenzo 40%, zeke 25%, ace 20%, sorin 0%, tangle 0%, brick 0%, vincent 0%, jim 0%
+[2v2] 6 matches, 6 finished, 0 with issues
+  rounds 16: avg 27.6 s, min 18.3 s, max 34.9 s; endings KO 16
+  avg match 96.7 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 7.7
+  per match: hit 226.3, ko 6.0, block 7.8, parry 4.3, dodge 9.0, ultimate 8.0, beamClash 0.0, interaction 1.7, pickup 0.0
+  win rate by fighter: nightjar 100%, frost 100%, skarn 100%, kenzo 100%, zeke 100%, tarkon 100%, tito 100%, ren 50%, zaruk 50%, sunward 50%, kiko 50%, sorin 0%, vorgath 0%, quip 0%, ronin 0%, pockets 0%, chacha 0%
+  win rate by fighter (balanced only): nightjar 100%, frost 100%, skarn 100%, kenzo 100%, zeke 100%, tarkon 100%, tito 100%, ren 50%, zaruk 50%, sunward 50%, kiko 50%, sorin 0%, vorgath 0%, quip 0%, ronin 0%, pockets 0%, chacha 0%
 
-[ffa3] 90 matches, 90 finished, 0 with issues
-  rounds 228: avg 33.1 s, min 9.6 s, max 58.5 s; endings KO 226, DRAW 1, SUDDEN DEATH KO 1
-  avg match 106.1 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 9.5
-  per match: hit 218.0, ko 5.1, block 7.4, parry 2.8, dodge 7.0, ultimate 6.9, beamClash 0.1, interaction 7.6, pickup 1.2
-  win rate by fighter: brick 80%, kenzo 80%, tarkon 71%, rocco 59%, nova 57%, vorgath 50%, skarn 45%, ronin 44%, sentinel 43%, kiko 40%, paragon 38%, frost 38%, sunward 33%, bao 31%, jim 29%, chacha 27%, zeke 25%, quip 20%, tangle 20%, kaida 18%, sorin 13%, tito 8%, zaruk 0%, ren 0%, ace 0%, vincent 0%, nightjar 0%, pockets 0%
-  win rate by fighter (balanced only): jim 100%, tarkon 100%, kenzo 100%, ronin 67%, kiko 67%, vorgath 60%, quip 50%, skarn 50%, brick 50%, rocco 43%, sentinel 40%, bao 40%, chacha 33%, nova 33%, sorin 33%, kaida 33%, tito 0%, zaruk 0%, ren 0%, ace 0%, paragon 0%, vincent 0%, frost 0%, nightjar 0%, zeke 0%, tangle 0%, sunward 0%
+[ffa3] 6 matches, 6 finished, 0 with issues
+  rounds 19: avg 29.0 s, min 21.9 s, max 37.7 s; endings KO 19
+  avg match 118.2 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 10.3
+  per match: hit 252.3, ko 6.3, block 8.3, parry 3.3, dodge 7.0, ultimate 8.3, beamClash 0.0, interaction 1.0, pickup 0.0
+  win rate by fighter: ronin 100%, vorgath 100%, nova 100%, tito 50%, ren 50%, chacha 33%, sentinel 0%, rocco 0%, quip 0%, zaruk 0%, skarn 0%, jim 0%, ace 0%, sorin 0%
+  win rate by fighter (balanced only): ronin 100%, vorgath 100%, nova 100%, tito 50%, ren 50%, chacha 33%, sentinel 0%, rocco 0%, quip 0%, zaruk 0%, skarn 0%, jim 0%, ace 0%, sorin 0%
 
-[ffa4] 90 matches, 90 finished, 0 with issues
-  rounds 267: avg 34.6 s, min 21.2 s, max 61.8 s; endings KO 267
-  avg match 127.9 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 8.5
-  per match: hit 303.7, ko 8.9, block 13.5, parry 7.2, dodge 11.0, ultimate 11.9, beamClash 0.2, interaction 8.3, pickup 2.0
-  win rate by fighter: tarkon 67%, jim 50%, sentinel 47%, kenzo 46%, brick 42%, rocco 37%, vorgath 33%, skarn 33%, nova 33%, paragon 30%, kaida 29%, chacha 25%, bao 24%, ronin 23%, quip 22%, nightjar 21%, ren 17%, kiko 17%, pockets 17%, frost 15%, tito 14%, ace 11%, tangle 11%, vincent 11%, zaruk 8%, zeke 7%, sorin 0%, sunward 0%
-  win rate by fighter (balanced only): pockets 100%, jim 50%, ace 50%, kenzo 50%, paragon 40%, rocco 38%, tito 33%, chacha 33%, vorgath 33%, skarn 33%, nova 33%, tangle 33%, zeke 33%, quip 29%, bao 29%, frost 25%, brick 25%, ren 25%, kaida 25%, kiko 25%, vincent 20%, ronin 11%, sentinel 0%, zaruk 0%, sorin 0%, tarkon 0%, nightjar 0%, sunward 0%
+[ffa4] 6 matches, 6 finished, 0 with issues
+  rounds 19: avg 29.3 s, min 18.0 s, max 39.4 s; endings KO 19
+  avg match 119.2 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 7.5
+  per match: hit 246.0, ko 9.5, block 12.0, parry 8.8, dodge 7.3, ultimate 11.3, beamClash 0.2, interaction 1.8, pickup 0.0
+  win rate by fighter: rocco 100%, brick 100%, vorgath 100%, nova 100%, bao 100%, sorin 50%, tito 0%, sentinel 0%, frost 0%, chacha 0%, quip 0%, ronin 0%, zaruk 0%, ren 0%, skarn 0%, jim 0%, ace 0%
+  win rate by fighter (balanced only): rocco 100%, brick 100%, vorgath 100%, nova 100%, bao 100%, sorin 50%, tito 0%, sentinel 0%, frost 0%, chacha 0%, quip 0%, ronin 0%, zaruk 0%, ren 0%, skarn 0%, jim 0%, ace 0%
 
-[2v1] 90 matches, 90 finished, 0 with issues
-  rounds 214: avg 40.4 s, min 18.3 s, max 68.4 s; endings KO 214
-  avg match 117.3 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 9.9
-  per match: hit 234.0, ko 4.4, block 8.7, parry 3.9, dodge 8.5, ultimate 9.5, beamClash 0.1, interaction 6.4, pickup 1.6
-  lone side (team 1) won 69/90 (77%)
+[2v1] 6 matches, 6 finished, 0 with issues
+  rounds 13: avg 41.6 s, min 28.0 s, max 54.4 s; endings KO 13
+  avg match 110.1 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 10.0
+  per match: hit 194.8, ko 3.8, block 6.0, parry 3.5, dodge 7.3, ultimate 8.3, beamClash 0.0, interaction 0.0, pickup 0.0
+  lone side (team 1) won 3/6 (50%)
 
-[coop-boss] 90 matches, 90 finished, 0 with issues
-  rounds 208: avg 50.5 s, min 27.0 s, max 87.6 s; endings KO 208
-  avg match 137.4 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 8.7
-  per match: hit 361.1, ko 5.4, block 13.7, parry 5.3, dodge 14.6, ultimate 13.3, beamClash 0.0, interaction 10.4, pickup 1.8
-  lone side (team 1) won 40/90 (44%)
+[coop-boss] 6 matches, 6 finished, 0 with issues
+  rounds 17: avg 52.0 s, min 36.9 s, max 64.7 s; endings KO 17
+  avg match 171.7 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 11.5
+  per match: hit 445.7, ko 7.0, block 16.2, parry 8.0, dodge 19.7, ultimate 16.5, beamClash 0.2, interaction 7.2, pickup 0.0
+  lone side (team 1) won 3/6 (50%)

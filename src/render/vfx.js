@@ -26,7 +26,10 @@ class Particles {
       vertexShader: `attribute float size; attribute float alpha; varying vec3 vC; varying float vA; uniform float scale;
         void main(){ vC = color; vA = alpha; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * scale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `uniform sampler2D map; varying vec3 vC; varying float vA;
-        void main(){ vec4 t = texture2D(map, gl_PointCoord); if (vA <= 0.0) discard; gl_FragColor = vec4(vC * t.rgb, t.a * vA); }`,
+        void main(){ vec4 t = texture2D(map, gl_PointCoord); if (vA <= 0.0) discard; gl_FragColor = vec4(vC * t.rgb, t.a * vA);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
     });
     this.points = new THREE.Points(g, this.mat); this.points.frustumCulled = false;
   }
@@ -70,13 +73,14 @@ class Pool {
   get() { const m = this.items[this.i]; this.i = (this.i + 1) % this.items.length; m.visible = true; return m; }
 }
 
-const addBlend = (o) => ({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, ...o });
+const addBlend = (o) => ({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: true, ...o });
 
 export class VFX {
   constructor(scene, quality) {
     this.scene = scene; this.q = quality;
     this.glow = new Particles(quality.particles, THREE.AdditiveBlending, glowTex());
     this.smoke = new Particles(Math.max(300, quality.particles >> 2), THREE.NormalBlending, softTex());
+    this.glow.mat.uniforms.scale.value = 360; // smaller sparks than the old night arena
     scene.add(this.glow.points); scene.add(this.smoke.points);
     this.rings = new Pool(scene, 24, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial(addBlend({ map: ringTex(), color: 0xffffff, side: THREE.DoubleSide }))); m.rotation.x = -Math.PI / 2; return m; });
     this.flashes = new Pool(scene, 24, () => new THREE.Sprite(new THREE.SpriteMaterial(addBlend({ map: flareTex(), color: 0xffffff }))));
@@ -123,6 +127,7 @@ export class VFX {
   flash(x, y, z, { size = 2, color = '#fff', life = 0.18, k = 2.5 } = {}) {
     const s = this.flashes.get();
     s.position.set(x, y, z); s.material.color.set(color).multiplyScalar(k); s.material.opacity = 1; s.material.rotation = Math.random() * 6;
+    size *= 0.6; // daylight: smaller, tighter flashes
     s.userData = { t: 0, life, size };
     s.scale.setScalar(size);
   }
@@ -187,7 +192,7 @@ export class VFX {
       case 'perfectDodge': this.float(e.x, 2.4, e.z, 'PERFECT DODGE', { color: '#c6ff3f', size: 0.9, kind: 'tag' }); this.ghostTrail(ctx, e.side, '#c6ff3f'); break;
       case 'dodge': this.ghostTrail(ctx, e.side); { const f = fp(e.side); if (f) this.smokePuff(f.x, f.z, 4); } break;
       case 'guardBreak': { const f = fp(e.side); if (f) { this.burst(f.x, 1.3, f.z, { n: 26, color: '#ffdd55', speed: 7, size: 0.2, life: 0.5 }); this.float(f.x, 2.6, f.z, 'GUARD BREAK', { color: '#ffdd55', size: 1, kind: 'tag' }); } break; }
-      case 'ko': this.flash(e.x, e.y, e.z, { size: 7, color: '#ffffff', life: 0.45, k: 3 }); this.ring(e.x, 0.1, e.z, { r: 7, color: '#ff3fd8', life: 0.7 }); this.ring(e.x, e.y, e.z, { r: 4, color: '#ffffff', life: 0.5, vertical: true, face: Math.random() * 3 }); this.burst(e.x, e.y, e.z, { n: 70, color: '#ffffff', speed: 13, size: 0.25, life: 0.9, grav: 6 }); this.light(e.x, e.y, e.z, '#ffffff', 120, 0.5); break;
+      case 'ko': this.flash(e.x, e.y, e.z, { size: 7, color: '#ffffff', life: 0.45, k: 3 }); this.ring(e.x, 0.1, e.z, { r: 6, color: '#d8c7a0', life: 0.6, k: 0.9 }); this.smokePuff(e.x, e.z, 16, 2.2, '#9a8a70'); this.ring(e.x, e.y, e.z, { r: 4, color: '#ffffff', life: 0.5, vertical: true, face: Math.random() * 3 }); this.burst(e.x, e.y, e.z, { n: 70, color: '#ffffff', speed: 13, size: 0.25, life: 0.9, grav: 6 }); this.light(e.x, e.y, e.z, '#ffffff', 120, 0.5); break;
       case 'explosion': this.explosion(e); break;
       case 'implode': this.burst(e.x, 1.2, e.z, { n: 40, color: e.color, speed: 9, size: 0.3, life: 0.5, grav: 0 }); this.flash(e.x, 1.2, e.z, { size: 6, color: e.color, life: 0.35 }); break;
       case 'teleport': if (!e.quiet) { this.column(e.fx, e.fz, ctx.color(e.side)); this.column(e.x, e.z, ctx.color(e.side)); } else this.smokePuff(e.fx, e.fz, 6); break;
@@ -231,7 +236,7 @@ export class VFX {
     this.burst(e.x, y, e.z, { n: 20, color: '#fff1c2', speed: 3 + r * 2, size: 0.5, life: 0.35, grav: 0, up: 0.5, grow: 1.5 });
     this.light(e.x, 1.5, e.z, col, 60 + r * 20, 0.4);
   }
-  smokePuff(x, z, n = 8, spd = 1, color = '#3a3a48') {
+  smokePuff(x, z, n = 8, spd = 1, color = '#a89878') {
     const c = new THREE.Color(color);
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28; this.smoke.spawn(x + rand(-0.3, 0.3), 0.15, z + rand(-0.3, 0.3), Math.cos(a) * rand(1, 3) * spd, rand(0.2, 1.2), Math.sin(a) * rand(1, 3) * spd, c, rand(0.6, 1.2), rand(0.6, 1.2), -0.3, 2.5, 1.5); }
   }
@@ -321,7 +326,10 @@ export class VFX {
         void main(){ float f = abs(dot(vN, vV)); float edge = mix(pow(f, 1.5), pow(f, 0.6), core);
           float n = 0.75 + 0.25 * sin(vUv.y * 60.0 - time * 40.0) * sin(vUv.x * 12.0 + time * 9.0);
           vec3 c = core > 0.5 ? mix(color, vec3(1.6), 0.7) : color; float a = edge * n * (core > 0.5 ? 1.0 : 0.55);
-          gl_FragColor = vec4(c * a, a); }`,
+          gl_FragColor = vec4(c * a, a);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
     }));
     const outer = new THREE.Mesh(geo, mat); g.add(outer);
     const coreMat = mat.clone(); coreMat.uniforms = THREE.UniformsUtils.clone(mat.uniforms); coreMat.uniforms.core.value = 1;
@@ -350,27 +358,39 @@ export class VFX {
           void main(){ vec2 p = vUv - 0.5; float r = length(p) * 2.0; float a = atan(p.y, p.x);
             float sw = 0.5 + 0.5 * sin(a * 5.0 + r * 14.0 + time * 7.0);
             float m = smoothstep(1.0, 0.2, r) * (0.25 + 0.75 * sw) * smoothstep(0.0, 0.25, r);
-            gl_FragColor = vec4(color * m * fade, m * fade); }`,
+            gl_FragColor = vec4(color * m * fade, m * fade);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
       })));
       disc.rotation.x = -Math.PI / 2; disc.position.y = 0.06; g.add(disc); g.userData.disc = disc;
       const core = new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 16), new THREE.ShaderMaterial({
         transparent: true, uniforms: { color: { value: new THREE.Color(col).multiplyScalar(2) } },
         vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-        fragmentShader: 'uniform vec3 color; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 3.0); gl_FragColor = vec4(color * f, 1.0); }',
+        fragmentShader: 'uniform vec3 color; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 3.0); gl_FragColor = vec4(color * f, 1.0); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
       }));
       core.position.y = 1.3; g.add(core); g.userData.core = core;
     } else if (z.k === 'field') {
-      const hex = hexTex().clone(); hex.wrapS = hex.wrapT = THREE.RepeatWrapping; hex.repeat.set(8, 4); hex.needsUpdate = true;
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.ShaderMaterial(addBlend({
-        side: THREE.DoubleSide, uniforms: { color: { value: new THREE.Color(col).multiplyScalar(1.6) }, map: { value: hex }, time: { value: 0 }, fade: { value: 1 } },
-        vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-        fragmentShader: `uniform vec3 color; uniform sampler2D map; uniform float time; uniform float fade; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-          void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.0); float h = texture2D(map, vUv * vec2(8.0, 4.0) + vec2(time * 0.1, -time * 0.2)).r;
-            float fl = 0.7 + 0.3 * sin(time * 30.0 + vUv.x * 40.0); float a = (f * 0.7 + h * 0.3) * fl * fade * 0.8; gl_FragColor = vec4(color * a, a); }`,
-      })));
+      // a crackling patch of scorched, charged ground (no dome): the arcs carry the effect
+      const dome = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3,
+        uniforms: { color: { value: new THREE.Color(col) }, time: { value: 0 }, fade: { value: 1 } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+        fragmentShader: `uniform vec3 color; uniform float time; uniform float fade; varying vec2 vUv;
+          float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+          float n(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), u.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), u.x), u.y); }
+          void main(){ vec2 p = vUv - 0.5; float r = length(p) * 2.0;
+            float scorch = smoothstep(1.0, 0.35, r) * (0.55 + 0.45 * n(p * 9.0));
+            float vein = smoothstep(0.08, 0.0, abs(n(p * 6.0 + time * 0.8) - 0.5)) * smoothstep(1.0, 0.5, r);
+            vec3 c = mix(vec3(0.12, 0.1, 0.08), color, vein);
+            float a = (scorch * 0.45 + vein * 0.6) * fade;
+            gl_FragColor = vec4(c, a);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+      }));
+      dome.rotation.x = -Math.PI / 2; dome.position.y = 0.04;
       g.add(dome); g.userData.dome = dome;
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 64), new THREE.MeshBasicMaterial(addBlend({ color: new THREE.Color(col).multiplyScalar(2.5) })));
-      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; g.add(ring);
       g.userData.arcT = 0;
     } else if (z.k === 'strike') {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial(addBlend({ map: targetTex(), color: new THREE.Color(col).multiplyScalar(2), side: THREE.DoubleSide })));
@@ -393,7 +413,7 @@ export class VFX {
         const inner = new THREE.Mesh(new THREE.CircleGeometry(0.95, 32), new THREE.ShaderMaterial(addBlend({
           side: THREE.DoubleSide, uniforms: { color: { value: new THREE.Color(col).multiplyScalar(1.4) }, time: { value: 0 } },
           vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-          fragmentShader: 'uniform vec3 color; uniform float time; varying vec2 vUv; void main(){ vec2 p = vUv - 0.5; float r = length(p) * 2.0; float a = atan(p.y, p.x); float s = 0.5 + 0.5 * sin(a * 4.0 - r * 10.0 + time * 6.0); float m = (0.3 + 0.7 * s) * smoothstep(1.0, 0.0, r) * 0.8; gl_FragColor = vec4(color * m, m); }',
+          fragmentShader: 'uniform vec3 color; uniform float time; varying vec2 vUv; void main(){ vec2 p = vUv - 0.5; float r = length(p) * 2.0; float a = atan(p.y, p.x); float s = 0.5 + 0.5 * sin(a * 4.0 - r * 10.0 + time * 6.0); float m = (0.3 + 0.7 * s) * smoothstep(1.0, 0.0, r) * 0.8; gl_FragColor = vec4(color * m, m); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
         })));
         p.add(inner); p.userData.inner = inner;
         p.position.y = 1.1; g.add(p); g.userData[key] = p;
@@ -554,7 +574,7 @@ export class VFX {
       o.position.set(x, 0, zz);
       const fade = Math.min(1, z.t * 5, (z.d - z.t) * 4);
       const s = z.r * (0.9 + 0.1 * Math.min(1, z.t * 5));
-      o.scale.set(s, s * 0.75, s);
+      o.scale.set(s, 1, s);
       u.dome.material.uniforms.time.value = t; u.dome.material.uniforms.fade.value = Math.max(0, fade);
       u.arcT -= 1 / 60;
       if (u.arcT <= 0) {

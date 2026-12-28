@@ -1,0 +1,86 @@
+{
+  "id": "kaida",
+  "name": "Kaida Volt",
+  "model": {
+    "body": {
+      "src": "bodies/hero_f/body.gltf",
+      "skinTexture": "textures/characters/T_Superhero_Female_Light_BaseColor_2048.jpg",
+      "hide": [
+        "chest",
+        "hips",
+        "upperarm",
+        "forearm",
+        "thigh",
+        "calf",
+        "foot"
+      ]
+    },
+    "parts": [
+      {
+        "src": "outfits/female_ranger_body.gltf",
+        "dye": [
+          {
+            "hue": 0.3,
+            "width": 0.12,
+            "satMin": 0.25,
+            "ref": 0.42,
+            "to": "#2a4a8c"
+          }
+        ]
+      },
+      {
+        "src": "outfits/female_ranger_arms.gltf",
+        "dye": [
+          {
+            "hue": 0.3,
+            "width": 0.12,
+            "satMin": 0.25,
+            "ref": 0.42,
+            "to": "#2a4a8c"
+          }
+        ]
+      },
+      {
+        "src": "outfits/female_ranger_legs.gltf",
+        "dye": [
+          {
+            "hue": 0.3,
+            "width": 0.12,
+            "satMin": 0.25,
+            "ref": 0.42,
+            "to": "#2a4a8c"
+          }
+        ]
+      },
+      {
+        "src": "outfits/female_ranger_feet_boots.gltf",
+        "dye": [
+          {
+            "hue": 0.3,
+            "width": 0.12,
+            "satMin": 0.25,
+            "ref": 0.42,
+            "to": "#2a4a8c"
+          }
+        ]
+      },
+      {
+        "src": "outfits/female_ranger_body_belts.gltf",
+        "dye": [
+          {
+            "hue": 0.3,
+            "width": 0.12,
+            "satMin": 0.25,
+            "ref": 0.42,
+            "to": "#2a4a8c"
+          }
+        ]
+      }
+    ],
+    "hair": {
+      "src": "hair/hair_buns.gltf",
+      "color": "#ffd23a"
+    },
+    "eyes": "#ffffff"
+  }
+}

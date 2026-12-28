@@ -20,7 +20,23 @@ export class Director {
     this.featured = -1; this.introOrder = [];
     this.auto = true; this.free = null;
     this.playerCam = false; this.fixedAz = 0;
+    // third-person follow camera (one local player): orbit by mouse / right stick, lock-on
+    this.follow = -1; this.lockOn = true; this.yaw = 0; this.pitch = 0.2; this.zoom = 1; this.lockOff = 0;
+    this.sens = 1; this.invertY = false; this.followFov = 55; this.lookIdle = 9; this.chaseInit = false;
   }
+  // Camera input for the follow camera: mouse pixels or stick deflection, plus zoom steps.
+  lookInput(inp, dt) {
+    if (!inp || this.follow < 0) return;
+    let dx = 0, dy = 0;
+    if (inp.mouse) { dx = inp.lx * 0.0032 * this.sens; dy = inp.ly * 0.0026 * this.sens; }
+    else { dx = inp.lx * 3.2 * this.sens * dt; dy = inp.ly * 2.2 * this.sens * dt; }
+    if (this.invertY) dy = -dy;
+    if (dx || dy) this.lookIdle = 0; else this.lookIdle += dt;
+    if (this.lockOn) this.lockOff = wrap(this.lockOff - dx); else this.yaw = wrap(this.yaw - dx);
+    this.pitch = Math.max(-0.25, Math.min(1.05, this.pitch + dy));
+    if (inp.zoom) this.zoom = Math.max(0.6, Math.min(2.2, this.zoom * (inp.zoom > 0 ? 1.12 : 1 / 1.12)));
+  }
+  toggleLock() { this.lockOn = !this.lockOn; if (!this.lockOn) { this.yaw = wrap(this.yaw); } this.lockOff = 0; }
   setAspect(a) { this.aspect = a; }
   portrait() { return this.aspect < 0.9; }
 
@@ -28,7 +44,9 @@ export class Director {
   // round-ending knockout only, so the fight stays readable and the controls never slow down.
   addTrauma(k) { this.trauma = Math.min(1, this.trauma + k * (this.playerCam ? 0.4 : 1)); }
   zoomPunch(k) { this.punch = Math.min(6, this.punch + k * (this.playerCam ? 0.3 : 1)); }
-  slowMo(scale, dur, force) { if (this.playerCam && !force) return; this.slowTo = scale; this.slowT = dur; }
+  slowMo(scale, dur, force) { if ((this.playerCam || this.follow >= 0) && !force) return; this.slowTo = scale; this.slowT = dur; }
+  // a very short freeze when a blow lands (hit-stop)
+  hitStop(d) { this.stopT = Math.max(this.stopT || 0, d); }
 
   cut(shot) { this.shot = shot; this.shotT = 0; this.snapNext = true; }
 
@@ -52,7 +70,7 @@ export class Director {
       case 'land': if (e.hard) this.addTrauma(0.15); break;
       case 'transform': this.addTrauma(0.4); break;
       case 'cast':
-        if (!this.playerCam && e.ult && ctx.phase === 'fight' && this.t - this.lastUltShot > 4 && !this.shot) {
+        if ((!this.playerCam || this.follow >= 0) && e.ult && ctx.phase === 'fight' && this.t - this.lastUltShot > 4 && !this.shot) {
           this.lastUltShot = this.t;
           this.cut({ kind: 'ult', side: e.side, dur: Math.min(1.6, (e.castTime || 0.6) + 0.35), side0: Math.random() < 0.5 ? 1 : -1 });
           this.slowMo(0.6, (e.castTime || 0.6) * 0.8);
@@ -85,7 +103,8 @@ export class Director {
   // ---- per frame -----------------------------------------------------------------------------
   update(dt, snap, ctx) {
     this.t += dt;
-    if (this.slowT > 0) { this.slowT -= dt; this.timeScale = smooth(this.timeScale, this.slowTo, 20, dt); }
+    if (this.stopT > 0) { this.stopT -= dt; this.timeScale = 0.03; if (this.stopT <= 0) this.timeScale = this.slowT > 0 ? this.slowTo : 1; }
+    else if (this.slowT > 0) { this.slowT -= dt; this.timeScale = smooth(this.timeScale, this.slowTo, 20, dt); }
     else this.timeScale = smooth(this.timeScale, 1, 6, dt);
     if (this.pendingVictory && this.t >= this.pendingVictory.at) { const v = this.pendingVictory; this.pendingVictory = null; this.cut({ kind: 'victory', sides: v.sides, dur: 99, final: v.final }); }
     const want = { pos: V(), look: V(), fov: this.baseFov, rate: 3.2 };
@@ -167,7 +186,57 @@ export class Director {
     want.fov = fov; want.rate = 3.4;
   }
 
-  playCam(dt, snap, ctx, want) { if (this.playerCam) this.steadyCam(dt, snap, ctx, want); else this.fightCam(dt, snap, ctx, want); }
+  playCam(dt, snap, ctx, want) {
+    if (this.follow >= 0 && snap.f[this.follow]) this.chaseCam(dt, snap, ctx, want);
+    else if (this.playerCam) this.steadyCam(dt, snap, ctx, want);
+    else this.fightCam(dt, snap, ctx, want);
+  }
+
+  // Third-person camera behind the player's fighter, over the right shoulder. With lock-on it
+  // stays on the line from the target through the player (mouse adds an offset that eases back),
+  // pulls back as the two separate, and rises to keep jumps and launches in frame.
+  chaseCam(dt, snap, ctx, want) {
+    const F = snap.f, f = F[this.follow];
+    const h = ctx.heightOf(this.follow) * (f.sc || 1);
+    const tg = f.tg >= 0 && F[f.tg] && F[f.tg].st !== 'ko' ? F[f.tg] : null;
+    const pivot = V().set(f.x, f.y * 0.85 + 1.45 * h, f.z);
+    let sep = 0;
+    if (tg) sep = Math.hypot(tg.x - f.x, tg.z - f.z);
+    if (this.lockOn && tg) {
+      const base = Math.atan2(f.x - tg.x, f.z - tg.z);
+      if (!this.chaseInit) { this.yaw = base; this.chaseInit = true; }
+      if (this.lookIdle > 1.2) this.lockOff *= Math.exp(-dt * 1.4);
+      // follow the lock line, but turn smoothly so circling targets do not whip the view
+      const goal = wrap(base + this.lockOff);
+      const maxTurn = (sep < 2 ? 2.2 : 5) * dt;
+      this.yaw = wrap(this.yaw + Math.max(-maxTurn, Math.min(maxTurn, wrap(goal - this.yaw) * Math.min(1, dt * 8))));
+    } else if (!this.chaseInit) { this.yaw = f.face + Math.PI; this.chaseInit = true; }
+    const pitch = this.pitch + (tg ? Math.max(0, tg.y - f.y) * 0.03 : 0);
+    let dist = (3.3 + Math.max(0, Math.min(sep - 3, 10)) * 0.22) * this.zoom * Math.max(0.85, h);
+    const dir = V().set(Math.sin(this.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(this.yaw) * Math.cos(pitch));
+    const right = V().set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    const shoulder = 0.55 * Math.max(0.85, h) * Math.min(1, this.zoom);
+    // collision: shorten the boom if a boulder or tree (cover box) is in the way
+    if (ctx.covers) {
+      const p = V();
+      for (let k = 1; k <= 12; k++) {
+        const t = (k / 12) * dist;
+        p.copy(pivot).addScaledVector(dir, t).addScaledVector(right, shoulder);
+        if (ctx.covers(p.x, p.y, p.z, 0.35)) { dist = Math.max(1.2, t - dist / 12); break; }
+      }
+    }
+    const pos = V().copy(pivot).addScaledVector(dir, dist).addScaledVector(right, shoulder);
+    if (ctx.groundAt) pos.y = Math.max(pos.y, ctx.groundAt(pos.x, pos.z) + 0.45);
+    let look;
+    if (this.lockOn && tg) {
+      const tc = V().set(tg.x, tg.y + 1.1 * ctx.heightOf(f.tg) * (tg.sc || 1), tg.z);
+      look = V().copy(pivot).lerp(tc, Math.min(0.42, 0.18 + sep * 0.02)).addScaledVector(right, shoulder * 0.6);
+      look.y = Math.max(pivot.y - 0.25, look.y);
+    } else {
+      look = V().copy(pivot).addScaledVector(dir, -3).addScaledVector(right, shoulder * 0.6); look.y = pivot.y - 0.1;
+    }
+    want.pos.copy(pos); want.look.copy(look); want.fov = this.followFov; want.rate = 16;
+  }
 
   // Player camera: always looks from the same side, from higher up, and only pans and zooms to
   // keep every standing fighter in frame. Up on a stick or key is always up the screen.
@@ -207,7 +276,7 @@ export class Director {
 
   // The frame player input is read in: fixed in the player camera, otherwise the live camera.
   controlFrame() {
-    if (!this.playerCam) return { pos: this.pos, look: this.look };
+    if (this.follow >= 0 || !this.playerCam) return { pos: this.pos, look: this.look };
     return { pos: { x: Math.sin(this.fixedAz), z: Math.cos(this.fixedAz) }, look: { x: 0, z: 0 } };
   }
 
@@ -217,7 +286,7 @@ export class Director {
       const t = this.shotT;
       if (t < shot.wide) {
         const a = -0.6 + t * 0.35;
-        want.pos.set(Math.sin(a) * 20, 9 - t * 1.5, Math.cos(a) * 20); want.look.set(0, 1.2, 0); want.fov = 46; want.rate = 2.5;
+        want.pos.set(Math.sin(a) * 15, 7 - t * 1.2, Math.cos(a) * 15); want.look.set(0, 1.2, 0); want.fov = 46; want.rate = 2.5;
         if (t < 0.05) this.snapNext = true;
         return;
       }

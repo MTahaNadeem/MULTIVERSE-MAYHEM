@@ -3,13 +3,15 @@
 export const GAME = {
   title: 'MULTIVERSE MAYHEM',
   tagline: 'Who Would Win?',
-  version: '0.6.0',
+  version: '0.7.0-dev',
   watermark: '@your_channel',
 };
 
 export const QUALITY = {
-  low:       { label: 'Low',       pixelRatio: 0.75, shadows: 0,    bloom: false, rain: 700,  buildings: 110, particles: 1500, ghosts: 0, ribbons: false },
-  medium:    { label: 'Medium',    pixelRatio: 1,    shadows: 1024, bloom: true,  rain: 1800, buildings: 170, particles: 3000, ghosts: 1, ribbons: true },
-  high:      { label: 'High',      pixelRatio: 1.5,  shadows: 2048, bloom: true,  rain: 3200, buildings: 230, particles: 5000, ghosts: 2, ribbons: true },
-  cinematic: { label: 'Cinematic', pixelRatio: 2,    shadows: 4096, bloom: true,  rain: 5000, buildings: 300, particles: 8000, ghosts: 3, ribbons: true },
+  // grass: blade instances; ao: ground-truth ambient occlusion; msaa: samples on the scene target
+  low:    { label: 'Low',    pixelRatio: 0.75, shadows: 1024, softShadows: false, ao: false, bloom: false, msaa: 0, grass: 20000, farProps: 0.35,  terrainSeg: 160, particles: 1500, ghosts: 0, ribbons: false },
+  medium: { label: 'Medium', pixelRatio: 1,    shadows: 2048, softShadows: false, ao: false, bloom: false, msaa: 0, grass: 50000, farProps: 0.55,  terrainSeg: 200, particles: 3000, ghosts: 1, ribbons: true },
+  high:   { label: 'High',   pixelRatio: 1,    shadows: 2048, softShadows: true,  ao: false, bloom: false, msaa: 0, grass: 80000, farProps: 0.8,  terrainSeg: 256, particles: 5000, ghosts: 2, ribbons: true },
+  ultra:  { label: 'Ultra',  pixelRatio: 1.25, shadows: 4096, softShadows: true,  ao: true,  bloom: true,  msaa: 4, grass: 130000, farProps: 1, terrainSeg: 320, particles: 8000, ghosts: 3, ribbons: true },
 };
+Object.defineProperty(QUALITY, 'cinematic', { value: QUALITY.ultra, enumerable: false }); // older saved settings

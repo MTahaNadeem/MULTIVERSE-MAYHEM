@@ -137,3 +137,14 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
 .kbd { font: 600 14px/1 var(--ui); padding: 3px 7px; border-radius: 5px; background: rgba(255,255,255,.1); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (max-width: 600px) { .menu .btn { font-size: 21px; } .bar { grid-template-columns: 6em 1fr 2.5em; } }
+
+/* loading screen before a match */
+.screen.loading { display: grid; place-items: center; }
+.screen.loading .panel { min-width: min(420px, 90vw); text-align: center; }
+.loadbar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 14px; }
+.loadbar i { display: block; height: 100%; background: #f2c14e; transition: width .2s; }
+
+/* measured performance readout (F3) */
+#perf { position: fixed; right: 10px; bottom: 10px; z-index: 50; display: none; white-space: pre; pointer-events: none;
+  font: 600 12px/1.45 ui-monospace, Consolas, monospace; color: #f4f1ea; background: rgba(20, 22, 26, 0.72);
+  padding: 6px 9px; border-radius: 6px; }

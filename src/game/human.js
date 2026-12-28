@@ -19,9 +19,11 @@ export class HumanController {
     if (f.target && f.target.state === 'ko') f.target = null;
     if (pressed & BTN.TARGET) this.cycleTarget();
     f.intent.mx = inp.mx; f.intent.mz = inp.mz; f.intent.run = true;
+    // holding dash after the burst keeps sprinting
+    f.intent.sprint = !!(held & BTN.DASH) && (inp.mx || inp.mz) !== 0;
 
     // newest press goes into a short buffer so inputs during recovery are not lost
-    const actionBits = pressed & ~(BTN.TARGET | BTN.PAUSE | BTN.BLOCK);
+    const actionBits = pressed & ~(BTN.TARGET | BTN.PAUSE | BTN.BLOCK | BTN.LOCK);
     if (actionBits) this.buf = { bits: actionBits, t: BUFFER };
     else if (this.buf) { this.buf.t -= dt; if (this.buf.t <= 0) this.buf = null; }
 
@@ -46,7 +48,17 @@ export class HumanController {
       if (Math.abs(dx) + Math.abs(dz) < 0.05 && opp) { dx = f.pos.x - opp.pos.x; dz = f.pos.z - opp.pos.z; } // back-step
       return f.startDodge(dx, dz);
     }
+    if (bits & BTN.JUMP) { if (!f.canAct()) return false; f.startJump(); return true; }
+    if (bits & BTN.DASH) {
+      if (!f.canAct()) return false;
+      let dx = f.intent.mx, dz = f.intent.mz;
+      if (Math.abs(dx) + Math.abs(dz) < 0.05 && opp) { dx = opp.pos.x - f.pos.x; dz = opp.pos.z - f.pos.z; }
+      f.startDash(dx, dz); return true;
+    }
     if (!f.canAct()) return false;
+    const airborne = f.pos.y > 0.5;
+    if (airborne && (bits & BTN.LIGHT)) return f.startAttack('airKick');
+    if (airborne && (bits & BTN.HEAVY)) return f.startAttack('jumpSlam');
     if (bits & BTN.ULT) return f.startCast('ult');
     if (bits & BTN.TRANSFORM) return f.startCast('transform');
     const abs = [BTN.AB1, BTN.AB2, BTN.AB3, BTN.AB4];

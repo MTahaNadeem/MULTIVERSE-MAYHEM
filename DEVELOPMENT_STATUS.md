@@ -1,112 +1,200 @@
 # MULTIVERSE MAYHEM: development status
 
-Working title (it can be changed in `src/config.js`). Version 0.6.0, 2026-12-28.
+Version **0.7.0-dev**, 2026-12-28. Private build for the owner and four friends. Nothing has been published or uploaded. The old Claude artifact still serves v0.6.0 and has not been updated.
 
-This is a browser game: three.js 0.170 is vendored in `vendor/three`, and the game itself is plain ES modules with no build step. The Unreal Engine 5 plan from the original brief was dropped at the owner's request ("I just want the browser version").
+This is a browser game. three.js r170 is vendored in `vendor/three`, and the game is plain ES modules with no build step.
 
-Every claim below says how it was checked. "Tested" means I ran it and looked at the result. "Not tested" means the code exists but nobody has run it the way a player would.
+Every claim below says how it was checked. **Tested** means it was run and the result was looked at. **Not tested** means the code exists but has not been run the way a player would.
 
-## How to run
+## How to run (private)
 
-- **Locally:** run `python -m http.server 8080` in this folder, then open http://localhost:8080. Opening `index.html` straight from disk does not work, because the modules need a server.
-- **Hosted:** the Claude artifact "MULTIVERSE MAYHEM", https://claude.ai/artifact/DDVSXqf8umuBXCtuvxrBAg. It is private to its owner until shared. Online play needs everyone signed in to Claude and able to open it.
-- **Tests:** `npm test` runs the full suite (takes several minutes). `npm run test:quick` is about a minute.
-- **Online test mode:** add `?localnet` to the local address. Other tabs of the page on the same computer then act as the other players. It uses a BroadcastChannel stand-in for the platform room and has the same 4 KiB presence limit.
+- **On your own PC:** in this folder run `python -m http.server 8080`, then open http://localhost:8080.
+- **On your home network (LAN):** run `python -m http.server 8080 --bind 0.0.0.0`. Friends on the same Wi-Fi open `http://<your PC's IPv4>:8080` (find the address with `ipconfig`). Windows may ask to allow Python through the firewall: allow it on *private* networks only.
+  - This only serves the files.
+  - Online play between PCs needs the private WebSocket server, which is **not built yet** (Phase 5, below).
+- **Private remote server:** not set up yet (it comes with Phase 5).
+- **Tests:** `npm run test:quick` takes about a minute; `npm test` runs the full suite and takes several minutes.
+- **Performance readout:** press **F3** in game, or turn it on in Settings. It shows measured fps, the worst frame of the last second, CPU and GPU time per frame, resolution, draw calls and the GPU name. Use it on the HP Victus to get real numbers.
 
-## What is in the game
+## Overhaul progress by phase
 
-| Area | State |
+| Phase | State |
 |---|---|
-| Fighters | 28 original fighters, out of 40 roster slots (12 free for custom fighters). Each has 4 abilities and an ultimate; 13 can also transform. The first 8: Kaida Volt, Brick Bastion, Professor Pockets, Ronin Zero, Nova Rex, Frost Vex, Chacha Chaos, Sentinel MK-7. The 20 added in 0.6.0 have the same kinds of powers as the characters in the brief, with their own names, looks, move names and lines: Kiko Cargo, Kenzo Flare, Overlord Zaruk, Tangle Jett, Gym Jim, Sunward, Ren Tempest, Rampage Rocco, Ace Alloy, Sorin Vale, Skarn Thunderjarl, Nightjar, Zeke Shift, Vorgath the Cursed, Quip Malone, Bounce Bao, Tarkon the Exile, Vincent Steel, Tiny Tito, Golden Paragon. The copyrighted characters themselves are **not** included. |
-| Fighter editor | Create, edit, delete, import and export custom fighters (saved in the browser). Covers look, stats, 4 abilities plus ultimate (any of 26 mechanics) and transform. Imported JSON is cleaned and range-checked. |
-| Match rules | Best of 1, 3 or 5; 90 s rounds (adjustable); intro and countdown; HP, stamina, energy and ult meter; crits; sudden death, then a tiebreak; KO finisher camera. No gore. |
-| Modes | Balanced, Power Scaling, Chaos |
-| Formats | 1v1, 2v2, free-for-all with 3 or 4 fighters, 2v1 handicap, co-op of 2 to 4 heroes against a boss. Up to 8 fighters in a match. |
-| AI | Utility AI with 6 personalities and 5 skill levels (Easy to Legendary). Reaction delay and mistakes per level; the AI uses no hidden information. |
-| Power interactions | Tag-based (for example, being wet doubles electric damage; beam clashes). Data in `src/data/interactions.js`. |
-| Arena | **Only Neon Rooftop is built** (rain, puddles, destructible cover, neon city). The other 10 arenas in `src/data/arenas.js` are names only (`ready: false`). |
-| Dialogue | Speech bubbles in English, Roman Urdu and Urdu (Urdu uses the Noto Nastaliq font). Every fighter has its own intro, ultimate and victory lines. 12 rival pairs open with their own exchange when they meet 1v1. No voice acting. |
-| Audio | All synthesised with WebAudio, no asset files. Separate SFX, music and rain buses; music ducks under big moments. |
-| Local multiplayer | Up to 4 humans on one computer: two keyboard layouts (left and right halves) plus gamepads. Any slot can be human or AI. |
-| Player camera | Matches with at least one person playing use a steady camera (Settings, "Camera when you play": Steady or Cinematic).<br>• It always looks from the same side and higher up, so up always moves you up the screen.<br>• No cutaways or slow motion until the round-ending KO; shake reduced to 40%.<br>• Fewer, fainter rain streaks, lighter puddles and less glow.<br>• A coloured P1–P4 tag sits over each player's fighter.<br>AI-only matches, the background match, replays and reels keep the cinematic camera. |
-| Online multiplayer | Host-authoritative over the artifact's room, using presence only. The host runs the match; players send their inputs and see the host's state. Up to 8 slots, each filled by the host's local players, online players or AI. Built-in fighters only. |
-| Replays | Re-simulated from the seed plus the recorded inputs. Has a timeline with highlight markers, seeking and speed control, plus a "Replay check" that confirms the replay matches the original result. |
-| Reel Studio | 9:16, 16:9 and 1:1 output; 30 or 60 fps; 15, 30, 45 or 60 s. Picks highlights automatically, or you choose them. Adds a title card, end question card, watermark and caption text. Records with MediaRecorder (MP4 where the browser supports it, otherwise WebM) and can save a cover PNG. |
-| Tournaments | 4- or 8-fighter brackets that you watch or simulate, a champion screen, "make a reel of the final", and a leaderboard of saved records (this browser only). |
-| Settings | Quality presets, language, damage numbers, screen shake, watermark text, volumes, background demo match, sim speed. |
+| 1 Audit | Done. v0.6.0 is backed up in `backups/multiverse-mayhem-v0.6.0-before-overhaul.zip`. |
+| 2 Visual prototype | **Mostly done**; details below. Still open: the menu and HUD restyle (they still use neon colours), and a few effects not yet re-checked by eye. |
+| 3 Character import system | Started. Characters load from `assets/characters/<id>/character.json` built on the shared skeleton. Importing your own GLB/FBX with its own skeleton, and Mixamo bone mapping, are **not built**. |
+| 4 Advanced combat | Partly done. Jump, double jump, dash, sprint, aerial light (air kick), aerial heavy (slam) and hit-stop were added. The combos, grab, parry, specials, ultimates and transforms already in the sim are kept. |
+| 5 Private multiplayer (WebSocket) | **Not started.** The old online code still uses the Claude artifact room, or `?localnet` for single-PC tests. Per the brief, multiplayer is not complete until several independent browser clients have joined one match and interacted. |
+| 6 Modes | The existing ones (1v1, 2v2, FFA, 2v1, co-op boss, AI vs AI, tournament) still work: the tests below cover them. Survival and Training are not built. |
+| 7 Maps | Green Valley only. Japanese Neighbourhood, Destroyed City, Ancient Temple and Desert Canyon are not built. The old Neon Rooftop is retired. |
+| 8 Polish | Not started. Still to do: the remapping UI, menus and audio pass. |
 
-## Tested, with evidence
+## Phase 2: what was built, and how it was checked
 
-**Automated tests (Node), full `npm test` with all 28 fighters:**
-- `tests/run-sims.mjs` (1v1 AI vs AI, every pairing in every mode, 2 skill pairs, 2 seeds): 4536 matches, 4536 finished, 0 with issues, deterministic, frozen-AI watchdog 0, no fighter with zero hits.
-- `tests/run-team-sims.mjs`: 450 matches across 2v2, ffa3, ffa4, 2v1 and co-op, 0 with issues (matches finish, no friendly fire, watchdog never fires, every fighter lands hits).
-- `tests/run-replay.mjs`: scripted "human" inputs drove 1v1, 2v2, ffa4 and co-op matches; every replay re-simulated identically (0 mismatches).
-- Balanced-mode 1v1 tuning (every pairing, 4 seeds): every one of the 28 fighters wins between 35% and 65%.
-- 2v1 handicap retuned for the larger roster to 2.45× HP and 1.25× power: the lone fighter wins 51% of 450 random matches (it was 60% at the old values).
-- The new fighters' 3D looks were checked in the browser (all 20 rendered side by side).
+**Green Valley** (`src/render/valley.js`). Tested in the browser; screenshots in `docs/screenshots/`.
+- Daylight lighting: a warm sun with soft shadows that follow the action, a sky and ground hemisphere light, and fog.
+- A sky with drifting clouds, a sun disc and a gradient. It is baked into a cube map; one face is refreshed every 4 frames.
+- Terrain with meadow swells, a cliff arc to the north, far mountains, worn paths, and dirt, sand and rock colours by slope.
+- About 20k–130k grass blades (depending on the preset) that sway in the wind and bend away from fighters.
+- A river, a waterfall with mist, birds, pollen motes, and craters left by heavy impacts.
+- Nature-kit trees, rocks, bushes, ferns and flowers, at measured sizes.
+- Breakable cover: 4 rocks and 4 trees in the arena. They shake when hit; destroyed trees topple and destroyed rocks crumble.
+- Not yet verified by eye: the waterfall area up close, and craters and cover breaking during a fight.
 
-**In the browser (Chrome engine, local server):**
-- Home screen with the background demo match, battle setup, fighter editor (saved a fighter and launched a test fight with it, then deleted it), and settings.
-- Two-player keyboard 1v1: both players move, attack, use abilities, and pause and resume. It then goes to the results screen.
-- The replay of that keyboard match reported "identical to the original match".
-- 4-player co-op against the boss, with all 4 hero slots set to human devices: the HUD shows all 4 players and their ability strips. Only the keyboards actually sent input (see gamepads below).
-- **Reel Studio:** a 15 s 9:16 reel was recorded and read back as 14.9 s, 1080×1920, MP4 (H.264 + AAC), 2.3 MB. Frames pulled from the file show the title card, HUD, KO label, victory scene with speech bubble, end card and watermark.
-- **Tournament:** an 8-fighter bracket simulated in under a second, with the bracket and leaderboard shown.
-- **Online, through the `?localnet` stand-in room in one tab:**
-  - Host and one player: the player's fighter moved and attacked from inputs sent through presence. The player's own view (a second 3D view) followed the host within a frame or two.
-  - Host and 3 players in co-op against the boss: each online player's fighter moved and attacked.
-  - The largest packed snapshot was 3.3 KB with 5 fighters. The budget is 3.9 KB, and older events are dropped first if it would be exceeded.
-  - The host sent no lobby updates during the fight, which leaves the send budget for snapshots.
-  - Player names are shown as text. A name containing `<b>` showed literally.
+**Fighters**
+- Rigged CC0 humanoid bodies (65-bone skeleton) with modular outfits, hair, toon shading, outlines and recolouring.
+- Kenzo Flare and Kaida Volt have hand-made `character.json` files. The other 26 built-in fighters get automatic stand-in looks from the same kit (see Known issues).
+- Tested: both render in game, Kenzo in a teal shirt and Kaida in blue with blonde buns.
 
-## Built but not tested
+**Animation** (`src/render/animator.js`)
+- Mixer blending of the CC0 Universal Animation Library clips, chosen by fighter state.
+- Attack clips are timed so the impact frame lands on the sim's hit frame.
+- Locomotion blends idle, walk, jog and sprint by speed, and plays reversed when backpedalling.
+- Procedural layers on top: guard pose, hip twist toward travel, lean, landing squash, procedural kicks, hit flinch, head look-at and breathing.
+- Tested: the fists-up guard, intro poses (arms folded) and hit reactions were seen in screenshots.
+- Not built yet: IK foot placement on slopes.
 
-- **Online play on the real Claude room.** Everything online above used the local stand-in. Not tried yet:
-  - two different computers;
-  - real network delay;
-  - the platform's presence rate limits (about 30 updates a second, and about 40 sends a second shared between presence and events).
-  - Expect some input delay for online players: their input goes to the host and the result comes back. There is no rollback or prediction.
-- **Gamepads.** The code follows the standard mapping, but no physical controller has been connected.
-- **Reel Studio extras:** 60 fps, 16:9, 1:1, preview mode, "Save video" through the artifact's downloads permission, the cover PNG, and whether the sound actually ends up in the recorded file.
-- **The hosted artifact itself.** The browser used for testing was not signed in to Claude, so the claude.ai copy has not been opened yet. The same files load locally.
-- Browsers other than Chromium: Firefox and Safari (Safari's MediaRecorder formats differ).
-- Phones and touch: there are no touch controls. Phones can watch AI matches and record reels, but cannot play.
+**Third-person camera** (`src/render/camera.js`)
+- Behind and over the shoulder, locked on to the target, with mouse or right-stick look, wheel zoom, and collision with terrain and cover.
+- Settings for sensitivity and field of view. Tab switches the lock-on target.
+- Tested: screenshots 01 and 02.
+- Not tested with a real mouse in pointer lock: input in testing was sent by script.
 
-## Known issues and limits
+**Controls** (`src/input/input.js`)
+- WASD move; mouse look; LMB light attack; RMB heavy attack; Space jump; Shift dash or sprint; Ctrl dodge.
+- F block; R grab; Q, E, C and V specials; X ultimate; T transform; Tab target; middle mouse or Z lock-on; Esc pause.
+- Xbox layout for pads.
+- Bindings are saved in the browser, but the remapping screen is not built yet.
+- Tested by script: moving and attacking made Kenzo walk in and land hits (damage numbers and the HUD updated).
 
-- **Memory:** each new match leaves one texture behind, about 1 per match. Geometry count stays flat. Harmless for a session of dozens of matches; not fixed yet.
-- **Seeking backwards in a replay** rebuilds the scene (about 0.6 s).
-- **Balance:**
-  - Power Scaling mode is uneven on purpose (raw stats): big fighters such as Rampage Rocco win over 90% there, Tiny Tito about 2%.
-  - Several new fighters need a large Balanced-mode power factor (`stats.balance` up to 1.45 for Tangle Jett, Sorin Vale, Quip Malone and Tiny Tito; down to 0.87 for Rampage Rocco and Zeke Shift). Their moves could be reworked so the factor can come closer to 1.
-  - **Co-op boss is now too strong for the 28-fighter roster** and has not been retuned yet: with normal-skill heroes against a hard boss, the boss wins 40% with 2 heroes, 49% with 3 and 41% with 4 (330 random matches each). With 8 fighters it was about 28–33%. The values are `BOSS_BY_HEROES` in `src/ui/app.js`.
-  - Team and free-for-all win rates per fighter have not been tuned for the new roster; the test samples per fighter are too small to judge.
-- **Online:**
-  - If the host leaves, the match ends for everyone.
-  - A player who drops mid-match stands still until the round ends.
-  - Custom fighters are not available online.
-  - People who open a public link, or are signed out, cannot join online games (a platform rule), but they can still play locally.
-  - Updating the artifact reloads everyone's page and empties the room.
-- The tournament leaderboard and saved fighters live in this browser's local storage. They are not shared between computers or players.
-- Audio starts only after the first click or key press (a browser rule).
+**Effects**
+- Hit-stop, dust puffs on jump, dash and landing, and craters.
+- The neon leftovers were removed or toned down:
+  - The holographic hex shield dome became a scorched, crackling ground patch.
+  - The pink KO ring became a dust ring.
+  - Flashes and sparks are about 40% smaller and now tone-mapped.
+- Tested: the hex dome was seen in screenshot 05, which was taken before the change. The replacement has **not** been seen in game yet.
 
-## Next steps (suggested)
+## Measured performance
 
-1. Test online on two computers with the real room, and adjust the snapshot rate and interpolation from what that shows.
-2. Try a real gamepad.
-3. Test the remaining Reel Studio formats and confirm audio is in the file.
-4. Retune the co-op boss for the 28-fighter roster (see Balance above).
-5. Build more arenas (10 are named in `src/data/arenas.js`).
-6. Fix the per-match texture leak; tune team and free-for-all balance.
+Measured in the Claude app's built-in browser on **this test PC's Intel UHD integrated GPU (0xA7A8)**. This is not your RTX 3050, so these numbers say nothing directly about the Victus. Press F3 on it to measure.
+
+**GPU time per frame at 1920×1080 render size**
+
+How measured: WebGL timer query, median of 12 frames, the same third-person camera pose each time.
+
+| Preset | Render size | GPU ms | Notes |
+|---|---|---|---|
+| Low | 1440×810 | 18.7 | 75% resolution, hard shadows, 20k grass |
+| Medium | 1920×1080 | 31.3 | no post effects, hard shadows, 50k grass |
+| High | 1920×1080 | 35–38 | soft shadows, 80k grass, more far trees |
+| Ultra | 2400×1350 | 217 | AO, bloom, 4K shadows, 130k grass (meant for strong GPUs) |
+
+**Before and after this session's optimisation** (whole frame with a GPU wait, 1080p, same iGPU)
+
+| Preset | Before | After |
+|---|---|---|
+| Medium | 122.7 ms | 31.3 ms GPU |
+| High | 185.6 ms | 35–38 ms GPU |
+
+What changed:
+- No post-processing composer unless AO or bloom is on.
+- The sky is baked into a cube map.
+- Ambient occlusion runs at half resolution, skips grass and far props, and moved to Ultra only.
+- Only props near the arena cast shadows.
+- Grass and props are split into chunks so off-screen ones are culled.
+- The distant forest is thinned on lower presets.
+
+**Real-time play, High, 1080p, on the same iGPU:** 18–21 fps, with CPU at about 20 ms per frame. The CPU cost (animation and draw submission) has not been profiled yet.
+
+## Missing assets: the 20 characters you named
+
+These characters are **not** in the game. I did not make or download models of copyrighted characters, and I did not rename stand-ins to pass them off as those characters.
+
+The character system loads whatever you supply for your private copy. For each character, put these in `assets/characters/<id>/`:
+
+| File | Needed | What it is |
+|---|---|---|
+| `model.glb` (or `.gltf`) | yes | Rigged model. Best: a humanoid on the Quaternius/UE-style skeleton used here (`pelvis, spine_01..03, neck_01, head, clavicle_l/r, upperarm_l/r, lowerarm_l/r, hand_l/r, thigh_l/r, calf_l/r, foot_l/r, ball_l/r`). A Mixamo skeleton will need the bone-mapping step from Phase 3, which is not built yet. FBX also has to wait for that step. |
+| `textures/` | if not embedded | Base colour textures (normal and emissive optional) |
+| `animations/` | optional | Signature move clips (GLB). Without them, the shared library is used. |
+| `portrait.webp` | yes | 512×512 select-screen portrait |
+| `character.json` | yes | Name, scale, which model and parts, colours, and which fighter data it uses |
+| `abilities.json` | yes | 4 specials, ultimate, optional transform: mechanics, damage, cooldowns, names |
+| `audio/` | optional | Voice lines and move sounds (ogg or mp3) |
+| `effects/` | optional | Textures for that character's effects |
+
+Then add the id to `assets/characters/index.json`.
+
+Ids to use:
+- doraemon, goku, thanos, spiderman, saitama, superman, naruto, hulk, ironman, gojo
+- thor, batman, ben10, sukuna, deadpool, luffy, kratos, johnwick, shinchan, homelander
+
+Check the licence of anything you use, and keep it private, as you said.
+
+## Third-party assets and licences
+
+All CC0 (public domain) from Quaternius. Each pack's licence text is next to it:
+- Universal Base Characters: `assets/bodies/LICENSE-UBC.txt`
+- Universal Animation Library: `assets/animations/LICENSE-UAL.txt`
+- Modular outfits (hair and outfit textures come from the same pack): `assets/outfits/LICENSE-OUTFITS.txt`
+- Stylized Nature MegaKit: `assets/nature/LICENSE-NATURE.txt`
+
+Nothing was bought. The only other library is three.js (MIT, `vendor/three`).
+
+## Tests run this session
+
+- `npm run test:quick`, Node: all passed.
+  - 1v1: 378 matches, 0 with issues, deterministic replay of a seed: yes, watchdog 0, no fighter with zero hits.
+  - Team, FFA, 2v1 and co-op runs: 0 with issues, 0 friendly-fire hits.
+  - Replay: 8 matches with scripted humans, 0 mismatches.
+- `node --check` passes on every changed module.
+- In-browser checks are in the Phase 2 section and `docs/screenshots/`:
+  - `01-third-person-countdown.jpg`: gameplay camera behind Kenzo, in guard.
+  - `02-intro-over-shoulder.jpg`
+  - `03-intro-closeup-kaida.jpg`
+  - `04-intro-high-wide-1080p.jpg`: taken after the performance changes.
+  - `05-combat-old-shield-dome.jpg`: combat with a 4-hit combo. It shows the old hex dome, since replaced.
+
+## Known issues
+
+- **Menus and HUD are still neon-styled:** pink and cyan buttons, a glowing title, cyan ability boxes. The restyle is next.
+- **The 26 other built-in fighters use automatic stand-ins:** human bodies in peasant or ranger outfits, coloured from their old palettes. Robots, monsters and animals therefore look human for now.
+- No kick clips exist in the CC0 library, so kicks are procedural.
+- Loading a match fetches about 48 MB, in about 7 s on localhost.
+  - Leaves.png is loaded 4 times; caching it would fix that.
+  - This will be slower over LAN.
+- CPU time is about 20 ms per frame on the test PC, not yet profiled.
+- `src/render/arena.js` and `src/render/rig.js` (the old neon arena and primitive rigs) are unused and can be deleted.
+- Not tested:
+  - The shield and gravity effects in the new style.
+  - Real gamepads.
+  - Real mouse pointer lock.
+  - Browsers other than Chromium.
+- The old online and Reel Studio code is still in the repository, but its menu entries were removed (Reel Studio) or left as they were (Play online). Phase 5 replaces the online code.
+
+## Next steps
+
+1. Restyle menus and HUD (no neon, no glass), with the 20-slot character select.
+2. Check the new effects in a real fight; IK foot placement; profile the CPU.
+3. Phase 3: GLB import with its own skeleton plus Mixamo bone mapping, the portrait and abilities files, and a sample with a made-up character.
+4. Phase 5: private WebSocket server (Node) with rooms, codes, reconnect, spectators and bots, plus prediction and interpolation. Test it with several real browser clients.
 
 ## File map
 
-- `src/sim/`: deterministic simulation (match rules, fighters, combat, AI, ability mechanics, highlights). Runs in Node and the browser.
-- `src/data/`: fighters, abilities, power interactions, dialogue, arenas, custom-fighter cleaning.
-- `src/render/`: three.js view: arena, character rigs, effects, camera director.
-- `src/game/`: session (sim plus view plus input), human controls, tournaments, saved data.
-- `src/input/`: keyboard and gamepad mapping.
-- `src/net/`: online play (`netplay.js` packing and sync, `online.js` screens, `localroom.js` test room).
-- `src/reel/`: Reel Studio recording.
-- `src/ui/`: menus, HUD, results, replay, studio, tournament and fighter editor screens.
-- `tests/`: Node test scripts. `dev/view-test.html` is a renderer test page.
+- `src/sim/`: deterministic simulation (rules, fighters, combat, AI, abilities). Runs in Node and the browser.
+- `src/render/`:
+  - `valley.js`: the Green Valley
+  - `character.js`, `toon.js`, `autospec.js`, `roster-models.js`: characters
+  - `animator.js`: animation
+  - `camera.js`: cameras
+  - `vfx.js`: effects
+  - `view.js`: the renderer
+- `src/game/`: session, human controls, tournaments, saved data.
+- `src/input/`: keyboard, mouse and gamepad.
+- `src/ui/`: menus, HUD, results, replay, tournament and fighter editor.
+- `src/net/`: old online code (to be replaced).
+- `assets/`: CC0 models, animations and textures; `assets/characters/` holds the character definitions.
+- `dev/char-lab.html`: character test page.
+- `tests/`: Node tests.
+- `docs/screenshots/`: in-game screenshots.
