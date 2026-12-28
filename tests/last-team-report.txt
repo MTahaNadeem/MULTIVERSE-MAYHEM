@@ -1,5 +1,5 @@
 MULTIVERSE MAYHEM multi-fighter simulation report
-matches: 30 in 6.6 s; with issues: 0; deterministic 4-way replay: yes
+matches: 30 in 6.9 s; with issues: 0; deterministic 4-way replay: yes
 
 [2v2] 6 matches, 6 finished, 0 with issues
   rounds 16: avg 27.6 s, min 18.3 s, max 34.9 s; endings KO 16

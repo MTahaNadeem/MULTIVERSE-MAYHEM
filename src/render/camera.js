@@ -48,13 +48,17 @@ export class Director {
   // a very short freeze when a blow lands (hit-stop)
   hitStop(d) { this.stopT = Math.max(this.stopT || 0, d); }
 
+  // Continue from a menu camera without a cut: same position, then ease away from it.
+  takeOver(cam) {
+    this.pos.copy(cam.pos); this.look.copy(cam.target); this.fov = cam.fov; this.snapNext = false; this.carry = true; this.ramp = 0;
+  }
   cut(shot) { this.shot = shot; this.shotT = 0; this.snapNext = true; }
 
   // ---- reacting to the fight ----------------------------------------------------------------
   onEvent(e, ctx) {
     switch (e.type) {
       case 'introStart': this.startIntro(e.dur, ctx); break;
-      case 'roundStart': this.shot = null; this.featured = -1; this.snapNext = true; break;
+      case 'roundStart': { const flow = this.shot?.carry; this.shot = null; this.featured = -1; if (flow) this.ramp = 0; else this.snapNext = true; break; }
       case 'hit': {
         const k = e.ult ? 0.35 : e.heavy ? 0.3 : e.crit ? 0.25 : Math.min(0.18, e.dmg / 400);
         this.addTrauma(k);
@@ -97,7 +101,8 @@ export class Director {
     const n = ctx.snap.f.length;
     const wide = 1.3, outro = 0.7;
     const each = Math.max(0.8, (dur - wide - outro) / n);
-    this.cut({ kind: 'intro', dur, wide, each, n });
+    this.cut({ kind: 'intro', dur, wide: this.carry ? 2.5 : wide, each: this.carry ? Math.max(0.7, (dur - 2.5 - 0.4) / n) : each, n, carry: this.carry, versus: true });
+    if (this.carry) { this.snapNext = false; this.carry = false; }
   }
 
   // ---- per frame -----------------------------------------------------------------------------
@@ -117,6 +122,7 @@ export class Director {
     else if (snap) this.playCam(dt, snap, ctx, want);
     if (this.snapNext) { this.pos.copy(want.pos); this.look.copy(want.look); this.fov = want.fov; this.snapNext = false; }
     else {
+      if (this.ramp !== undefined) { this.ramp = Math.min(1, this.ramp + dt / 1.4); want.rate *= this.ramp * this.ramp; if (this.ramp >= 1) this.ramp = undefined; }
       const a = 1 - Math.exp(-want.rate * dt);
       this.pos.lerp(want.pos, a); this.look.lerp(want.look, Math.min(1, a * 1.4)); this.fov += (want.fov - this.fov) * a;
     }
@@ -213,9 +219,12 @@ export class Director {
     } else if (!this.chaseInit) { this.yaw = f.face + Math.PI; this.chaseInit = true; }
     const pitch = this.pitch + (tg ? Math.max(0, tg.y - f.y) * 0.03 : 0);
     let dist = (3.3 + Math.max(0, Math.min(sep - 3, 10)) * 0.22) * this.zoom * Math.max(0.85, h);
-    const dir = V().set(Math.sin(this.yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(this.yaw) * Math.cos(pitch));
-    const right = V().set(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-    const shoulder = 0.55 * Math.max(0.85, h) * Math.min(1, this.zoom);
+    // Up close, swing round to the side so that your own fighter never hides the other one.
+    this.swing = smooth(this.swing || 0, this.lockOn && tg ? 0.62 * Math.max(0, Math.min(1, 1.35 - sep / 4)) : 0, 2.6, dt);
+    const yaw = this.yaw + this.swing;
+    const dir = V().set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    const right = V().set(Math.cos(yaw), 0, -Math.sin(yaw));
+    const shoulder = (0.55 + this.swing * 0.3) * Math.max(0.85, h) * Math.min(1, this.zoom);
     // collision: shorten the boom if a boulder or tree (cover box) is in the way
     if (ctx.covers) {
       const p = V();
@@ -250,7 +259,10 @@ export class Director {
       pts.push(new THREE.Vector3(F[i].x, y0, F[i].z), new THREE.Vector3(F[i].x, y0 + h + 0.7, F[i].z));
     }
     const az = (this.az = this.fixedAz);
-    const elev = this.portrait() ? 0.92 : 0.78;
+    // Low and close for two fighters, higher when there are more, or when one stands behind the other.
+    let near = 0; if (idx.length === 2) { const a = F[idx[0]], b = F[idx[1]], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1; near = Math.abs(dx * Math.sin(az) + dz * Math.cos(az)) / L; near *= near; }
+    const wantE = (idx.length <= 2 ? 0.27 + near * 0.2 : idx.length === 3 ? 0.42 : 0.52) + (this.portrait() ? 0.14 : 0);
+    const elev = this.elev = smooth(this.elev ?? wantE, wantE, 1.6, dt);
     const dir = new THREE.Vector3(Math.sin(az) * Math.cos(elev), Math.sin(elev), Math.cos(az) * Math.cos(elev));
     const fov = this.baseFov * (this.portrait() ? 1.08 : 1);
     const tanV = Math.tan((fov * Math.PI) / 360), tanH = tanV * this.aspect;
@@ -260,13 +272,13 @@ export class Director {
     let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
     for (const p of pts) { const r = V().subVectors(p, c); const x = r.dot(right), y = r.dot(up); minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
     const look = c.clone().addScaledVector(right, (minX + maxX) / 2).addScaledVector(up, (minY + maxY) / 2);
-    const mx = 2.2, my = 2.0;
+    const mx = 1.8, my = 0.9;
     let d = 0;
     for (const p of pts) {
       const r = V().subVectors(p, look), z = r.dot(dir);
       d = Math.max(d, (Math.abs(r.dot(right)) + mx) / tanH + z, (Math.abs(r.dot(up)) + my) / tanV + z);
     }
-    d = Math.max(this.portrait() ? 13 : 11, Math.min(34, d));
+    d = Math.max(this.portrait() ? 10 : 7.4, Math.min(34, d));
     // widen fast (a fighter running at the edge of the frame), close in slowly
     this.dist = smooth(this.dist, d, d > this.dist ? 6 : 1, dt);
     look.y = Math.max(0.6, Math.min(look.y, 1.6));
@@ -276,6 +288,7 @@ export class Director {
 
   // The frame player input is read in: fixed in the player camera, otherwise the live camera.
   controlFrame() {
+    if (this.follow >= 0 && this.swing > 0.01 && !this.shot) return { pos: { x: Math.sin(this.yaw), z: Math.cos(this.yaw) }, look: { x: 0, z: 0 } }; // forward still means towards the opponent
     if (this.follow >= 0 || !this.playerCam) return { pos: this.pos, look: this.look };
     return { pos: { x: Math.sin(this.fixedAz), z: Math.cos(this.fixedAz) }, look: { x: 0, z: 0 } };
   }
@@ -284,10 +297,19 @@ export class Director {
     const F = snap.f, k = this.shotT / shot.dur;
     if (shot.kind === 'intro') {
       const t = this.shotT;
+      if (t < shot.wide && shot.carry && F.length === 2) {
+        // both fighters, face to face, seen from the side
+        const A = F[0], B = F[1], mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, dx = B.x - A.x, dz = B.z - A.z, sep = Math.hypot(dx, dz) || 1;
+        const h = Math.max(ctx.heightOf(0), ctx.heightOf(1)), wide = Math.max(sep * 0.5 + 2.2, 4.5) / Math.min(1.6, this.aspect), D = wide / Math.tan((36 * Math.PI) / 360) * 0.92;
+        const px = -dz / sep, pz = dx / sep, sw = 0.12 - t * 0.05, sgn = pz >= 0 ? 1 : -1;
+        want.pos.set(mx + (px * sgn + (dx / sep) * sw) * D, 1.15 * h + 0.35, mz + (pz * sgn + (dz / sep) * sw) * D);
+        want.look.set(mx, 1.05 * h, mz); want.fov = 36; want.rate = 2.9;
+        return;
+      }
       if (t < shot.wide) {
         const a = -0.6 + t * 0.35;
         want.pos.set(Math.sin(a) * 15, 7 - t * 1.2, Math.cos(a) * 15); want.look.set(0, 1.2, 0); want.fov = 46; want.rate = 2.5;
-        if (t < 0.05) this.snapNext = true;
+        if (t < 0.05 && !shot.carry) this.snapNext = true;
         return;
       }
       const i = Math.floor((t - shot.wide) / shot.each);
@@ -298,8 +320,8 @@ export class Director {
         const yaw = f.face + 0.35 - lt * 0.25;
         const dist = 3.0 * h + 0.6 - lt * 0.5;
         want.pos.set(f.x + Math.sin(yaw) * dist, 1.0 * h + 0.25 + lt * 0.15, f.z + Math.cos(yaw) * dist);
-        want.look.set(f.x, 1.15 * h, f.z); want.fov = 34; want.rate = 6;
-        if (shot.cutAt !== i) { shot.cutAt = i; this.snapNext = true; }
+        want.look.set(f.x, 1.15 * h, f.z); want.fov = 34; want.rate = shot.carry ? 4.2 : 6;
+        if (shot.cutAt !== i) { shot.cutAt = i; if (!shot.carry) this.snapNext = true; }
         return;
       }
       this.playCam(1 / 60, snap, ctx, want); want.rate = 2.2;

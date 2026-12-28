@@ -1,12 +1,12 @@
 {
   "name": "multiverse-mayhem",
-  "version": "0.6.0",
+  "version": "0.8.0-local",
   "private": true,
   "type": "module",
   "description": "MULTIVERSE MAYHEM - Who Would Win? Browser AI vs AI battle simulator.",
   "scripts": {
     "test": "node tests/run-sims.mjs && node tests/run-team-sims.mjs && node tests/run-replay.mjs",
     "test:quick": "node tests/run-sims.mjs --quick && node tests/run-team-sims.mjs --quick && node tests/run-replay.mjs --matches 8",
-    "serve": "python -m http.server 8080"
+    "serve": "python -m http.server 8080 --bind 127.0.0.1"
   }
 }

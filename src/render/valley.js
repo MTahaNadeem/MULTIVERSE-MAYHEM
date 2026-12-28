@@ -4,6 +4,33 @@
 // Breakable boulders and trees are the simulation's cover objects.
 import * as THREE from 'three';
 import { loadGLTF } from './character.js';
+import { TOON } from './toon.js';
+
+// Times of day. Everything here can be eased from one to the next while the game runs.
+export const MOODS = {
+  gold: { label: 'Golden hour', sunDir: [-0.86, 0.36, 0.2], sun: '#ffc583', sunK: 3.7, sky: '#c9d3ea', ground: '#6f6a3a', hemi: 0.95, fog: '#e3c8a4', fogK: 0.0052,
+    zenith: '#5d8fc4', horizon: '#ffd3a8', below: '#c9b08c', glow: '#ffc08a', rim: '#ffd6a0', rimK: 0.6, shadow: [0.66, 0.63, 0.8], env: 0.5, bright: 1.75 },
+  day: { label: 'Midday', sunDir: [-0.55, 0.62, 0.56], sun: '#fff0d6', sunK: 3.1, sky: '#c3ddff', ground: '#5f7537', hemi: 1.05, fog: '#b4d2ea', fogK: 0.0042,
+    zenith: '#2f6fd0', horizon: '#b9d8f2', below: '#8fa889', glow: '#ffdc9e', rim: '#ffeecc', rimK: 0.35, shadow: [0.62, 0.66, 0.86], env: 0.5, bright: 1.35 },
+  dusk: { label: 'Dusk', sunDir: [-0.9, 0.2, -0.1], sun: '#ff9c66', sunK: 2.7, sky: '#9aa6d6', ground: '#4b4a3c', hemi: 1.0, fog: '#b79ba6', fogK: 0.0062,
+    zenith: '#2c437c', horizon: '#eba27c', below: '#7a6a66', glow: '#ff9d6a', rim: '#ffb98c', rimK: 0.7, shadow: [0.62, 0.6, 0.86], env: 0.42, bright: 1.45 },
+};
+const moodOf = (m) => ({ dir: new THREE.Vector3(...m.sunDir).normalize(), sun: new THREE.Color(m.sun), sky: new THREE.Color(m.sky), ground: new THREE.Color(m.ground), fog: new THREE.Color(m.fog),
+  zenith: new THREE.Color(m.zenith), horizon: new THREE.Color(m.horizon), below: new THREE.Color(m.below), glow: new THREE.Color(m.glow), rim: new THREE.Color(m.rim),
+  shadow: new THREE.Color(...m.shadow), sunK: m.sunK, hemi: m.hemi, fogK: m.fogK, rimK: m.rimK, env: m.env, bright: m.bright });
+
+// The rock the menu fighters stand on, at the south-west edge of the meadow. Behind it lie the
+// arena, the cliffs and the waterfall. Scenery keeps clear
+// of it, of the view behind it and of where the menu camera stands.
+export const STAGE = { x: -15, z: 21, r: 3.1, top: 2.1, face: -0.584 };
+const segDist = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az; const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+function stageClear(x, z, tall) {
+  const S = STAGE, d = Math.hypot(x - S.x, z - S.z);
+  if (d < S.r + (tall ? 5.5 : 0.6)) return false;
+  const fx = Math.sin(S.face), fz = Math.cos(S.face);
+  if (segDist(x, z, S.x, S.z, S.x + fx * 13, S.z + fz * 13) < (tall ? 6 : 2.6)) return false; // the camera's side
+  return !(tall && segDist(x, z, S.x, S.z, 20, -31) < 7.5); // the view to the waterfall
+}
 
 // ---- small deterministic helpers --------------------------------------------------------------
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -48,6 +75,8 @@ function pathDist(x, z) {
 
 // Terrain height. Flat for the fight, then meadow swells, hills, the northern cliffs and the
 // mountain range far away.
+// What a foot lands on, for the sound of the step.
+export const groundKind = (x, z) => (riverDist(x, z).d < 4 ? 'water' : pathDist(x, z) < 1.9 ? 'dirt' : 'grass');
 export function heightAt(x, z, R = 19) {
   const r = Math.hypot(x, z);
   let h = 0;
@@ -75,13 +104,13 @@ float fbm3(vec2 p){ float s=0., a=.5; for(int i=0;i<3;i++){ s+=a*vn(p); p=p*2.03
 function makeSky(sunDir) {
   const uniforms = {
     uSun: { value: sunDir.clone() }, uTime: { value: 0 },
-    uZenith: { value: new THREE.Color('#2f6fd0') }, uHorizon: { value: new THREE.Color('#b9d8f2') }, uGround: { value: new THREE.Color('#8fa889') },
+    uGlow: { value: new THREE.Color(1.0, 0.86, 0.62) }, uZenith: { value: new THREE.Color('#2f6fd0') }, uHorizon: { value: new THREE.Color('#b9d8f2') }, uGround: { value: new THREE.Color('#8fa889') },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
     fragmentShader: /* glsl */`
-      uniform vec3 uSun; uniform float uTime; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround;
+      uniform vec3 uSun; uniform float uTime; uniform vec3 uGlow; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround;
       varying vec3 vDir;
       ${NOISE_GLSL}
       void main(){
@@ -90,8 +119,8 @@ function makeSky(sunDir) {
         vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.5));
         col = mix(col, uGround, smoothstep(0.0, -0.08, h));
         float sd = max(dot(d, normalize(uSun)), 0.0);
-        col += vec3(1.0, 0.86, 0.62) * pow(sd, 10.0) * 0.35 + vec3(1.0, 0.97, 0.9) * smoothstep(0.99955, 0.9998, sd) * 6.0;
-        col += vec3(1.0, 0.9, 0.75) * pow(sd, 3.0) * 0.08 * (1.0 - clamp(h * 2.0, 0.0, 1.0));
+        col += uGlow * pow(sd, 10.0) * 0.35 + mix(uGlow, vec3(1.0), 0.6) * smoothstep(0.99955, 0.9998, sd) * 6.0;
+        col += uGlow * pow(sd, 3.0) * 0.12 * (1.0 - clamp(h * 1.6, 0.0, 1.0));
         if (h > 0.0) {
           vec2 p = d.xz / (h + 0.09) * 0.9 + uTime * vec2(0.006, 0.0025);
           float n = fbm5(p * 1.4);
@@ -99,7 +128,8 @@ function makeSky(sunDir) {
           float cov = smoothstep(0.5, 0.78, n) * smoothstep(0.0, 0.18, h);
           float shade = clamp(0.72 + (n - n2) * 4.0, 0.5, 1.15);
           vec3 cc = mix(vec3(0.62, 0.68, 0.8), vec3(1.0, 0.99, 0.97), shade);
-          cc += vec3(1.0, 0.88, 0.7) * pow(sd, 5.0) * 0.4;
+          cc = mix(cc, cc * mix(uHorizon, vec3(1.0), 0.35) * 1.12, 0.75);
+          cc += uGlow * pow(sd, 5.0) * 0.4;
           col = mix(col, cc, cov * 0.95);
           // thin high streaks
           float s = smoothstep(0.62, 0.8, fbm3(vec2(p.x * 0.35, p.y * 3.0) + 20.0)) * 0.25 * smoothstep(0.1, 0.5, h);
@@ -136,12 +166,12 @@ function softDisc(inner = '#ffffff') {
 }
 
 const C = (h) => new THREE.Color(h);
-const GRASS_A = C('#4f8f2f'), GRASS_B = C('#77ad3a'), GRASS_DRY = C('#a9b24b'), DIRT = C('#9a7a52'), DIRT2 = C('#b39467'), ROCK = C('#8b8579'), ROCK2 = C('#6f6a62'), SAND = C('#c7b58a'), SNOW = C('#f2f5f8'), MUD = C('#5e5440');
+const GRASS_A = C('#55803a'), GRASS_B = C('#7d9e45'), GRASS_DRY = C('#a9a957'), DIRT = C('#9a7a52'), DIRT2 = C('#b39467'), ROCK = C('#8b8579'), ROCK2 = C('#6f6a62'), SAND = C('#c7b58a'), SNOW = C('#f2f5f8'), MUD = C('#5e5440');
 
 function buildTerrain(size, seg, R, sinkInside = 0) {
   const geo = new THREE.PlaneGeometry(size, size, seg, seg); geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, n = pos.count;
-  for (let i = 0; i < n; i++) { const x = pos.getX(i), z = pos.getZ(i); let h = heightAt(x, z, R); if (sinkInside && Math.abs(x) < sinkInside && Math.abs(z) < sinkInside) h -= 0.6; pos.setY(i, h); }
+  for (let i = 0; i < n; i++) { const x = pos.getX(i), z = pos.getZ(i); let h = heightAt(x, z, R); const inside = sinkInside - Math.max(Math.abs(x), Math.abs(z)); if (sinkInside && inside > 0) h -= 0.6 + Math.min(1, inside / 26) * 22; pos.setY(i, h); } // the coarse distant ground must stay well under the detailed one, or it shows through the cliffs
   geo.computeVertexNormals();
   const nor = geo.attributes.normal, col = new Float32Array(n * 3), c = new THREE.Color();
   for (let i = 0; i < n; i++) {
@@ -206,7 +236,9 @@ function grassMaterial() {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vT; varying vec3 vTint;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        diffuseColor.rgb = mix(vec3(0.16, 0.33, 0.08), vec3(0.62, 0.8, 0.3), pow(vT, 0.8)) * vTint;`);
+        diffuseColor.rgb = mix(vec3(0.17, 0.3, 0.09), vec3(0.5, 0.64, 0.25), pow(vT, 0.9)) * vTint;`)
+      // both sides of a blade take the light from above; flipping the normal made every other blade black
+      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
   };
   m.customProgramCacheKey = () => 'grass';
   return m;
@@ -273,7 +305,8 @@ export class Valley {
     this.calm = false; this.time = 0; this.disposed = false;
     this.rand = rng(1234);
     // sun: warm mid-afternoon light from the south-west
-    this.sunDir = new THREE.Vector3(-0.55, 0.62, 0.56).normalize();
+    this.mood = moodOf(MOODS.gold); this.moodTo = this.mood; this.moodName = 'gold';
+    this.sunDir = this.mood.dir.clone();
     this.buildLights();
     this.renderer = renderer;
     this.buildSky(renderer);
@@ -285,6 +318,7 @@ export class Valley {
     this.buildMotes();
     this.craters = [];
     this.covers = [];
+    this.applyMood();
     this.ready = this.loadProps().catch((e) => console.warn('valley props', e));
   }
 
@@ -301,8 +335,35 @@ export class Valley {
     this.scene.background = this.skyRT.texture;
   }
 
+  // Ease the light to another time of day (seconds; 0 changes it at once).
+  setMood(name, seconds = 2.5) {
+    const m = MOODS[name] || MOODS.gold; if (this.moodName === name) return;
+    this.moodName = name; this.moodFrom = { ...this.mood, dir: this.mood.dir.clone() };
+    for (const k in this.moodFrom) if (this.moodFrom[k]?.isColor) this.moodFrom[k] = this.moodFrom[k].clone();
+    this.mood = { ...this.moodFrom, dir: this.moodFrom.dir.clone() };
+    for (const k in this.mood) if (this.mood[k]?.isColor) this.mood[k] = this.mood[k].clone();
+    this.moodTo = moodOf(m); this.moodT = 0; this.moodDur = Math.max(0.001, seconds);
+    if (seconds <= 0) { this.stepMood(1); this.cubeCam.update(this.renderer, this.skyScene); }
+  }
+  stepMood(dt) {
+    if (!this.moodFrom) return;
+    this.moodT = Math.min(1, this.moodT + dt / this.moodDur);
+    const k = this.moodT * this.moodT * (3 - 2 * this.moodT), a = this.moodFrom, b = this.moodTo, m = this.mood;
+    for (const key in b) { if (b[key].isColor) m[key].copy(a[key]).lerp(b[key], k); else if (key === 'dir') m.dir.copy(a.dir).lerp(b.dir, k).normalize(); else m[key] = a[key] + (b[key] - a[key]) * k; }
+    if (this.moodT >= 1) this.moodFrom = null;
+    this.applyMood();
+  }
+  applyMood() {
+    const m = this.mood, u = this.sky.material.uniforms;
+    this.sunDir.copy(m.dir); this.sun.color.copy(m.sun); this.sun.intensity = m.sunK;
+    this.hemi.color.copy(m.sky); this.hemi.groundColor.copy(m.ground); this.hemiK = m.hemi; this.hemi.intensity = m.hemi;
+    this.scene.backgroundIntensity = m.bright; this.scene.fog.color.copy(m.fog).multiplyScalar(0.5 + m.bright * 0.5); this.scene.fog.density = m.fogK; this.scene.environmentIntensity = m.env;
+    u.uSun.value.copy(m.dir); u.uGlow.value.copy(m.glow); u.uZenith.value.copy(m.zenith); u.uHorizon.value.copy(m.horizon); u.uGround.value.copy(m.below);
+    TOON.rimColor.value.copy(m.rim); TOON.rimStrength.value = m.rimK; TOON.shadowTint.value.copy(m.shadow);
+  }
+
   refreshSky() {
-    const r = this.renderer; if (!r || (this.skyTick++ & 3)) return;
+    const r = this.renderer; if (!r || (this.skyTick++ & (this.moodFrom ? 0 : 3))) return;
     const prev = r.getRenderTarget(), face = this.skyFace = (this.skyFace + 1) % 6;
     r.setRenderTarget(this.skyRT, face); r.render(this.skyScene, this.cubeCam.children[face]);
     r.setRenderTarget(prev);
@@ -311,6 +372,7 @@ export class Valley {
   // An environment map rendered from the sky, for the PBR scenery and the characters' eyes.
   makeEnvironment(renderer) {
     const s = new THREE.Scene(); const sky = makeSky(this.sunDir); sky.scale.setScalar(10); s.add(sky);
+    for (const k of ['uGlow', 'uZenith', 'uHorizon', 'uGround']) sky.material.uniforms[k].value.copy(this.sky.material.uniforms[k].value);
     s.add(new THREE.Mesh(new THREE.CircleGeometry(9, 32).rotateX(-Math.PI / 2).translate(0, -0.5, 0), new THREE.MeshBasicMaterial({ color: '#5d7d3a' })));
     const pm = new THREE.PMREMGenerator(renderer); const env = pm.fromScene(s, 0.02).texture; pm.dispose();
     sky.geometry.dispose(); sky.material.dispose();
@@ -335,6 +397,19 @@ export class Valley {
     const q = this.q;
     const det = this.detail = detailTexture(); det.repeat.set(160, 160);
     const mat = this.groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, map: det });
+    // Steep ground is textured from the side and gets uneven layers, so cliffs read as rock, not as
+    // the meadow's texture pulled downwards.
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGP; varying vec3 vGN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGP = position; vGN = normal;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGP; varying vec3 vGN;').replace('#include <map_fragment>', `
+        vec3 gn = normalize(vGN); float steep = smoothstep(0.80, 0.52, gn.y); vec3 flatC = texture2D(map, vMapUv).rgb;
+        if (steep > 0.0) {
+          vec2 wuv = abs(gn.x) > abs(gn.z) ? vGP.zy : vGP.xy; vec3 a = texture2D(map, wuv * 0.16).rgb, b = texture2D(map, wuv.yx * vec2(0.031, 0.043)).rgb;
+          float wob = (b.r - 0.6) * 5.0 + sin(wuv.x * 0.21) * 0.7, y = vGP.y * 0.62 + wob, l = fract(y), band = smoothstep(0.0, 0.1, l) * (1.0 - smoothstep(0.82, 1.0, l) * 0.55), tone = fract(sin(floor(y) * 12.99) * 43.7);
+          vec3 rock = a * mix(0.72, 1.18, b.g * 1.25 - 0.2) * mix(0.5, 1.0, band) * mix(0.84, 1.12, tone); flatC = mix(flatC, rock * vec3(1.02, 1.0, 0.97), steep);
+        }
+        diffuseColor.rgb *= flatC;`);
+    };
     const near = buildTerrain(320, q.terrainSeg || 256, this.R);
     const nearMesh = new THREE.Mesh(near, mat); nearMesh.receiveShadow = true; this.group.add(nearMesh);
     const farMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
@@ -355,6 +430,7 @@ export class Valley {
       const r = Math.pow(rand(), 0.8) * 58, a = rand() * Math.PI * 2;
       const x = Math.sin(a) * r, z = Math.cos(a) * r;
       const rv = riverDist(x, z).d; if (rv < 6.5) continue;
+      if (Math.hypot(x - STAGE.x, z - STAGE.z) < STAGE.r - 0.35) continue; // under the stage rock
       const pd = pathDist(x, z); if (pd < 1.6 && rand() < 0.85) continue;
       if (r < 7 && fbm(x * 0.25, z * 0.25, 3) > 0.5 && rand() < 0.8) continue; // worn centre
       const h = heightAt(x, z, R);
@@ -486,6 +562,7 @@ export class Valley {
     const rand = rng(4242), R = this.R;
     const place = {};
     const add = (n, x, z, s, rot, sink = 0.05, foot = 0) => {
+      if (!stageClear(x, z, /Tree|Pine/.test(n) || s > 1.6)) return;
       let y = heightAt(x, z, R);
       if (foot) for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; y = Math.min(y, heightAt(x + Math.sin(a) * foot, z + Math.cos(a) * foot, R)); }
       (place[n] || (place[n] = [])).push({ x, y: y - sink * s, z, s, rot });
@@ -520,7 +597,7 @@ export class Valley {
     // boulders and stones scattered in the meadow and along the river
     for (let i = 0; i < 40; i++) {
       const a = rand() * Math.PI * 2, r = R + 3 + rand() * 40, x = Math.sin(a) * r, z = Math.cos(a) * r;
-      if (riverDist(x, z).d < 4) continue;
+      if (riverDist(x, z).d < 4 || heightAt(x, z, R) > 6) continue; // none stuck to the cliff faces
       add(rocks[Math.floor(rand() * 3)], x, z, 1 + rand() * 3, rand() * 6.28, 0.15);
     }
     for (let i = 0; i < 90; i++) { const a = rand() * 6.28, r = 3 + rand() * 50, x = Math.sin(a) * r, z = Math.cos(a) * r; add(rand() < 0.5 ? 'Pebble_Round_2' : 'Pebble_Round_4', x, z, 0.8 + rand() * 1.6, rand() * 6.28, 0); }
@@ -584,7 +661,7 @@ export class Valley {
       else obj.scale.set(c.w / Math.max(0.1, size.x) * 1.15, c.h / Math.max(0.1, size.y) * 1.1, c.d / Math.max(0.1, size.z) * 1.15);
       obj.rotation.y = i * 1.7;
       holder.add(obj); this.group.add(holder);
-      this.covers[i] = { holder, obj, kind: c.kind, alive: true, fall: 0, fallDir: 0, shake: 0, base: { x: c.x, z: c.z } };
+      this.covers[i] = { holder, obj, kind: c.kind, alive: true, fall: 0, fallDir: 0, shake: 0, base: { x: c.x, z: c.z }, size: obj.scale.clone() };
     }
   }
 
@@ -607,6 +684,7 @@ export class Valley {
 
   update(dt, snap, camPos) {
     this.time += dt;
+    this.stepMood(dt);
     WIND.uTime.value = this.time;
     this.sky.material.uniforms.uTime.value = this.time;
     this.refreshSky();
@@ -618,7 +696,7 @@ export class Valley {
     if (snap?.cv) this.covers.forEach((c, i) => {
       if (!c) return;
       const s = snap.cv[i];
-      if (s && !c.alive) { c.alive = true; c.fall = 0; c.holder.visible = true; c.holder.rotation.set(0, 0, 0); c.obj.position.y = 0; }
+      if (s && !c.alive) { c.alive = true; c.fall = 0; c.holder.visible = true; c.holder.rotation.set(0, 0, 0); c.obj.position.y = 0; c.obj.scale.copy(c.size); }
       if (!s && c.alive) { c.alive = false; c.fall = 0.001; c.fallDir = Math.atan2(c.holder.position.x, c.holder.position.z) + (this.rand() - 0.5); }
       if (s) { c.holder.position.x = s[0]; c.holder.position.z = s[1]; }
       if (c.shake > 0) { c.shake -= dt; const k = c.shake * 0.25; c.obj.position.x = Math.sin(this.time * 70) * k; c.obj.position.z = Math.cos(this.time * 57) * k; }
@@ -642,7 +720,14 @@ export class Valley {
       const flap = Math.sin(this.time * 9 + u.ph) * 0.6; u.l.rotation.z = flap; u.r.rotation.z = -flap;
     }
     if (this.motes) { const p = this.motes.geometry.attributes.position; for (let i = 0; i < p.count; i++) { p.setY(i, p.getY(i) + Math.sin(this.time * 0.7 + i) * dt * 0.15); p.setX(i, p.getX(i) + dt * 0.25); if (p.getX(i) > 25) p.setX(i, -25); } p.needsUpdate = true; }
-    if (this.flashT > 0) { this.flashT -= dt; this.hemi.intensity = 1.05 + this.flashT * 8; } else this.hemi.intensity = 1.05;
+    if (this.flashT > 0) { this.flashT -= dt; this.hemi.intensity = this.hemiK + this.flashT * 8; } else this.hemi.intensity = this.hemiK;
+  }
+
+  // Put the arena back as it was before a match.
+  reset() {
+    for (const c of this.craters) { this.group.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh.material.dispose(); }
+    this.craters = [];
+    for (const c of this.covers) { if (!c) continue; c.alive = true; c.fall = 0; c.shake = 0; c.holder.visible = true; c.holder.rotation.set(0, 0, 0); c.holder.position.set(c.base.x, 0, c.base.z); c.obj.position.set(0, 0, 0); if (c.size) c.obj.scale.copy(c.size); }
   }
 
   dispose() {

@@ -1,0 +1,74 @@
+<!doctype html><meta charset="utf-8"><title>Importer checks</title>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/addons/"}}</script>
+<body style="margin:0;background:#26302f;color:#eee;font:13px sans-serif"><pre id="out" style="margin:6px;white-space:pre-wrap"></pre><canvas id="c" width="1180" height="560"></canvas>
+<script type="module">
+// Runs the importer over the fixtures and measures how closely each model follows the standard skeleton.
+import * as T from 'three';
+import { parseFiles, analyse, report } from '../src/models/files.js';
+import { ImportedCharacter } from '../src/models/retarget.js';
+import { FighterAnimator } from '../src/render/animator.js';
+import { preloadStandard } from '../src/render/character.js';
+import { sampleFile } from '../src/models/samples.js';
+import { FIGHTERS } from '../src/data/fighters.js';
+import { MOVES } from '../src/sim/moves.js';
+const F = '../tests/fixtures/cc0-body/', TEX = ['T_Hair_1_Normal_png.png','T_Hair_1_BaseColor.png','T_Eye_Normal_png.png','T_Eye_Brown.png','T_Superhero_Male_Normal.png','T_Superhero_Male_Dark.png','T_Superhero_Male_Roughness.png','T_Hair_1_Normal.png','T_Eye_Normal.png'];
+const get = async (n) => new File([await (await fetch(F + n)).blob()], n);
+const files = async (...n) => Promise.all([...n, ...TEX].map(get));
+export async function cases() {
+  const list = {};
+  list.fbx = await parseFiles(await files('Superhero_Male_FullBody.fbx'));
+  list.gltf = await parseFiles(await files('Superhero_Male_FullBody.gltf', 'Superhero_Male_FullBody.bin'));
+  const n = await parseFiles(await files('Superhero_Male_FullBody.gltf', 'Superhero_Male_FullBody.bin'));
+  let i = 0; n.scene.traverse((o) => { if (o.isBone) { o.name = 'Bone_' + String(i++).padStart(3, '0'); o.userData = {}; } }); analyse(n); list.nameless = n;
+  list.pepper = await parseFiles([sampleFile('Pepper')]); list.sprig = await parseFiles([sampleFile('Sprig')]);
+  // the same body, rebuilt the way another tool might export it: arms resting 50 degrees lower, every
+  // bone with its own scrambled axes, shorter legs, 100 times larger, turned round and lying down
+  const h = await parseFiles(await files('Superhero_Male_FullBody.gltf', 'Superhero_Male_FullBody.bin')); scramble(h.scene); analyse(h); list.scrambled = h;
+  list.withClips = await parseFiles([...await files('Superhero_Male_FullBody.gltf', 'Superhero_Male_FullBody.bin'), new File([await (await fetch('../assets/animations/ual1.glb')).blob()], 'moves.glb')]);
+  return list;
+}
+function scramble(scene) {
+  scene.updateMatrixWorld(true);
+  const by = {}; scene.traverse((o) => { if (o.isBone) by[o.name] = o; });
+  const turn = (b, axis, a) => { const q = b.parent.getWorldQuaternion(new T.Quaternion()); b.quaternion.premultiply(q.clone().invert().multiply(new T.Quaternion().setFromAxisAngle(axis, a)).multiply(q)); scene.updateMatrixWorld(true); };
+  turn(by.upperarm_l, new T.Vector3(0, 0, 1), -0.87); turn(by.upperarm_r, new T.Vector3(0, 0, 1), 0.87);
+  for (const n of ['calf_l','calf_r','foot_l','foot_r']) by[n].position.multiplyScalar(0.7);
+  scene.updateMatrixWorld(true);
+  const meshes = []; scene.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
+  const v = new T.Vector3();
+  for (const m of meshes) { m.geometry = m.geometry.clone(); const p = m.geometry.attributes.position, out = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { m.getVertexPosition(i, v); v.toArray(out, i * 3); } m.geometry.setAttribute('position', new T.BufferAttribute(out, 3)); m.geometry.computeVertexNormals(); }
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const world = new Map(); scene.traverse((o) => { if (o.isBone) world.set(o, o.matrixWorld.clone().multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(rnd() * 6, rnd() * 6, rnd() * 6)))); });
+  scene.traverse((o) => { if (!o.isBone) return; const P = world.get(o.parent) || o.parent.matrixWorld; P.clone().invert().multiply(world.get(o)).decompose(o.position, o.quaternion, o.scale); o.userData = {}; o.name = 'mixamorig:' + o.name; });
+  scene.updateMatrixWorld(true);
+  for (const m of meshes) m.bind(new T.Skeleton(m.skeleton.bones), m.matrixWorld);
+  const g = new T.Group(); while (scene.children.length) g.add(scene.children[0]); g.scale.setScalar(100); g.rotation.set(-Math.PI / 2, 0, Math.PI); scene.add(g); scene.updateMatrixWorld(true);
+  scene.traverse((o) => { if (o.isSkinnedMesh) o.bind(o.skeleton, o.bindMatrix); });
+}
+const dir = (a, b) => b.getWorldPosition(new T.Vector3()).sub(a.getWorldPosition(new T.Vector3())).normalize();
+const SEG = [['upperarm_l','lowerarm_l'],['lowerarm_l','hand_l'],['upperarm_r','lowerarm_r'],['lowerarm_r','hand_r'],['thigh_l','calf_l'],['calf_l','foot_l'],['thigh_r','calf_r'],['calf_r','foot_r'],['spine_03','Head']];
+export function follow(asset, pose, def = FIGHTERS[0]) {
+  const ch = new ImportedCharacter(asset, def), an = new FighterAnimator(ch, def);
+  const info = { speed: pose.speed || 0, rel: 0, accF: 0, accS: 0, target: null, phaseFight: true };
+  for (let k = 0; k <= 30; k++) { const t = (k / 30) * (pose.at ?? 0.6), f = { st: 'idle', mv: null, y: 0, ct: 0, sc: 1, tg: -1, ...pose, at: t }; an.update(f, 1 / 60, info); ch.follow(f, 1 / 60, info); }
+  ch.root.updateMatrixWorld(true);
+  let worst = 0, which = '';
+  for (const [a, b] of SEG) { if (!ch.map[a] || !ch.map[b]) continue; const d = T.MathUtils.radToDeg(dir(ch.map[a], ch.map[b]).angleTo(dir(ch.bones[a], ch.bones[b]))); if (d > worst) { worst = d; which = a; } }
+  const box = new T.Box3().setFromObject(ch.body, true), foot = Math.min(...['l','r'].map((s) => ch.map['foot_' + s]?.getWorldPosition(new T.Vector3()).y ?? 9));
+  return { ch, worst: +worst.toFixed(1), which, height: +(box.max.y - box.min.y).toFixed(2), low: +box.min.y.toFixed(3), foot: +foot.toFixed(3) };
+}
+const POSES = { idle: {}, run: { st: 'move', speed: 6, at: 0.5 }, jab: { st: 'attack', mv: 'jab', at: MOVES.jab.startup }, kick: { st: 'attack', mv: 'kick', at: MOVES.kick.startup + 0.08 }, heavy: { st: 'attack', mv: 'heavy', at: MOVES.heavy.startup }, block: { st: 'block' }, down: { st: 'down', at: 1 } };
+window.run = async () => {
+  await preloadStandard(); const list = await cases(), out = {};
+  for (const [n, a] of Object.entries(list)) { out[n] = { size: +a.size.toFixed(3), driven: a.driven, by: a.method, joints: Object.keys(a.mapped).length, hitbox: a.hitbox, clips: a.clips.length, bad: report(a).bad, notes: a.notes, stats: { bones: a.stats.bones, merged: a.stats.merged, tris: a.stats.triangles }, poses: {} }; for (const [p, o] of Object.entries(POSES)) { const r = follow(a, o); r.ch.dispose(); delete r.ch; out[n].poses[p] = r; } }
+  window.list = list; return out;
+};
+// contact sheet: rows = models, columns = poses
+window.sheet = (names, poses = Object.keys(POSES), look = {}) => {
+  const c = document.getElementById('c'), r = window.R ||= new T.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true }); r.setSize(1180, 280 * names.length); r.setScissorTest(true); r.setClearColor(0x5c7a6c);
+  const w = 1180 / poses.length, h = 280, cam = new T.PerspectiveCamera(28, w / h, 0.1, 50); cam.position.set(1.6, 1.4, 4.6); cam.lookAt(0, 0.9, 0);
+  names.forEach((n, y) => poses.forEach((p, x) => { const s = new T.Scene(); s.add(new T.HemisphereLight(0xffffff, 0x8899aa, 1.6)); const d = new T.DirectionalLight(0xffeedd, 2.4); d.position.set(2, 4, 3); s.add(d); const grid = new T.GridHelper(4, 8, 0x223, 0x445); s.add(grid);
+    const a = { ...window.list[n], ...look }, f = follow(a, POSES[p]); s.add(f.ch.root); f.ch.applyFrameUniforms(0, 4.6); r.setViewport(x * w, (names.length - 1 - y) * h, w, h); r.setScissor(x * w, (names.length - 1 - y) * h, w, h); r.render(s, cam); f.ch.dispose(); }));
+};
+document.getElementById('out').textContent = 'ready'; window.ready = true;
+</script>

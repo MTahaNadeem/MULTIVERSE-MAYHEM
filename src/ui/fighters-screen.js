@@ -1,5 +1,6 @@
 // Fighters screen: browse the roster and create or edit fighters (look, stats, abilities).
 // Edits are saved in this browser; a built-in fighter can be edited and reset to its original.
+import { studio } from '../models/studio.js';
 import { store } from '../game/store.js';
 import { FIGHTERS, ROSTER_SLOTS, PERSONALITY_NAMES, blankFighter } from '../data/fighters.js';
 import { MECHANICS } from '../data/abilities.js';
@@ -13,14 +14,15 @@ export function fightersScreen(app) {
   const roster = store.roster();
   const builtIn = new Set(FIGHTERS.map((f) => f.id));
   const card = (d) => h('button', { class: 'card', type: 'button', onclick: () => editor(app, d) },
-    h('div', { class: 'sw', style: { background: fighterSwatch(d) } }), h('div', { class: 'nm' }, d.name),
+    app.face(d, 'sw'), h('div', { class: 'nm' }, d.name),
     h('div', { class: 'st' }, `${d.style} · ${cap(d.personality)}${d.custom ? (builtIn.has(d.id) ? ' · edited' : ' · custom') : ''}`),
     h('div', { class: 'st' }, d.description || ''));
   const importBox = h('textarea', { 'aria-label': 'Fighter JSON to import', placeholder: 'Paste fighter JSON here (one fighter or a list)' });
   app.show(h('div', { class: 'screen' },
     h('div', { class: 'top' }, h('button', { class: 'btn ghost small', onclick: () => app.home() }, '← Back'), h('h2', {}, 'Fighters'), h('div', { class: 'grow' }),
+      h('button', { class: 'btn small', onclick: () => studio(app) }, 'Import 3D model'),
       h('span', { class: 'muted' }, `${roster.length} of ${ROSTER_SLOTS} slots`)),
-    h('p', { class: 'sub' }, 'All fighters are original characters. Stats count in Power Scaling mode; Balanced mode evens them out so skill and abilities decide the fight.'),
+    h('p', { class: 'sub' }, 'Use Fighter Studio to assign local models. Stats count in Power Scaling mode; Balanced mode evens them out so skill and abilities decide the fight.'),
     h('div', { class: 'grid' }, roster.map(card),
       roster.length < ROSTER_SLOTS ? h('button', { class: 'card empty', type: 'button', onclick: () => { const n = nextCustomNumber(); editor(app, sanitizeFighter(blankFighter(n), n), true); } }, '+ New fighter') : null),
     h('div', { class: 'panel', style: { display: 'grid', gap: '10px' } }, h('h3', {}, 'Import and export'),

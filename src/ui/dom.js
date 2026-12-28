@@ -8,7 +8,7 @@ export function h(tag, props, ...kids) {
     if (k === 'class') el.className = v;
     else if (k === 'text') el.textContent = v;
     else if (k === 'value') value = v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') { for (const [p, x] of Object.entries(v)) if (p.startsWith('--')) el.style.setProperty(p, x); else el.style[p] = x; }
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
     else if (k === 'checked' || k === 'disabled' || k === 'selected') el[k] = !!v;
     else el.setAttribute(k, v === true ? '' : String(v));
@@ -41,7 +41,10 @@ export function select(options, value, onChange, attrs = {}) {
 
 export function field(label, control) { return h('label', { class: 'field' }, label, control); }
 
+import { slots } from '../models/files.js';
 export function fighterSwatch(def) {
+  const photo = slots.get(def.id)?.portrait;
+  if (photo) return 'url("' + photo + '") center 37% / cover #c9dac4';
   const L = def.look || {};
   return `linear-gradient(135deg, ${safeColor(L.body)} 0%, ${safeColor(L.body)} 45%, ${safeColor(L.accent)} 45%, ${safeColor(L.accent)} 70%, ${safeColor(L.glow)} 100%)`;
 }

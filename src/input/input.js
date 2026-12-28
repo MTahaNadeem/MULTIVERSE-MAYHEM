@@ -40,7 +40,7 @@ export function saveBindings(b) {
   for (const [id, m] of Object.entries(b)) for (const [k, v] of Object.entries(m)) if (k !== 'label' && JSON.stringify(v) !== JSON.stringify(DEFAULT_KB[id][k])) (diff[id] || (diff[id] = {}))[k] = v;
   localStorage.setItem(BIND_KEY, JSON.stringify(diff));
 }
-export const KEYNAME = (c) => c.replace(/^Key/, '').replace(/^Digit/, '').replace('Mouse0', 'LMB').replace('Mouse2', 'RMB').replace('Mouse1', 'MMB').replace(/Mouse([34])/, 'Mouse $1').replace('ControlLeft', 'Ctrl').replace('ShiftLeft', 'Shift').replace('Escape', 'Esc');
+export const KEYNAME = (c) => c.replace(/^Key/, '').replace(/^Digit/, '').replace('Mouse0', 'LMB').replace('Mouse2', 'RMB').replace('Mouse1', 'MMB').replace(/Mouse([34])/, 'Mouse $1').replace('ControlLeft', 'Ctrl').replace('ShiftLeft', 'Shift').replace('Escape', 'Esc').replace('Minus', '-').replace('Equal', '=').replace('Period', '.').replace('Backslash', '\\').replace('Slash', '/').replace('Semicolon', ';').replace('Quote', "'").replace(/^Numpad/, 'Num ');
 
 export const CONTROL_HELP = {
   kbA: 'Move WASD · Camera mouse (click the game to capture it) · Light LMB · Heavy RMB · Jump Space (twice to double-jump) · Dash Shift (hold to sprint) · Dodge Ctrl · Block hold F · Grab R · Specials Q E C V · Ultimate X · Transform T · Target Tab · Lock-on MMB / Z · Pause Esc',
@@ -57,7 +57,7 @@ export class InputManager {
       const typing = e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
       if (e.type === 'keydown') { if (!e.repeat) { this.down.add(e.code); this.edge.add(e.code); } } else this.down.delete(e.code);
       // Ctrl is the dodge key, so stop Ctrl+S/D/A/R etc. doing browser things during a match
-      if (this.enabled && !typing && (this.isGameKey(e.code) || e.ctrlKey)) e.preventDefault();
+      if (this.enabled && !typing && !document.querySelector('#ui .overlay') && (this.isGameKey(e.code) || e.ctrlKey)) e.preventDefault();
     };
     this.onMouse = (e) => {
       if (!this.enabled || !this.captureEl) return;
@@ -65,7 +65,7 @@ export class InputManager {
       if (e.type === 'mousedown') {
         if (e.target !== this.captureEl && !this.locked()) return;
         this.down.add(code); this.edge.add(code);
-        if (!this.locked() && e.button === 0) { try { const r = this.captureEl.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch { /* not allowed here */ } }
+        if (this.look && !this.locked() && e.button === 0) { try { const r = this.captureEl.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch { /* not allowed here */ } }
       } else this.down.delete(code);
       if (this.allKeys.has(code)) e.preventDefault();
     };
@@ -83,7 +83,8 @@ export class InputManager {
   isGameKey(code) { return this.allKeys.has(code); }
   locked() { return !!this.captureEl && document.pointerLockElement === this.captureEl; }
   // The element mouse-look captures (the game canvas) while a match is on.
-  setCapture(el) { this.captureEl = el; if (!el && document.pointerLockElement) document.exitPointerLock(); }
+  // look = false takes the buttons only, for two people on one screen.
+  setCapture(el, look = true) { this.captureEl = el; this.look = look; if (!el && document.pointerLockElement) document.exitPointerLock(); }
 
   devices() {
     const out = [{ id: 'kbA', label: this.bindings.kbA.label }, { id: 'kbB', label: this.bindings.kbB.label }];

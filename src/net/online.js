@@ -8,7 +8,7 @@ import { MODES } from '../sim/match.js';
 import { FORMATS, DEVICES, deviceLabel } from '../ui/app.js';
 import { CONTROL_HELP } from '../input/input.js';
 import { TEAM_COLORS } from '../render/view.js';
-import { h, toast, chips, select, field, fighterSwatch, shuffle } from '../ui/dom.js';
+import { h, toast, chips, select, field, shuffle } from '../ui/dom.js';
 import { NetHost, NetInput, ClientSession } from './netplay.js';
 import { localRoomProvider } from './localroom.js';
 import { store } from '../game/store.js';
@@ -125,8 +125,8 @@ function hostLobby(app) {
     const d = fighter(s.id), remote = !s.who.startsWith('h:') && s.who !== 'a';
     const label = F.boss ? (s.team === 0 ? `HERO ${i + 1}` : 'BOSS') : c.format.startsWith('ffa') || c.format === '1v1' ? `FIGHTER ${i + 1}` : `TEAM ${s.team + 1}`;
     return h('div', { class: 'slot', style: { '--tc': TEAM_COLORS[s.team % 8] } }, h('div', { class: 'teamtag' }, label),
-      h('button', { class: 'who', type: 'button', disabled: remote, onclick: () => app.picker(s.id, (id) => { s.id = id; rerender(); }) },
-        h('div', { class: 'dot', style: { background: fighterSwatch(d) } }), h('div', {}, h('b', {}, d.name), h('span', {}, remote ? 'their pick' : d.style))),
+      h('button', { class: 'who', type: 'button', disabled: remote, onclick: () => app.picker(s.id, (id) => { s.id = id; rerender(); }, rerender) },
+        app.face(d, 'small'), h('div', {}, h('b', {}, d.name), h('span', {}, remote ? 'their pick' : d.style))),
       field('Controlled by', select(whoOptions(i), s.who, (v) => { for (const o of c.slots) if (o !== s && o.who === v && v !== 'a') o.who = 'a'; s.who = v; rerender(); })));
   };
   app.show(h('div', { class: 'screen' },
@@ -240,7 +240,7 @@ function clientLobby(app) {
       chips(LOCAL_DEVICES.map(([d, l]) => [d, l]), net.device, (v) => { net.device = v; }), h('p', { class: 'sub', style: { marginTop: '8px' } }, CONTROL_HELP[net.device.startsWith('pad') ? 'pad' : net.device] || '')),
     h('h3', {}, 'Your fighter'),
     h('div', { class: 'grid' }, FIGHTERS.map((d) => h('button', { class: 'card' + (d.id === net.pick ? ' sel' : ''), type: 'button', onclick: () => setPick(d.id) },
-      h('div', { class: 'sw', style: { background: fighterSwatch(d) } }), h('div', { class: 'nm' }, d.name), h('div', { class: 'st' }, d.style)))),
+      app.face(d, 'sw'), h('div', { class: 'nm' }, d.name), h('div', { class: 'st' }, d.style)))),
     h('p', { class: 'sub' }, 'Online games use the built-in fighters so everyone has the same roster.'),
   ));
 }
@@ -261,7 +261,7 @@ function startClientMatch(app, net, meta) {
   app.view.director.shakeScale = app.settings.shake;
   net.input = mine >= 0 ? new NetInput(net.room, net.device) : null;
   net.lastPkt = null;
-  app.session = net.client; app.mode = 'online'; net.view = 'play';
+  app.session = net.client; app.mode = 'online'; net.view = 'play'; app.audio.scene?.('fight');
   const help = mine >= 0 ? h('div', { class: 'helpwrap' }, h('div', { class: 'help' }, h('b', {}, `You are ${defs[mine].name} · ${deviceLabel(net.device)}: `), CONTROL_HELP[net.device.startsWith('pad') ? 'pad' : net.device])) : null;
   app.show([h('div', { class: 'ingame-bar live' }, h('button', { class: 'btn small', onclick: () => { leaveNet(app); app.endSession(); app.mode = 'menu'; onlineScreen(app); } }, 'Leave'), mine < 0 ? h('span', { class: 'help' }, 'Watching') : null), help], { ingame: true });
   if (help) setTimeout(() => { if (help.isConnected) help.style.opacity = '0'; }, 12000);

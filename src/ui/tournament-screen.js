@@ -3,7 +3,7 @@
 import { createTournament, nextMatch, report, simulate, matchSlots, matchSettings, ROUND_NAMES } from '../game/tournament.js';
 import { store } from '../game/store.js';
 import { MODES } from '../sim/match.js';
-import { h, toast, chips, fighterSwatch, shuffle } from './dom.js';
+import { h, toast, chips, shuffle } from './dom.js';
 
 export function tournamentScreen(app) {
   app.startAttract();
@@ -64,7 +64,7 @@ function setupView(app) {
     const b = h('button', { class: 'card' + (st.picked.has(d.id) ? ' sel' : ''), type: 'button', 'aria-pressed': String(st.picked.has(d.id)), onclick: () => {
       if (st.picked.has(d.id)) st.picked.delete(d.id); else if (st.picked.size < st.size) st.picked.add(d.id); else { toast(`The bracket is full: ${st.size} fighters.`); return; }
       b.classList.toggle('sel', st.picked.has(d.id)); b.setAttribute('aria-pressed', String(st.picked.has(d.id))); upd();
-    } }, h('div', { class: 'sw', style: { background: fighterSwatch(d) } }), h('div', { class: 'nm' }, d.name), h('div', { class: 'st' }, d.style));
+    } }, app.face(d, 'sw'), h('div', { class: 'nm' }, d.name), h('div', { class: 'st' }, d.style));
     return b;
   };
   app.show(h('div', { class: 'screen' },

@@ -3,7 +3,7 @@
 // assets/characters/<id>/character.json, so a new fighter needs files, not engine changes.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { toonFrom, outlineMaterial, addOutline } from './toon.js';
+import { toonFrom, outlineMaterial, addOutline, addWisp } from './toon.js';
 
 export const ASSETS = new URL('../../assets/', import.meta.url).href;
 const loader = new GLTFLoader();
@@ -19,7 +19,7 @@ const texCache = new Map();
 function loadTex(path) {
   const url = new URL(path, ASSETS).href;
   if (!texCache.has(url)) {
-    const t = texLoader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4;
+    let ok; const done = new Promise((r) => { ok = r; }), t = texLoader.load(url, ok, undefined, () => { console.error('Texture did not load: ' + path); ok(); }); t.userData.done = done; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4;
     texCache.set(url, t);
   }
   return texCache.get(url);
@@ -31,7 +31,7 @@ let libPromise = null, libReady = null;
 export function loadAnimationLibrary() {
   if (!libPromise) libPromise = (async () => {
     const lib = {};
-    for (const f of ANIM_FILES) { const g = await loadGLTF(f); for (const c of g.animations) lib[c.name] = c; }
+    for (const g of await Promise.all(ANIM_FILES.map(loadGLTF))) for (const c of g.animations) lib[c.name] = c;
     libReady = lib;
     return lib;
   })();
@@ -115,7 +115,9 @@ export async function buildCharacter(spec) {
 }
 // Fetch everything a spec needs; afterwards buildCharacterSync can assemble it at once.
 export function preloadSpec(spec) {
-  return Promise.all([loadAnimationLibrary(), loadGLTF(spec.body.src), ...(spec.parts || []).map((p) => loadGLTF(p.src)), spec.hair ? loadGLTF(spec.hair.src) : null]);
+  return Promise.all([loadAnimationLibrary(), loadGLTF(spec.body.src), ...(spec.parts || []).map((p) => loadGLTF(p.src)), spec.hair ? loadGLTF(spec.hair.src) : null,
+    // the pictures too: a fighter shown before its skin has arrived is a black shape
+    ...[spec.body.skinTexture, spec.hair?.texture, ...(spec.parts || []).map((p) => p.texture)].filter(Boolean).map((p) => loadTex(p).userData.done)]);
 }
 export function specReady(spec) {
   return !!libReady && !!readyGLTF(spec.body.src) && (spec.parts || []).every((p) => readyGLTF(p.src)) && (!spec.hair || !!readyGLTF(spec.hair.src));
@@ -125,82 +127,15 @@ export function buildCharacterSync(spec) {
   return new Character(spec, readyGLTF(spec.body.src), (spec.parts || []).map((p) => readyGLTF(p.src)), spec.hair ? readyGLTF(spec.hair.src) : null, libReady);
 }
 
-export class Character {
-  constructor(spec, base, parts, hair, lib) {
-    this.spec = spec; this.lib = lib;
-    this.root = new THREE.Group(); this.root.name = 'character';
-    this.model = new THREE.Group(); this.root.add(this.model);
-    const scale = spec.scale ?? 1, wide = 1 + ((spec.bulk ?? 1) - 1) * 0.35;
-    this.model.scale.set(scale * wide, scale, scale * wide);
-    this.materials = []; this.outlines = []; this.meshes = [];
-    const outlineMat = this.outlineMat = outlineMaterial(spec.outline || '#201a22', 0.0045);
-
-    // the skeleton: cloned from the body file
-    const src = base.scene.getObjectByProperty('isSkinnedMesh', true);
-    const armature = new THREE.Group(); armature.name = 'Armature'; this.model.add(armature);
-    const rootBone = base.scene.getObjectByName('root');
-    const boneMap = new Map();
-    const cloneBones = (b) => { const c = b.clone(false); boneMap.set(b.name, c); for (const k of b.children) if (k.isBone) c.add(cloneBones(k)); return c; };
-    armature.add(cloneBones(rootBone));
+// The animated standard skeleton: clips from the shared library, cross-faded, with bones that the
+// procedural layers can rotate. Built-in characters are skinned straight to it; imported models
+// follow it (see models/retarget.js).
+export class AnimatedRig {
+  initRig(boneMap, model, spec, lib) {
+    this.lib = lib; this.model = model;
     this.bones = Object.fromEntries(boneMap);
-    const masterInverse = {}; src.skeleton.bones.forEach((b, i) => { masterInverse[b.name] = src.skeleton.boneInverses[i]; });
-    this.restPelvisZ = rootBone.getObjectByName('pelvis').position.z;
-
-    const bindMesh = (m, mat, mode, geometry) => {
-      const bones = m.skeleton.bones.map((b) => boneMap.get(b.name));
-      const inverses = m.skeleton.bones.map((b, i) => (mode === 'native' || !masterInverse[b.name] ? m.skeleton.boneInverses[i] : masterInverse[b.name]).clone());
-      const sk = new THREE.Skeleton(bones, inverses);
-      const mesh = new THREE.SkinnedMesh(geometry || m.geometry, mat);
-      mesh.name = m.name; armature.add(mesh); mesh.bind(sk, m.bindMatrix.clone());
-      mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
-      this.meshes.push(mesh);
-      return mesh;
-    };
-    const toonOf = (m, o = {}) => { const t = toonFrom(m, o); this.materials.push(t); return t; };
-
-    // body (skin, eyes, eyebrows)
-    const skinMap = spec.body.skinTexture ? loadTex(spec.body.skinTexture) : null;
-    base.scene.traverse((o) => {
-      if (!o.isSkinnedMesh) return;
-      const name = o.material.name || '';
-      if (/Eye/i.test(name)) {
-        const em = new THREE.MeshStandardMaterial({ map: o.material.map, normalMap: o.material.normalMap, roughness: 0.18, metalness: 0 });
-        if (spec.eyes) em.color.set(spec.eyes);
-        this.materials.push(em); bindMesh(o, em, 'rest');
-        return;
-      }
-      if (/Hair/i.test(name)) { // eyebrows use the hair material
-        const hm = toonOf(o.material, { rim: 0.3, colorize: spec.hair?.color });
-        bindMesh(o, hm, 'rest');
-        return;
-      }
-      const sm = o.material.clone(); if (skinMap) sm.map = skinMap;
-      const mat = toonOf(sm, { rim: 1, tint: spec.body.tint, hsv: spec.body.hsv, skin: true, colorize: spec.body.colorize, colorizeAmount: spec.body.colorizeAmount });
-      this.skinMat = mat;
-      const geo = spec.body.hide?.length ? hiddenGeometry(o, spec.body.hide) : o.geometry;
-      const mesh = bindMesh(o, mat, 'rest', geo);
-      this.outlines.push(addOutline(mesh, outlineMat));
-    });
-    // outfit pieces
-    parts.forEach((g, i) => {
-      const p = spec.parts[i];
-      g.scene.traverse((o) => {
-        if (!o.isSkinnedMesh) return;
-        const mat = toonOf(p.texture ? Object.assign(o.material.clone(), { map: loadTex(p.texture) }) : o.material, { hsv: p.hsv, tint: p.tint, rim: p.kind === 'hair' ? 0.6 : 0.8, colorize: p.colorize, colorizeAmount: p.colorizeAmount, dye: p.dye });
-        const mesh = bindMesh(o, mat, p.bind || 'rest');
-        if (p.offset) mesh.position.fromArray(p.offset);
-        this.outlines.push(addOutline(mesh, outlineMat));
-      });
-    });
-    if (hair) hair.scene.traverse((o) => {
-      if (!o.isSkinnedMesh) return;
-      const mat = toonOf(o.material, { rim: 0.6, colorize: spec.hair.color, hsv: spec.hair.hsv });
-      const mesh = bindMesh(o, mat, 'rest');
-      this.outlines.push(addOutline(mesh, outlineMat));
-    });
-
-    // animation
-    this.mixer = new THREE.AnimationMixer(this.model);
+    this.restPelvisZ = this.bones.pelvis.position.z;
+    this.mixer = new THREE.AnimationMixer(model);
     this.pelvisScale = this.restPelvisZ / 0.9167;
     this.actions = new Map();
     this.layers = new Map();   // name -> { action, w, target, rate }
@@ -267,8 +202,96 @@ export class Character {
     if (w <= 0) return;
     for (const n of names) { const b = this.bones[n], q = pose[n]; if (b && q) b.quaternion.slerp(q, w); }
   }
-
   setFlash(color, k = 1) { this.flash = k; this.flashColor.set(color); }
+}
+export function cloneSkeleton(rootBone) {
+  const boneMap = new Map();
+  const copy = (b) => { const c = b.clone(false); boneMap.set(b.name, c); for (const k of b.children) if (k.isBone) c.add(copy(k)); return c; };
+  return { root: copy(rootBone), boneMap };
+}
+// The standard skeleton on its own, for imported models to follow.
+const STANDARD_BODY = 'bodies/hero_m/body.gltf';
+export const preloadStandard = () => Promise.all([loadAnimationLibrary(), loadGLTF(STANDARD_BODY)]);
+export function standardSkeleton() {
+  const g = readyGLTF(STANDARD_BODY);
+  return g && libReady ? { ...cloneSkeleton(g.scene.getObjectByName('root')), lib: libReady } : null;
+}
+
+export class Character extends AnimatedRig {
+  constructor(spec, base, parts, hair, lib) {
+    super();
+    this.spec = spec;
+    this.root = new THREE.Group(); this.root.name = 'character';
+    this.model = new THREE.Group(); this.root.add(this.model);
+    const scale = spec.scale ?? 1, wide = 1 + ((spec.bulk ?? 1) - 1) * 0.35;
+    this.model.scale.set(scale * wide, scale, scale * wide);
+    this.materials = []; this.outlines = []; this.meshes = [];
+    this.wisp = { value: 0 };
+    const outlineMat = this.outlineMat = addWisp(outlineMaterial(spec.outline || '#201a22', 0.0045), this.wisp);
+
+    // the skeleton: cloned from the body file
+    const src = base.scene.getObjectByProperty('isSkinnedMesh', true);
+    const armature = new THREE.Group(); armature.name = 'Armature'; this.model.add(armature);
+    const { root: rootBone, boneMap } = cloneSkeleton(base.scene.getObjectByName('root'));
+    armature.add(rootBone);
+    const masterInverse = {}; src.skeleton.bones.forEach((b, i) => { masterInverse[b.name] = src.skeleton.boneInverses[i]; });
+
+    const bindMesh = (m, mat, mode, geometry) => {
+      const bones = m.skeleton.bones.map((b) => boneMap.get(b.name));
+      const inverses = m.skeleton.bones.map((b, i) => (mode === 'native' || !masterInverse[b.name] ? m.skeleton.boneInverses[i] : masterInverse[b.name]).clone());
+      const sk = new THREE.Skeleton(bones, inverses);
+      const mesh = new THREE.SkinnedMesh(geometry || m.geometry, mat);
+      mesh.name = m.name; armature.add(mesh); mesh.bind(sk, m.bindMatrix.clone());
+      mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+      this.meshes.push(mesh);
+      return mesh;
+    };
+    const toonOf = (m, o = {}) => { const t = addWisp(toonFrom(m, o), this.wisp); this.materials.push(t); return t; };
+
+    // body (skin, eyes, eyebrows)
+    const skinMap = spec.body.skinTexture ? loadTex(spec.body.skinTexture) : null;
+    base.scene.traverse((o) => {
+      if (!o.isSkinnedMesh) return;
+      const name = o.material.name || '';
+      if (/Eye/i.test(name)) {
+        const em = new THREE.MeshStandardMaterial({ map: o.material.map, normalMap: o.material.normalMap, roughness: 0.18, metalness: 0 }); addWisp(em, this.wisp);
+        if (spec.eyes) em.color.set(spec.eyes);
+        this.materials.push(em); bindMesh(o, em, 'rest');
+        return;
+      }
+      if (/Hair/i.test(name)) { // eyebrows use the hair material
+        const hm = toonOf(o.material, { rim: 0.3, colorize: spec.hair?.color });
+        bindMesh(o, hm, 'rest');
+        return;
+      }
+      const sm = o.material.clone(); if (skinMap) sm.map = skinMap;
+      const mat = toonOf(sm, { rim: 1, tint: spec.body.tint, hsv: spec.body.hsv, skin: true, colorize: spec.body.colorize, colorizeAmount: spec.body.colorizeAmount });
+      this.skinMat = mat;
+      const geo = spec.body.hide?.length ? hiddenGeometry(o, spec.body.hide) : o.geometry;
+      const mesh = bindMesh(o, mat, 'rest', geo);
+      this.outlines.push(addOutline(mesh, outlineMat));
+    });
+    // outfit pieces
+    parts.forEach((g, i) => {
+      const p = spec.parts[i];
+      g.scene.traverse((o) => {
+        if (!o.isSkinnedMesh) return;
+        const mat = toonOf(p.texture ? Object.assign(o.material.clone(), { map: loadTex(p.texture) }) : o.material, { hsv: p.hsv, tint: p.tint, rim: p.kind === 'hair' ? 0.6 : 0.8, colorize: p.colorize, colorizeAmount: p.colorizeAmount, dye: p.dye });
+        const mesh = bindMesh(o, mat, p.bind || 'rest');
+        if (p.offset) mesh.position.fromArray(p.offset);
+        this.outlines.push(addOutline(mesh, outlineMat));
+      });
+    });
+    if (hair) hair.scene.traverse((o) => {
+      if (!o.isSkinnedMesh) return;
+      const mat = toonOf(o.material, { rim: 0.6, colorize: spec.hair.color, hsv: spec.hair.hsv });
+      const mesh = bindMesh(o, mat, 'rest');
+      this.outlines.push(addOutline(mesh, outlineMat));
+    });
+
+    this.initRig(boneMap, this.model, spec, lib);
+  }
+
   setOpacity(o) {
     for (const m of this.materials) { m.transparent = o < 1; m.opacity = o; m.depthWrite = o >= 0.99; }
     for (const ol of this.outlines) ol.visible = o > 0.6;

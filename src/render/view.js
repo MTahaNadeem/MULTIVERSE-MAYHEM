@@ -13,17 +13,21 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Valley, heightAt } from './valley.js';
-import { preloadSpec, buildCharacterSync } from './character.js';
-import { FighterAnimator } from './animator.js';
+import { preloadSpec, preloadStandard } from './character.js';
 import { autoSpec } from './autospec.js';
 import { loadRoster } from './roster-models.js';
+import { slots as modelSlots, issues as modelIssues } from '../models/files.js';
+import { FighterView, makeModel } from './fighter-view.js';
+import { FighterPool } from './fighter-pool.js';
+import { Stage, ROUTINES } from './stage.js';
+import { ARENAS } from '../data/arenas.js';
+import { dressSpec } from '../data/costumes.js';
 import { VFX } from './vfx.js';
 import { Director } from './camera.js';
 import { QUALITY } from '../config.js';
 
-export const TEAM_COLORS = ['#e04a3a', '#2f7de1', '#e8b730', '#3fa34d', '#8d5cd6', '#e5832e', '#2bb3a6', '#d9518f'];
+export const TEAM_COLORS = ['#cf6f47', '#5d9088', '#c9a45c', '#83964f', '#9c7f9a', '#b98a4a', '#6d92a8', '#a8635c'];
 const lerpA = (a, b, t) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
-const wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 
 function blobTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
@@ -31,55 +35,6 @@ function blobTexture() {
   gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(0.45, 'rgba(0,0,0,0.42)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-}
-
-// One fighter on screen: the character model, its animator and a soft contact shadow.
-class FighterView {
-  constructor(ch, def, view, i, opts = {}) {
-    this.ch = ch; this.def = def; this.i = i; this.view = view;
-    this.root = new THREE.Group(); this.root.add(ch.root);
-    this.anim = new FighterAnimator(ch, def);
-    this.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: view.blobTex, transparent: true, depthWrite: false, opacity: 0.9, polygonOffset: true, polygonOffsetFactor: -4 }));
-    this.blob.renderOrder = 2; this.root.add(this.blob);
-    this.size = opts.size ?? 1;
-    this.prevX = 0; this.prevZ = 0; this.vx = 0; this.vz = 0; this.speed = 0; this.ax = 0; this.az = 0; this.first = true;
-    this.yaw = 0; this.opacity = 1;
-  }
-  hitFlash(k = 1) { this.ch.setFlash('#ffffff', Math.min(1, 0.6 * k)); this.anim.onHit({ heavy: k > 1.2 }); }
-
-  update(f, dt, ctx, camDist, target) {
-    const ch = this.ch;
-    if (this.first) { this.prevX = f.x; this.prevZ = f.z; this.first = false; this.yaw = f.face; }
-    // velocity from the interpolated positions (smoothed)
-    const vx = dt > 0 ? (f.x - this.prevX) / dt : 0, vz = dt > 0 ? (f.z - this.prevZ) / dt : 0;
-    this.prevX = f.x; this.prevZ = f.z;
-    const k = Math.min(1, dt * 14), nvx = this.vx + (vx - this.vx) * k, nvz = this.vz + (vz - this.vz) * k;
-    const ax = dt > 0 ? (nvx - this.vx) / dt : 0, az = dt > 0 ? (nvz - this.vz) / dt : 0;
-    this.vx = nvx; this.vz = nvz;
-    let speed = Math.hypot(this.vx, this.vz); if (speed > 40) speed = 0;
-    this.speed = speed;
-    this.yaw = f.face;
-    const sc = (f.sc || 1) * this.size;
-    this.root.position.set(f.x, f.y, f.z);
-    ch.root.rotation.y = this.yaw;
-    ch.root.scale.setScalar(sc);
-    // relative travel direction (for strafing) and acceleration in the fighter's frame
-    const moveYaw = Math.atan2(this.vx, this.vz), rel = speed > 0.5 ? wrap(moveYaw - this.yaw) : 0;
-    const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
-    const accF = ax * s + az * c, accS = ax * c - az * s;
-    this.anim.update(f, dt, { speed, rel, accF, accS, target, phaseFight: ctx.phase === 'fight' || ctx.phase === 'countdown' });
-    ch.applyFrameUniforms(dt, camDist);
-    // contact shadow shrinks and fades with height
-    const h = Math.max(0, f.y);
-    this.blob.position.set(0, -f.y + 0.02, 0);
-    const bs = (0.95 + (this.def.look?.bulk ?? 1) * 0.25) * sc * Math.max(0.35, 1 - h * 0.25);
-    this.blob.scale.set(bs, 1, bs); this.blob.material.opacity = 0.85 * Math.max(0.15, 1 - h * 0.3);
-    // invisibility and KO fade
-    const want = f.inv ? 0.18 : 1;
-    this.opacity += (want - this.opacity) * Math.min(1, dt * 6);
-    if (Math.abs(this.opacity - (this.lastOp ?? 1)) > 0.01) { ch.setOpacity(this.opacity); this.lastOp = this.opacity; }
-  }
-  dispose() { this.ch.dispose(); this.blob.geometry.dispose(); this.blob.material.dispose(); }
 }
 
 export class BattleView {
@@ -98,6 +53,7 @@ export class BattleView {
     this.stats = { frames: 0, t: 0, fps: 0, ms: 0, gpu: 0, worst: 0, worstAcc: 0 };
     // GPU time per frame, measured with a timer query where the browser offers one
     this.gpuExt = r.getContext().getExtension('EXT_disjoint_timer_query_webgl2'); this.gpuQ = []; this.measureGpu = false;
+    this.pool = new FighterPool(this); this.shift = 0; this.shiftY = 0;
     this.setupPost();
   }
 
@@ -146,18 +102,22 @@ export class BattleView {
 
   // ---- loading -------------------------------------------------------------------------------
   // The model spec for a fighter: its own character folder if it has one, else built from look.
+  specKey(def) { return def.id + JSON.stringify([def.look, def.personality, def.model, def.costume]); }
   async specFor(def) {
-    if (this.specs.has(def.id)) return this.specs.get(def.id);
+    const key = this.specKey(def);
+    if (this.specs.has(key)) return this.specs.get(key);
     const roster = await loadRoster();
     const own = roster[def.id]?.model;
-    const spec = own ? { ...own, scale: own.scale ?? def.look?.height ?? 1, bulk: own.bulk ?? def.look?.bulk ?? 1 } : autoSpec(def);
-    this.specs.set(def.id, spec);
+    const spec = dressSpec(own ? { ...own, scale: own.scale ?? def.look?.height ?? 1, bulk: own.bulk ?? def.look?.bulk ?? 1 } : autoSpec(def), def.costume);
+    this.specs.set(key, spec);
     return spec;
   }
   async preload(defs, onProgress) {
     const uniq = [...new Map(defs.map((d) => [d.id, d])).values()];
     let done = 0;
     await Promise.all(uniq.map(async (d) => {
+      if (modelIssues.has(d.id)) throw Error('Open Fighter Studio to repair the model for ' + d.name);
+      if (modelSlots.has(d.id)) { await preloadStandard(); onProgress?.(++done / uniq.length); return; }
       const spec = await this.specFor(d);
       await preloadSpec(spec);
       onProgress?.(++done / uniq.length);
@@ -166,13 +126,37 @@ export class BattleView {
 
   // ---- match binding --------------------------------------------------------------------------
   // info: { defs: [fighter defs], teams: [team per fighter], sizes: [handicap size], arena }
+  // The place itself: built once and kept for the title, the menus, selection and every match.
+  ensureWorld(arena = ARENAS[0]) {
+    if (this.arena && this.arena.def.id === arena.id) return;
+    this.dropWorld();
+    this.arena = new Valley(this.scene, arena, this.q, this.renderer);
+    this.env = this.arena.makeEnvironment(this.renderer);
+    this.scene.environment = this.env;
+    this.vfx = new VFX(this.scene, this.q);
+    this.stage = new Stage(this);
+    this.camera.near = 0.1; this.camera.updateProjectionMatrix();
+  }
+  dropWorld() {
+    if (!this.arena) return;
+    this.detach(); this.stage.dispose(); this.pool.clear();
+    this.arena.dispose();
+    // shared character geometry and textures stay cached; dispose the rest
+    this.scene.traverse((o) => { if (!o.isSkinnedMesh && o.geometry && !o.geometry.userData?.shared) o.geometry.dispose(); });
+    this.env?.dispose();
+    this.scene = new THREE.Scene(); this.arena = this.vfx = this.stage = null;
+    if (this.renderPass) this.renderPass.scene = this.scene; if (this.ao) this.ao.scene = this.scene;
+  }
+
   attach(info) {
     this.detach();
+    this.ensureWorld(info.arena);
     this.info = info;
-    this.arena = new Valley(this.scene, info.arena, this.q, this.renderer);
-    this.env = this.arena.makeEnvironment(this.renderer);
-    this.scene.environment = this.env; this.scene.environmentIntensity = 0.5;
-    this.vfx = new VFX(this.scene, this.q);
+    // the director picks up from wherever the menu camera is, so there is no cut
+    this.director = new Director(this.camera); this.director.setAspect(this.size.w / this.size.h);
+    const from = this.stage.handOver(info.defs, info.sizes);
+    if (from) this.director.takeOver(this.stage.cam);
+    this.waiting = from || [];
     this.teamColors = info.teams.map((t) => TEAM_COLORS[t % TEAM_COLORS.length]);
     this.heights = info.defs.map((d, i) => (d.look?.height ?? 1) * (info.sizes?.[i] ?? 1));
     this.fighters = info.defs.map(() => null);
@@ -207,36 +191,36 @@ export class BattleView {
   }
 
   buildFighter(def, i) {
+    if (modelIssues.has(def.id)) throw Error('Could not load the assigned model for ' + def.name);
     const make = (sp) => {
       if (!this.info || this.info.defs[i] !== def || this.fighters[i]) return true; // match changed, or already built
-      const ch = buildCharacterSync(sp);
-      if (!ch) return false;
-      const fv = new FighterView(ch, def, this, i, { size: this.info.sizes?.[i] ?? 1 });
+      const size = this.info.sizes?.[i] ?? 1;
+      let fv = this.waiting?.[i] || null;
+      if (fv) { this.waiting[i] = null; fv.i = i; fv.size = size; fv.first = true; } else fv = this.pool.take(def, size, i);
+      if (!fv) return false;
       this.scene.add(fv.root);
       this.fighters[i] = fv;
       return true;
     };
-    const spec = this.specs.get(def.id);
+    if (modelSlots.has(def.id)) {
+      if (!make(null)) preloadStandard().then(() => make(null)).catch((e) => console.warn('imported model failed', def.id, e));
+      return;
+    }
+    const spec = this.specs.get(this.specKey(def));
     if (spec && make(spec)) return;
     // not loaded yet: load, then add
     this.specFor(def).then(async (sp) => { await preloadSpec(sp); make(sp); }).catch((e) => console.warn('fighter model failed', def.id, e));
   }
 
+  // End a match but keep the valley: fighters go back to the pool, effects and scars are cleared.
   detach() {
-    if (!this.arena) return;
-    for (const f of this.fighters) if (f) f.dispose();
-    for (const c of this.clones.values()) c.dispose();
-    this.arena.dispose();
-    // shared geometry and textures stay cached for the next match; dispose the per-match rest
-    this.scene.traverse((o) => {
-      if (o.isSkinnedMesh) return;
-      if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();
-    });
-    this.env?.dispose();
-    this.scene = new THREE.Scene();
-    this.fighters = []; this.rigs = []; this.clones = new Map(); this.arena = null; this.vfx = null;
-    this.director = new Director(this.camera); this.director.setAspect(this.size.w / this.size.h);
-    this.renderPass.scene = this.scene; if (this.ao) this.ao.scene = this.scene;
+    if (!this.info) return;
+    for (const f of this.fighters) if (f) this.pool.give(f);
+    for (const c of this.clones.values()) { c.root.removeFromParent(); c.dispose(); }
+    this.vfx.clear(); this.arena.reset();
+    this.stage.resume(this.director);
+    this.fighters = []; this.rigs = []; this.clones = new Map();
+    this.cur = this.prev = this.snap = this.info = this.ctx = null;
   }
 
   isRoundEndingKo(e) {
@@ -294,12 +278,25 @@ export class BattleView {
   frame(dt, alpha = 1) {
     this.time += dt;
     const t0 = performance.now();
-    if (!this.cur) { this.render(); return; }
+    if (!this.cur) {
+      if (this.arena) {
+        this.stage.update(dt);
+        this.arena.update(dt, null, this.camera.position);
+        this.vfx.update(dt, null, null, this.camera, this.pixelH || this.size.h);
+        this.aimSun(this.stage.cam.target);
+      }
+      this.applyShift(dt, this.stage?.cam.shift || 0, this.stage?.cam.shiftY || 0);
+      this.render(); this.tally(dt, t0);
+      return;
+    }
+    this.applyShift(dt, 0, 0);
     const snap = this.interp(alpha);
     this.snap = snap;
     const camDist = this.camera.position.distanceTo(this.director.look);
     snap.f.forEach((f, i) => {
       const fv = this.fighters[i]; if (!fv) return;
+      // the opening: whoever the camera is on shows off a little (picture only, not the match)
+      if (snap.mp === 'intro') f = this.showOff(f, i, dt);
       const t = f.tg >= 0 ? snap.f[f.tg] : null;
       const target = t ? this.tmpT || (this.tmpT = new THREE.Vector3()) : null;
       if (t) target.set(t.x, t.y + 1.5 * (this.heights[f.tg] ?? 1) * (t.sc || 1), t.z);
@@ -310,13 +307,40 @@ export class BattleView {
     this.arena.update(dt, snap, this.camera.position);
     this.vfx.update(dt, snap, this.ctx, this.camera, this.pixelH || this.size.h);
     // keep the sun's shadow box on the action
-    const sun = this.arena.sun;
-    if (sun) { const L = this.director.look; sun.target.position.set(L.x, 0, L.z); sun.position.copy(sun.target.position).addScaledVector(this.arena.sunDir, 60); }
-    this.render();
-    // measured frame cost (CPU side) and frame rate, for the settings screen and the status file
+    this.aimSun(this.director.look);
+    this.stage.time += dt; this.stage.dress(0.16, this.director.look);
+    this.render(); this.tally(dt, t0);
+  }
+  // Keep the shadow box on the action, moved in whole shadow texels so edges do not shimmer.
+  aimSun(L) {
+    const sun = this.arena.sun, S = this.sunV || (this.sunV = { p: new THREE.Vector3(), q: new THREE.Quaternion(), i: new THREE.Quaternion(), m: new THREE.Matrix4(), o: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0) });
+    S.m.lookAt(this.arena.sunDir, S.o, S.up); S.q.setFromRotationMatrix(S.m); S.i.copy(S.q).invert();
+    const texel = sun.castShadow ? 68 / sun.shadow.mapSize.x : 0.05;
+    S.p.set(L.x, 0, L.z).applyQuaternion(S.i); S.p.x = Math.round(S.p.x / texel) * texel; S.p.y = Math.round(S.p.y / texel) * texel; S.p.applyQuaternion(S.q);
+    sun.target.position.copy(S.p); sun.position.copy(S.p).addScaledVector(this.arena.sunDir, 60);
+  }
+  // Slide the picture sideways so a fighter can stand beside the menu instead of under it.
+  applyShift(dt, x, y) {
+    if (this.cur) { const k = Math.min(1, dt * 2.2); this.shift += (0 - this.shift) * k; this.shiftY += (0 - this.shiftY) * k; if (Math.abs(this.shift) < 0.001) this.shift = this.shiftY = 0; }
+    else { this.shift = x; this.shiftY = y; }
+    const { w, h } = this.size;
+    if (this.shift || this.shiftY) this.camera.setViewOffset(w, h, -this.shift * w, this.shiftY * h, w, h);
+    else if (this.camera.view?.enabled) this.camera.clearViewOffset();
+  }
+  // Measured frame cost (CPU side) and frame rate, for the settings screen and the status file.
+  tally(dt, t0) {
+    const now = performance.now(), real = this.lastTally ? (now - this.lastTally) / 1000 : dt; this.lastTally = now; dt = real; // real time: never capped, so slow frames count in full
     const st = this.stats; st.frames++; st.t += dt; st.ms = st.ms * 0.95 + (performance.now() - t0) * 0.05;
     st.worstAcc = Math.max(st.worstAcc, dt * 1000);
     if (st.t >= 1) { st.fps = st.frames / st.t; st.worst = st.worstAcc; st.worstAcc = 0; st.frames = 0; st.t = 0; }
+  }
+
+  showOff(f, i, dt) {
+    const on = this.director.featured === i, T = this.showT || (this.showT = []);
+    if (!on) { T[i] = 0; return this.director.shot?.kind === 'intro' ? { ...f, st: 'idle' } : f; }
+    T[i] = (T[i] || 0) + dt;
+    const r = ROUTINES[{ AGGRESSIVE: 'punch', ARROGANT: 'fold', TACTICAL: 'power', DEFENSIVE: 'block', UNPREDICTABLE: 'taunt', ADAPTIVE: 'kick' }[this.info.defs[i].personality] || 'punch'];
+    return r.state ? { ...f, ...r.state(T[i]) } : f;
   }
 
   syncClones(snap, dt) {
@@ -325,11 +349,10 @@ export class BattleView {
       seen.add(c.id);
       let fv = this.clones.get(c.id);
       if (!fv) {
-        const def = this.info.defs[c.o], spec = this.specs.get(def.id);
-        const ch = spec && buildCharacterSync(spec);
-        if (!ch) continue;
-        fv = new FighterView(ch, def, this, c.o, { size: this.info.sizes?.[c.o] ?? 1 });
-        ch.setOpacity(0.55); fv.lastOp = 0.55; fv.opacity = 0.55;
+        const def = this.info.defs[c.o], model = makeModel(def, this.specs.get(this.specKey(def)), false);
+        if (!model) continue;
+        fv = new FighterView(model, def, this, c.o, { size: this.info.sizes?.[c.o] ?? 1 });
+        fv.ch.setOpacity(0.55); fv.lastOp = 0.55; fv.opacity = 0.55;
         this.scene.add(fv.root); this.clones.set(c.id, fv);
       }
       fv.update({ x: c.x, y: 0, z: c.z, face: c.face, st: 'move', stride: c.stride, sc: 1, inv: false, tg: -1 }, dt, this.ctx, 8, null);
@@ -367,7 +390,23 @@ export class BattleView {
     this.renderer.shadowMap.type = this.q.softShadows ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     this.setupPost();
     this.resize(this.size.w, this.size.h);
+    this.dropWorld(); // grass, shadows and distant forest depend on the preset: build the valley again
   }
 
-  dispose() { this.detach(); this.renderer.dispose(); }
+  // Compile every shader now on screen without blocking, then upload its textures.
+  async compile() {
+    const r = this.renderer; r.shadowMap.needsUpdate = true;
+    await Promise.race([r.compileAsync(this.scene, this.camera), new Promise((ok) => setTimeout(ok, 15000))]).catch((e) => console.warn('shader preparation', e));
+    const seen = new Set(); this.scene.traverse((o) => { for (const m of [o.material].flat()) if (m) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) if (m[k]?.image && !seen.has(m[k])) { seen.add(m[k]); r.initTexture(m[k]); } });
+  }
+  // Automatic quality: nudge the resolution to hold the frame rate. Small steps, with rests between them.
+  adapt(dt) {
+    const A = this.auto || (this.auto = { scale: 1, t: 0, n: 0, rest: 3 }), q = Math.min(window.devicePixelRatio || 1, this.q.pixelRatio);
+    A.rest -= dt; if (dt >= 0.05 || A.rest > 0) { A.t = A.n = 0; return; } A.t += dt; A.n++; if (A.n < 45) return;
+    const ms = (A.t / A.n) * 1000; A.t = A.n = 0; A.best = Math.min(A.best ?? 16.7, Math.max(ms, 8.3)); const goal = 16.9;
+    let to = A.scale; if (ms > goal * 1.08) to = Math.max(0.55, A.scale - (ms > goal * 1.4 ? 0.1 : 0.05)); else if (ms < goal * 1.01 && A.scale < 1) { A.good = (A.good || 0) + 1; if (A.good > 6) { to = Math.min(1, A.scale + 0.025); A.good = 0; } }
+    if (to !== A.scale) { A.scale = to; A.rest = 1.2; this.resize(this.size.w, this.size.h, q * to); }
+  }
+
+  dispose() { this.dropWorld(); this.renderer.dispose(); }
 }

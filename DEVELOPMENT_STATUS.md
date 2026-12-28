@@ -1,4 +1,105 @@
-# MULTIVERSE MAYHEM: development status
+# Multiverse Mayhem • 0.8.0-local
+
+Private build. Nothing has been published, uploaded or pushed. The comparison with Strada and the roadmap are in `docs/STRADA_COMPARISON.md`.
+
+## What changed in 0.8.0
+
+- **Character selection was broken and is fixed.** The old screen never drew a 3D fighter, only colour cards. The new one shows the real model in the middle, with turning, zoom, move previews, costumes, portraits and a two-player face-off.
+- **New title, main menu, arena screen and fight opening**, all inside one Green Valley that never unloads.
+- **New fight display:** portraits, thin bars with delayed damage, stamina, energy, ultimate, round diamonds and the real keys for each ability.
+- **Training mode** now works: no clock, no knock-out, and health refills.
+- **New sound engine:** continuous score, valley ambience, interface sounds and footsteps, with six volume controls.
+- **Camera:** swings to the side up close, so your fighter doesn't hide the opponent. Shared-screen play is now seen from low down instead of from above.
+
+### Faults found by testing, and fixed
+
+| Fault | Cause |
+|---|---|
+| Game crashed when a match ended, so no victory or statistics screen | The match was released while its display was still being drawn |
+| Escape closed the pause menu and reopened it | One key press was handled twice |
+| Enter did nothing in the pause menu | It is also player 2's jump key |
+| Ability buttons showed 1–5 | The real keys are Q, E, C, V and X |
+| Mouse attacks did nothing in shared-keyboard play | The mouse was only read in single-player |
+| Some portraits had black faces | They were taken before the skin texture had loaded |
+| Every other grass blade was black | The back of each blade was lit from below |
+| The 60 fps limit gave 48 on a 144 Hz screen | It could only skip whole screen refreshes |
+| Sound effects failed in fights and move previews | Two parts of the sound engine used the same name |
+
+## Functional checklist (0.8.0)
+
+Checked with scripts driving installed Chrome on this PC (HP Victus 15, i5-13420H, RTX 3050 6GB Laptop GPU, Windows 11).
+
+| Check | Result |
+|---|---|
+| Game launches; title and main menu render; menu fighter visible | PASSED |
+| Character selection opens and the fighter is visible at once | PASSED |
+| All 28 built-in fighters render: visible pixels counted, feet on the rock, no T-pose | PASSED. Pictures looked at before the last lighting and outfit-colour changes; not repeated since |
+| Switching, rapid switching, turning, zoom | PASSED |
+| Punch, kick, block and special previews | PASSED |
+| Portraits come from the fighters' own models | PASSED, 28 of 28 |
+| Imported FBX shows with its textures, survives a refresh and fights | PASSED with one test body |
+| Chosen fighter survives a refresh | PASSED |
+| Arena selection; both chosen fighters appear in the match | PASSED |
+| Both players move; attacks lower health; ability, ultimate and transformation start | PASSED for the fighters tried, not all 28 |
+| Camera follows; pause, resume, restart; victory, statistics, menu, second match | PASSED |
+| Two players on one keyboard: both move, attack and use an ability | PASSED |
+| Four fighters on one screen, two of them people | PASSED (87–93 fps at 1600×900 on High, worst frame 28–58 ms) |
+| Training mode | PASSED |
+| Sound engine runs; six volumes change separately | PASSED. How it sounds: NOT TESTED by ear |
+| Graphics levels switch | PASSED |
+| Memory over 8 matches in a row | PASSED: 95 to 97 MB, then level |
+| Console errors and missing files in the final flow runs | PASSED: none |
+| Match rules: 378 duels, 30 team matches, 12 replays | PASSED: no issues, no mismatches |
+| Frame limit options (30/60/90/120) | PASSED: 30.0, 60.0, 90.5 and 120.5 drawn per second |
+| Three or four people on one computer | NOT TESTED (needs gamepads) |
+| Real gamepad | NOT TESTED |
+| Firefox, Safari | NOT TESTED |
+| Five players online | NOT BUILT. The old online screen says it isn't available locally |
+| Your 20 named characters | WAITING for model files |
+| Gameplay recording | SKIPPED at your request |
+
+## Measured performance (0.8.0)
+
+Installed Chrome without a visible window, RTX 3050 6GB Laptop GPU, 1920×1080. The screen refresh caps results at 144 fps. The run was stopped at your request, so the last two rows have no 1080p result.
+
+| Scene | Level | Average fps | Worst frame | GPU time |
+|---|---|---|---|---|
+| Main menu | High | 129 | 28.3 ms | 6.7 ms |
+| Character selection | High | 141 | 13.6 ms | 5.7 ms |
+| Fight, 2 fighters | Low | 144 | 9.0 ms | 4.9 ms |
+| Fight, 2 fighters | Medium | 144 | 18.8 ms | 4.9 ms |
+| Fight, 2 fighters | High | NOT TESTED at 1080p (129 fps at 1600×900, worst 15.5 ms) | | |
+| Fight, 2 fighters | Ultra | NOT TESTED | | |
+
+First load takes about 11 seconds. Long fights, many fighters and running on battery have not been measured.
+
+**Correction to 0.7.0:** the older table below compared a whole frame before with GPU time only after, which made the gain look bigger. Like for like: Medium whole frame 122.7 → 54.6 ms; High 185.6 → 143.4 ms before ambient occlusion moved to Ultra.
+
+## Known issues (0.8.0)
+
+- Built-in fighters are human bodies in recoloured outfits, so several look alike.
+- Fighter Studio has the new colours but still has its own page and painted backdrop.
+- Capes and scarves don't move with the wind.
+- Some boulders can stand in front of a fighter in the opening shot.
+- The one-file version (`tools/standalone.cjs`) has not been rebuilt or tested since the new menus.
+
+# 0.7.1 notes (history)
+
+This private working copy uses the uploaded Green Valley v0.7.0-dev project. The previous version’s notes are retained below as history.
+
+## Fighter imports
+
+- Fighter Studio accepts a GLB, glTF with companion files, or FBX. It shows an animated preview, a saved portrait and a local display name. Saved assignments override the original model in the actual renderer and in clones. A failed import shows an error. The original outfit system still handles unassigned slots.
+- The animation adapter detects common humanoid bone names and can use the old procedural combat pose channels to drive recognized bones. Otherwise, map embedded clips to actions. Unmapped actions on clip-only skeletons use the idle clip. Unusual proportions or joint orientations may need adjustment in a 3D editor.
+- Model scale is visual. Collision, stats, voice lines, powers, co-op rules and replay simulation remain tied to the original slot. This version adds no private network server or cross-device file sharing.
+- Individual imports are limited to 128 MB, 150 files and 1.5 million vertices. Duplicate filenames are rejected. Separate model and animation files, Draco compression, KTX2 textures and Blender source files should be converted to a single uncompressed GLB before import. Large saved collections can use significant memory at startup.
+- The standalone build embeds the local game assets and fonts. Rebuild it using the steps in README.md. Build tooling and browser automation are optional.
+
+## Verification
+
+The quick simulation suite completed 378 one-on-one matches and 30 team or multiplayer matches with zero reported issues. Eight replay checks matched. Browser checks used Chromium with software WebGL. Two original test rigs were used to check local file selection, preview, save, reload, portraits, names, visibility in Green Valley and a combat hit. The FBX and separate glTF previews used Blender exports of Sprig. Missing buffers and a static tree were rejected. No claim is made about performance on a particular device, compatibility with untested third-party rigs or networked play.
+
+# Previous build notes
 
 Version **0.7.0-dev**, 2026-12-28. Private build for the owner and four friends. Nothing has been published or uploaded. The old Claude artifact still serves v0.6.0 and has not been updated.
 

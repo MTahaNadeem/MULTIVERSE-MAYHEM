@@ -55,5 +55,6 @@ export function sanitizeFighter(f, n = 1) {
     abilities, ultimate, transform,
     passives: Array.isArray(f.passives) ? f.passives.filter((p) => PASSIVES[p]).slice(0, 2) : [],
     custom: true,
+    ...(Array.isArray(f.costume?.hsv) ? { costume: { i: num(f.costume.i, 0, 20, 0), hsv: [0, 1, 2].map((k) => num(f.costume.hsv[k], 0, 2, k ? 1 : 0)) } } : {}),
   };
 }

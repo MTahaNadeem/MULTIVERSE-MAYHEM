@@ -23,11 +23,14 @@ export function genderOf(def) {
 
 const hsl = (hex) => { const c = new THREE.Color(hex), o = {}; c.getHSL(o); return o; };
 
+// Very dark cloth is raised a little: pure black shows no folds at all under any light.
+const lift = (hex, min) => { const c = new THREE.Color(hex), o = {}; c.getHSL(o); return o.l >= min ? hex : '#' + c.setHSL(o.h, o.s, min).getHexString(); };
+
 export function autoSpec(def) {
   const look = def.look || {}, g = genderOf(def), G = g === 'f' ? 'female' : 'male';
   const head = look.head || 'short', extra = look.extra || [];
   const ranger = def.personality === 'TACTICAL' || ['hood', 'cowl', 'witch', 'visor', 'helmet'].includes(head) || extra.includes('cape');
-  const body = look.body || '#3a5a7a', hairColor = look.hair || '#2a211c';
+  const body = lift(look.body || '#3a5a7a', ranger ? 0.2 : 0.13), hairColor = look.hair || '#2a211c';
   // skin: natural tones keep the painted texture with a light tint; others are dyed
   const sk = hsl(look.skin || '#e0ac69');
   const natural = sk.h > 0.015 && sk.h < 0.15 && sk.s > 0.18;

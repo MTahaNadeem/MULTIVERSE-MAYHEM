@@ -1,6 +1,7 @@
 // A running match on screen: steps the simulation at a fixed rate, feeds the 3D view, HUD,
 // audio and dialogue, records player inputs, and can rebuild any moment of the match by
 // re-simulating from the seed (replays and the Reel Studio use this).
+import { groundKind } from '../render/valley.js';
 import { Match } from '../sim/match.js';
 import { DT } from '../sim/util.js';
 import { HumanController } from './human.js';
@@ -8,6 +9,7 @@ import { DialogueDirector } from './dialogue.js';
 import { HUD } from '../ui/hud.js';
 import { detectHighlights } from '../sim/highlights.js';
 import { toWorld, BTN } from '../input/input.js';
+import { genderOf } from '../render/autospec.js';
 const BTN_LOCK = BTN.LOCK;
 
 const EMPTY = { mx: 0, mz: 0, held: 0, pressed: 0 };
@@ -53,7 +55,10 @@ export class Session {
     this.firstStepOfFrame = true;
     this.introT = 0;
     this.push(m.snapshot(), m.eventLog.slice());
-    if (this.audio) { this.audio.stopAllBeams(); this.audio.setMusic(true, 0.5); this.audio.ambience(true); }
+    if (this.audio) this.audio.stopAllBeams();
+    // what each fighter sounds like: smaller fighters and women speak higher
+    this.voices = m.sourceDefs.map((d) => (genderOf(d) === 'f' ? 1.72 : 1) / Math.pow(d.look?.height ?? 1, 1.6));
+    this.who = (i) => { const f = this.view.cur?.f[i]; return f ? { x: f.x, z: f.z, pitch: this.voices[i] } : null; };
   }
 
   // input for one fighter at the current step: recorded (replay) or live, quantised and logged
@@ -89,10 +94,8 @@ export class Session {
       this.hud.onEvent(e, snap, ctx);
       this.dialogue.onEvent(e);
       if (this.audio) {
-        this.audio.onEvent(e, (x, z) => this.pan(x, z));
-        if (e.type === 'roundStart') this.audio.setMusic(true, 0.8);
-        if (e.type === 'fightStart') this.audio.setMusic(true, this.match.round >= 3 || e.sudden ? 1.4 : 1);
-        if (e.type === 'matchEnd') this.audio.setMusic(true, 0.5);
+        this.audio.onEvent(e, (x, z) => this.pan(x, z), this.who);
+        if (e.type === 'fightStart' && (this.match.round >= 3 || e.sudden)) this.audio.heat = 0.8;
         if (e.type === 'explosion' && e.sub === 'lightning') this.audio.thunder();
       }
       if (this.o.onSimEvent) this.o.onSimEvent(e);
@@ -109,10 +112,17 @@ export class Session {
     return m.eventLog.slice(k);
   }
 
+  // Jump past the opening. The steps still run, so the match and its replay stay the same.
+  skipIntro() {
+    const m = this.match; if (m.phase !== 'intro' || this.o.remoteInput) return false;
+    const ev = []; while (m.phase === 'intro') ev.push(...this.simStep());
+    this.push(m.snapshot(), ev); this.acc = 0; return true;
+  }
+
   // per rendered frame
   tick(dt, inputState) {
     const m = this.match;
-    this.frameInput = inputState || {};
+    this.frameInput = inputState || {}; this.dtLast = dt;
     this.firstStepOfFrame = true;
     // camera look (mouse / right stick) and lock-on toggle for the follow camera
     const fd = this.o.followDev, fi = fd && this.frameInput[fd];
@@ -130,7 +140,20 @@ export class Session {
     }
     if (m.phase === 'intro') this.introT += dt * (this.paused ? 0 : 1);
     this.view.frame(this.paused ? 0 : dt, Math.min(1, this.acc / DT));
+    if (!this.paused) this.footsteps(m);
     if (m.done && !this.ended) { this.ended = true; if (this.o.onEnd) this.o.onEnd(this.result()); }
+  }
+
+  // One soft step for every stride on the ground, panned to where the fighter is on screen.
+  footsteps(m) {
+    if (!this.audio.step || !this.view.camera) return; const c = this.view.camera, e = c.matrixWorld.elements, S = this.strides || (this.strides = []);
+    m.fighters.forEach((f, i) => {
+      const p = f.pos, s = S[i] || (S[i] = { x: p.x, z: p.z, d: 0, y: p.y }), d = Math.hypot(p.x - s.x, p.z - s.z), air = p.y > 0.06; s.x = p.x; s.z = p.z;
+      const k = 9 / (4 + Math.hypot(p.x - c.position.x, p.z - c.position.z)), pan = ((p.x - c.position.x) * e[0] + (p.z - c.position.z) * e[2]) / 9;
+      if (s.air && !air) { this.audio.step(groundKind(p.x, p.z), pan, 2.2 * k); this.audio.cloth(pan, 1.4 * k); s.d = 0; } s.air = air;
+      if (air || d > 1.2 || f.state === 'ko' || f.state === 'down') { s.d = 0; return; }
+      s.d += d; const stride = d / Math.max(0.001, this.dtLast) > 5 ? 1.75 : 1.05; if (s.d > stride) { s.d = 0; this.audio.step(groundKind(p.x, p.z), pan, (stride > 1.5 ? 1.25 : 0.85) * k); if (stride > 1.5) this.audio.cloth(pan, 0.7 * k); }
+    });
   }
 
   drawHud(g, W, H, extra = {}) {

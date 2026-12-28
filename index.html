@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>MULTIVERSE MAYHEM</title>
-<meta name="claude:search" content="A browser 3D fighting game where AI fighters battle on a rainy neon rooftop, one on one, in teams or four-way free-for-alls, with up to four local players on keyboard and gamepads. It records short vertical highlight reels with title cards for Reels, Shorts and TikTok. Also known as an AI battle simulator or who-would-win arena.">
+<meta name="description" content="Multiverse Mayhem • Green Valley • Private fighter imports">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Noto+Nastaliq+Urdu:wght@400;600&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2312140f'/%3E%3Cpath d='M6 24V8h4l6 9 6-9h4v16h-4V14l-6 9-6-9v10z' fill='%23c9a45c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="src/models/studio.css">
+<link rel="stylesheet" href="vendor/fonts/offline.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}</script>
 </head>
 <body>
 <div id="stage"><canvas id="gl"></canvas><canvas id="hud"></canvas><div id="shade"></div></div>
-<main id="ui"><div class="boot"><h1>MULTIVERSE MAYHEM</h1><p id="bootmsg">Loading the arena…</p></div></main>
+<main id="ui"><div class="boot"><h1><b>Multiverse</b><span>Mayhem</span></h1><div class="bar1"><i id="bootbar"></i></div><p id="bootmsg">Loading the valley</p></div></main>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="src/main.js"></script>
 </body>

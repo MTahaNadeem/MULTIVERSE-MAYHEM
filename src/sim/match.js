@@ -127,7 +127,8 @@ export class Match {
       if (this.phaseT >= 3) { this.phase = 'fight'; w.phase = 'fight'; this.phaseT = 0; w.emit('fightStart', { round: this.round, sudden: this.suddenDeath }); }
     }
     if (this.phase === 'fight') {
-      this.roundLeft -= dt; w.roundLeft = this.roundLeft;
+      if (s.training) this.practice(dt); else this.roundLeft -= dt;
+      w.roundLeft = this.roundLeft;
       for (const c of this.controllers) if (c) c.update(dt);
     }
     w.step(dt);
@@ -140,6 +141,14 @@ export class Match {
       this.eventLog.push(e);
     }
     if (w.events.length > 4000) { w.events = []; this.cursor = 0; }
+  }
+
+  // Training: no clock, no knock-out, and everything refills once nobody has been hit for a moment.
+  practice(dt) {
+    for (const f of this.fighters) {
+      if (this.world.time - f.lastHitAt > 1.6) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * dt * 0.8);
+      f.energy = Math.min(100, f.energy + 40 * dt); f.ult = Math.min(100, f.ult + 25 * dt);
+    }
   }
 
   checkRoundEnd() {

@@ -5,7 +5,7 @@ import { glowTex, flareTex, ringTex, targetTex, hexTex } from './textures.js';
 
 const tmpC = new THREE.Color(), tmpV = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const rand = (a, b) => a + Math.random() * (b - a);
-const TAG_COLORS = { fire: '#ff8a3c', electric: '#9fe8ff', ice: '#bfefff', energy: '#d78bff', water: '#58b6ff', physical: '#ffe0b0', slash: '#ff5577' };
+const TAG_COLORS = { fire: '#ff8a3c', electric: '#9fe8ff', ice: '#bfefff', energy: '#f0c878', water: '#58b6ff', physical: '#ffe0b0', slash: '#e8694a' };
 export function tagColor(tags, fallback = '#ffffff') { for (const t of tags || []) if (TAG_COLORS[t]) return TAG_COLORS[t]; return fallback; }
 
 // ---- GPU point particles ------------------------------------------------------------------
@@ -177,7 +177,7 @@ export class VFX {
     if (big) { this.ring(e.x, y, e.z, { r: 1.6 + k, color: col, life: 0.3, vertical: true, face: Math.random() * 3 }); this.light(e.x, y, e.z, col, 30 * k, 0.2); }
     if ((e.tags || []).includes('fire')) this.burst(e.x, y, e.z, { n: 8, color: '#ff7a2a', speed: 2, size: 0.35, life: 0.6, grav: -2, up: 0.8 });
     const txt = Math.round(e.dmg).toString();
-    this.float(e.x, y + 0.6, e.z, txt, { color: e.crit ? '#ffd23f' : e.ult ? '#ff5edb' : '#ffffff', size: e.crit || e.heavy ? 1.35 : 1, life: 0.85 });
+    this.float(e.x, y + 0.6, e.z, txt, { color: e.crit ? '#ffd23f' : e.ult ? '#e8b65c' : '#ffffff', size: e.crit || e.heavy ? 1.35 : 1, life: 0.85 });
     if (e.crit) this.float(e.x, y + 1.1, e.z, 'CRITICAL', { color: '#ffd23f', size: 0.9, life: 0.9, kind: 'tag' });
   }
 
@@ -196,7 +196,7 @@ export class VFX {
       case 'explosion': this.explosion(e); break;
       case 'implode': this.burst(e.x, 1.2, e.z, { n: 40, color: e.color, speed: 9, size: 0.3, life: 0.5, grav: 0 }); this.flash(e.x, 1.2, e.z, { size: 6, color: e.color, life: 0.35 }); break;
       case 'teleport': if (!e.quiet) { this.column(e.fx, e.fz, ctx.color(e.side)); this.column(e.x, e.z, ctx.color(e.side)); } else this.smokePuff(e.fx, e.fz, 6); break;
-      case 'portalWarp': this.column(e.fx, e.fz, '#b06bff'); this.column(e.x, e.z, '#b06bff'); break;
+      case 'portalWarp': this.column(e.fx, e.fz, '#8fb9c4'); this.column(e.x, e.z, '#8fb9c4'); break;
       case 'wallSlam': this.burst(e.x, 1, e.z, { n: 24, color: '#22e4ff', speed: 6, size: 0.2, life: 0.4 }); ctx.arena.barrierPulse(e.x, e.z); this.smokePuff(e.x, e.z, 8); break;
       case 'land': if (e.hard) { this.ring(e.x, 0.05, e.z, { r: 2.2, color: '#c8c8d8', life: 0.35, k: 1 }); this.smokePuff(e.x, e.z, 10); } break;
       case 'coverHit': ctx.arena.coverHit(ctx.coverIndex(e.uid)); this.burst(e.x, 1, e.z, { n: 8, color: '#ffd9a8', speed: 4, size: 0.15, life: 0.3 }); break;
@@ -217,7 +217,7 @@ export class VFX {
       case 'clonePop': this.smokePuff(e.x, e.z, 10, 1, ctx.glowOf(e.side)); break;
       case 'droneDestroyed': if (!e.quiet) this.burst(e.x, e.y, e.z, { n: 16, color: '#ffb070', speed: 6, size: 0.2, life: 0.4, grav: 9 }); else this.flash(e.x, e.y, e.z, { size: 0.8, color: '#7cff9b' }); break;
       case 'flurryHit': { const f = fp(e.side); if (f) this.slashMark(f, ctx.glowOf(e.side)); break; }
-      case 'absorb': this.float(e.x, 2.5, e.z, '+' + Math.round(e.amount) + ' EN', { color: '#c58bff', size: 0.8, kind: 'tag' }); break;
+      case 'absorb': this.float(e.x, 2.5, e.z, '+' + Math.round(e.amount) + ' EN', { color: '#8fb9c4', size: 0.8, kind: 'tag' }); break;
       case 'chaosEvent': break;
       case 'interrupt': { const f = fp(e.side); if (f) this.float(f.x, 2.7, f.z, 'INTERRUPTED', { color: '#ff8080', size: 0.85, kind: 'tag' }); break; }
       case 'armor': { const f = fp(e.side); if (f) this.flash(f.x, 1.3, f.z, { size: 1.6, color: '#ffae5c', life: 0.12 }); break; }
@@ -364,12 +364,12 @@ export class VFX {
           }`,
       })));
       disc.rotation.x = -Math.PI / 2; disc.position.y = 0.06; g.add(disc); g.userData.disc = disc;
-      const core = new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 16), new THREE.ShaderMaterial({
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 16), new THREE.ShaderMaterial({
         transparent: true, uniforms: { color: { value: new THREE.Color(col).multiplyScalar(2) } },
         vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
         fragmentShader: 'uniform vec3 color; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 3.0); gl_FragColor = vec4(color * f, 1.0); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
       }));
-      core.position.y = 1.3; g.add(core); g.userData.core = core;
+      core.position.y = 3; g.add(core); g.userData.core = core;
     } else if (z.k === 'field') {
       // a crackling patch of scorched, charged ground (no dome): the arcs carry the effect
       const dome = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.ShaderMaterial({
@@ -452,6 +452,14 @@ export class VFX {
     if (o.userData.endF) this.scene.remove(o.userData.endF);
     if (o.userData.rock) this.scene.remove(o.userData.rock);
     o.traverse((c) => { if (c.geometry && c.geometry !== this.boxGeo) c.geometry.dispose(); if (c.material && !this.isCached(c.material)) c.material.dispose(); });
+  }
+  // Remove everything a match left behind.
+  clear() {
+    for (const map of [this.projectiles, this.beams, this.zones, this.drones, this.pickups]) { for (const o of map.values()) this.dispose(o); map.clear(); }
+    for (const p of [this.rings, this.flashes, this.debris]) for (const m of p.items) m.visible = false;
+    for (const L of this.lights) L.l.intensity = 0;
+    for (const b of this.bolts) this.scene.remove(b);
+    this.bolts = []; this.floaters = []; this.glow.life.fill(0); this.smoke.life.fill(0);
   }
   isCached(m) { for (const v of this.matCache.values()) if (v === m) return true; return false; }
 
@@ -639,7 +647,7 @@ export class VFX {
       if (f.burn && Math.random() < 0.7) this.glow.spawn(f.x + rand(-0.3, 0.3), f.y + rand(0.2, h * 0.8), f.z + rand(-0.3, 0.3), rand(-0.3, 0.3), rand(1.5, 3), rand(-0.3, 0.3), tmpC.set(Math.random() < 0.5 ? '#ff8a3c' : '#ffd23f'), rand(0.2, 0.4), rand(0.3, 0.5), -1, 1);
       if (f.rg && Math.random() < 0.4) this.glow.spawn(f.x + rand(-0.5, 0.5), f.y + rand(0, 0.5), f.z + rand(-0.5, 0.5), 0, rand(1, 2), 0, tmpC.set('#7cff9b'), 0.18, 0.8, 0, 0.5);
       if (f.rage && Math.random() < 0.4) this.glow.spawn(f.x + rand(-0.4, 0.4), f.y + rand(0, h), f.z + rand(-0.4, 0.4), 0, rand(0.5, 1.5), 0, tmpC.set('#ff2a2a'), 0.25, 0.4, 0, 1);
-      if (f.abs && Math.random() < 0.5) { const a = Math.random() * 6.28; this.glow.spawn(f.x + Math.sin(a) * 1.4, f.y + rand(0.3, 1.8), f.z + Math.cos(a) * 1.4, -Math.sin(a) * 3, 0, -Math.cos(a) * 3, tmpC.set('#c58bff'), 0.14, 0.45, 0, 0.5); }
+      if (f.abs && Math.random() < 0.5) { const a = Math.random() * 6.28; this.glow.spawn(f.x + Math.sin(a) * 1.4, f.y + rand(0.3, 1.8), f.z + Math.cos(a) * 1.4, -Math.sin(a) * 3, 0, -Math.cos(a) * 3, tmpC.set('#8fb9c4'), 0.14, 0.45, 0, 0.5); }
       if (f.dil && Math.random() < 0.3) { const a = Math.random() * 6.28; this.glow.spawn(f.x + Math.sin(a) * 1, f.y + 2.2, f.z + Math.cos(a) * 1, Math.cos(a) * 1.2, -0.3, -Math.sin(a) * 1.2, tmpC.set('#9ab8ff'), 0.12, 0.7, 0, 0); }
       if (f.wet && Math.random() < 0.12) this.glow.spawn(f.x + rand(-0.3, 0.3), f.y + rand(0.3, h), f.z + rand(-0.3, 0.3), 0, -1, 0, tmpC.set('#58b6ff'), 0.06, 0.4, 9, 0);
       if (f.spd && (f.st === 'move' || f.st === 'attack') && Math.random() < 0.6) this.glow.spawn(f.x + rand(-0.3, 0.3), f.y + rand(0.2, h), f.z + rand(-0.3, 0.3), 0, 0, 0, ctx.glowColor(i), 0.12, 0.25, 0, 0);
@@ -649,5 +657,5 @@ export class VFX {
   }
 }
 
-export const PICKUP_COLORS = { heal: '#7cff9b', energy: '#58b6ff', ult: '#ff5edb', rage: '#ff3333', haste: '#ffe14a' };
+export const PICKUP_COLORS = { heal: '#7cff9b', energy: '#58b6ff', ult: '#e8b65c', rage: '#ff3333', haste: '#ffe14a' };
 export const PICKUP_NAMES = { heal: '+HEALTH', energy: 'FULL ENERGY', ult: '+ULTIMATE', rage: 'RAGE', haste: 'HASTE' };

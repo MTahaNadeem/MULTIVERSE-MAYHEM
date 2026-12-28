@@ -55,6 +55,12 @@ export class FighterAnimator {
     ch.play('Idle_Loop', { loop: true, fade: 0.01 });
   }
 
+  // Drop whatever was playing and stand.
+  rest() {
+    this.mode = null; this.modeKey = ''; this.air = false; this.landT = this.flinch = this.flinchV = this.leanF = this.leanS = this.hipYaw = this.guardW = 0; this.proc = null; this.castFired = false; this.lastMv = null;
+    this.ch.stopAllExcept(['Idle_Loop'], 0.15); this.ch.play('Idle_Loop', { loop: true, fade: 0.1 });
+  }
+
   // Called for sim events that concern this fighter.
   onHit(e) {
     this.flinchV += (e.heavy || e.kb > 6 ? 9 : 5); this.hitSide = (this.hitSide + 1) % 2;

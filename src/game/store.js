@@ -1,5 +1,6 @@
 // Browser storage for one viewer's settings, records and custom fighters. Storage can be
 // missing or full; every call fails soft and the game works without it.
+import { slots, issues, packaged } from '../models/files.js';
 import { FIGHTERS } from '../data/fighters.js';
 import { sanitizeFighter } from '../data/custom.js';
 
@@ -9,7 +10,7 @@ function save(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); re
 
 export const DEFAULT_SETTINGS = {
   quality: 'high', lang: 'en', damageNumbers: true, shake: 1, camera: 'steady', watermark: '@your_channel',
-  volume: { master: 0.8, music: 0.5, sfx: 0.9 }, attract: true, speed: 1,
+  volume: { master: 0.8, music: 0.6, env: 0.7, voice: 0.7, sfx: 0.9, ui: 0.7 }, attract: true, speed: 1,
 };
 
 export const store = {
@@ -19,9 +20,12 @@ export const store = {
   customFighters() { const list = load('fighters', []); return Array.isArray(list) ? list.map((f, i) => sanitizeFighter(f, i + 1)).filter(Boolean) : []; },
   saveCustomFighters(list) { return save('fighters', list); },
   roster() {
-    const custom = this.customFighters();
-    const ids = new Set(custom.map((f) => f.id));
-    return [...FIGHTERS.filter((f) => !ids.has(f.id)), ...custom];
+    const custom = this.customFighters(), ids = new Set(custom.map((f) => f.id));
+    const extra = [...packaged.values()].filter((f) => !ids.has(f.id)); extra.forEach((f) => ids.add(f.id));
+    return [...FIGHTERS.filter((f) => !ids.has(f.id)), ...custom, ...extra].filter((f) => !issues.has(f.id)).map((f) => {
+      const m = slots.get(f.id);
+      return m ? { ...f, name: m.label || f.name, look: { ...f.look, height: m.height / 1.8 }, hitbox: { ...m.hitbox } } : f;
+    });
   },
 
   records() { return load('records', { fighters: {}, matches: [] }); },

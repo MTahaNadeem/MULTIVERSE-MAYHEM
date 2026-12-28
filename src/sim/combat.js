@@ -215,7 +215,7 @@ function parry(w, att, tgt) {
 
 function dealDamage(w, att, tgt, dmg) {
   const before = tgt.hp;
-  tgt.hp = Math.max(0, tgt.hp - Math.max(0, dmg));
+  tgt.hp = Math.max(w.settings.training ? 1 : 0, tgt.hp - Math.max(0, dmg));
   const real = before - tgt.hp;
   tgt.stats.dmgTaken += real;
   if (att && att !== tgt) att.stats.dmgDealt += real;

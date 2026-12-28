@@ -20,7 +20,40 @@ export const TOON = {
   rimColor: { value: new THREE.Color(1.0, 0.93, 0.8) },
   rimStrength: { value: 0.35 },
   shadowTint: { value: new THREE.Color(0.62, 0.66, 0.86) },
+  // soft light from the camera's side, so faces read when the sun is behind a fighter
+  fillColor: { value: new THREE.Color(0, 0, 0) },
+  fillDir: { value: new THREE.Vector3(0.35, 0.35, 0.87) }, // in view space
 };
+
+// Lets a fighter arrive and leave like leaves on the wind: a noise pattern eats the surface away
+// (u.value 0 = solid, 1 = gone) with a warm edge. Works on any three.js material.
+// unit: metres per unit of the mesh's own coordinates.
+export function addWisp(m, u, unit = 1) {
+  const before = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m);
+  const k = { value: unit };
+  m.onBeforeCompile = (sh, r) => {
+    before?.call(m, sh, r);
+    sh.uniforms.uWisp = u; sh.uniforms.uWispUnit = k;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform float uWisp; uniform float uWispUnit; varying vec3 vRest;
+        float wh(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+        float wn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(wh(i), wh(i + vec3(1,0,0)), f.x), mix(wh(i + vec3(0,1,0)), wh(i + vec3(1,1,0)), f.x), f.y),
+                     mix(mix(wh(i + vec3(0,0,1)), wh(i + vec3(1,0,1)), f.x), mix(wh(i + vec3(0,1,1)), wh(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        float wispEdge = 0.0;
+        if (uWisp > 0.001) {
+          vec3 wp = vRest * uWispUnit; float wv = wn(wp * 7.0) * 0.65 + wn(wp * 23.0) * 0.35;
+          float cut = uWisp * 1.1 - 0.05; if (wv < cut) discard;
+          wispEdge = 1.0 - smoothstep(0.0, 0.07, wv - cut);
+        }`)
+      .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(1.0, 0.78, 0.42), wispEdge * 0.85);\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => (key ? key() : '') + '+wisp';
+  return m;
+}
 
 // Recolour helpers used in the fragment shader: hue rotation and saturation/value scaling,
 // so one outfit texture can be dyed per fighter.
@@ -73,9 +106,9 @@ export function toonFrom(src, opts = {}) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uHSV = m.userData.uHSV; sh.uniforms.uTint = m.userData.uTint; sh.uniforms.uFlash = m.userData.uFlash; sh.uniforms.uColorize = m.userData.uColorize;
     for (const k of ['uDyeA', 'uDyeATo', 'uDyeB', 'uDyeBTo']) sh.uniforms[k] = m.userData[k];
-    sh.uniforms.rimColor = TOON.rimColor; sh.uniforms.rimStrength = TOON.rimStrength; sh.uniforms.shadowTint = TOON.shadowTint;
+    sh.uniforms.rimColor = TOON.rimColor; sh.uniforms.rimStrength = TOON.rimStrength; sh.uniforms.shadowTint = TOON.shadowTint; sh.uniforms.fillColor = TOON.fillColor; sh.uniforms.fillDir = TOON.fillDir;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + RECOLOR_GLSL + '\nuniform vec3 rimColor; uniform float rimStrength; uniform vec3 shadowTint;')
+      .replace('#include <common>', '#include <common>\n' + RECOLOR_GLSL + '\nuniform vec3 rimColor; uniform float rimStrength; uniform vec3 shadowTint; uniform vec3 fillColor; uniform vec3 fillDir;')
       .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = recolor(diffuseColor.rgb);')
       .replace('#include <opaque_fragment>', `
         // cool the shadowed side a little (anime-style coloured shadows) and add a rim light
@@ -85,6 +118,7 @@ export function toonFrom(src, opts = {}) {
         outgoingLight = mix(outgoingLight * shadowTint * 1.25, outgoingLight, smoothstep(0.35, 0.8, lit));
         float fres = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
         outgoingLight += rimColor * fres * rimStrength * ${rim.toFixed(2)} * diffuseColor.rgb * 1.6;
+        outgoingLight += diffuseColor.rgb * fillColor * (0.3 + 0.7 * max(0.0, dot(normal, normalize(fillDir))));
         outgoingLight += uFlash;
         #include <opaque_fragment>`);
   };

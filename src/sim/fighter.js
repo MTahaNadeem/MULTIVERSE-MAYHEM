@@ -25,8 +25,9 @@ export class Fighter {
     this.transformAb = def.transform ? buildAbility(def.transform) : null;
     this.passives = def.passives || [];
     const look = def.look || {};
-    this.baseRadius = (0.4 + 0.12 * (look.bulk ?? 1)) * hc.size;
-    this.baseHeight = 1.8 * (look.height ?? 1) * hc.size;
+    // an imported model can bring its own hitbox (metres); otherwise it follows the fighter's build
+    this.baseRadius = (def.hitbox?.radius ?? 0.4 + 0.12 * (look.bulk ?? 1)) * hc.size;
+    this.baseHeight = (def.hitbox?.height ?? 1.8 * (look.height ?? 1)) * hc.size;
     this.pos = { x: 0, y: 0, z: 0 }; this.vel = { x: 0, y: 0, z: 0 };
     this.facing = 0; this.ult = 0; this.aimSkill = 0.75; this.faceYaw = null;
     this.stats = { dmgDealt: 0, dmgTaken: 0, hits: 0, attacks: 0, blocks: 0, parries: 0, dodges: 0, perfectDodges: 0, counters: 0, ults: 0, abilities: 0, maxCombo: 0, grabs: 0, transforms: 0, reflects: 0 };
