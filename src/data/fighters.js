@@ -2,7 +2,7 @@
 // (saved in the browser), and imported fighter JSON uses exactly this shape.
 // stats are used as-is in Power Scaling mode and normalised in Balanced mode, where `balance`
 // (default 1) replaces power: a damage multiplier tuned from tests/run-sims.mjs results.
-export const ROSTER_SLOTS = 40; // 28 built in, room for your own
+export const ROSTER_SLOTS = 64; // 28 built in, room for your own
 
 export const FIGHTERS = [
   {

@@ -1,7 +1,8 @@
 // Headless AI-vs-AI simulation tests. Runs every pairing in every mode and checks for
 // infinite fights, frozen AI, repeated attacks, broken damage accounting, NaN positions,
 // winner detection and determinism. Usage: node tests/run-sims.mjs [--quick] [--seeds N]
-import { writeFileSync } from 'node:fs';
+import { sanitizeFighter } from "../src/data/custom.js";
+import { readFileSync, writeFileSync } from 'node:fs';
 import { Match } from '../src/sim/match.js';
 import { FIGHTERS } from '../src/data/fighters.js';
 import { detectHighlights } from '../src/sim/highlights.js';
@@ -68,7 +69,16 @@ function runMatch(a, b, settings) {
 
 const t0 = Date.now();
 const results = [];
-const roster = FIGHTERS;
+function packagedRoster() {
+  const read = (name) => JSON.parse(readFileSync(new URL('../assets/characters/' + name, import.meta.url), 'utf8'));
+  return read('index.json').characters.map(id => read(id+'/character.json')).filter(row => row.import && row.fighter).map(row => {
+    const d = sanitizeFighter(row.fighter);
+    d.look.height = row.import.height / 1.8;
+    d.hitbox = row.import.hitbox;
+    return d;
+  });
+}
+const roster = argv.includes('--packaged') ? packagedRoster() : FIGHTERS;
 for (const mode of MODES) {
   for (const diff of DIFFS) {
     for (let i = 0; i < roster.length; i++) {
@@ -145,5 +155,5 @@ for (const [id, d] of Object.entries(dec)) {
 }
 const report = lines.join('\n');
 console.log(report);
-writeFileSync(new URL('./last-report.txt', import.meta.url), report + '\n');
+writeFileSync(new URL(argv.includes('--packaged') ? './private-report.txt' : './last-report.txt', import.meta.url), report + '\n');
 process.exitCode = withIssues.length || !deterministic ? 1 : 0;

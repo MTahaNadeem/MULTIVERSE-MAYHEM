@@ -1,0 +1,108 @@
+{
+  "id": "superman",
+  "credit": {
+    "author": "nitwit.friends (https://sketchfab.com/nitwit.friends)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/hatch-superman-e023b533044a4c37a8f899c9517c9804",
+    "title": "Hatch Superman"
+  },
+  "import": {
+    "files": [
+      "model.glb"
+    ],
+    "actions": {},
+    "bones": {},
+    "height": 1.95,
+    "outline": false,
+    "portrait": "data:image/webp;base64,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",
+    "hitbox": {
+      "radius": 0.35,
+      "height": 1.95
+    }
+  },
+  "name": "Superman",
+  "fighter": {
+    "id": "superman",
+    "name": "Superman",
+    "style": "Kryptonian protector",
+    "personality": "ADAPTIVE",
+    "description": "Use Heat Vision and Freeze Breath to set up Kryptonian Comet.",
+    "stats": {
+      "hp": 1200,
+      "power": 1.2,
+      "defense": 1.15,
+      "speed": 6.4,
+      "intelligence": 0.7,
+      "reaction": 0.75,
+      "energyRegen": 6,
+      "balance": 1.3
+    },
+    "look": {
+      "body": "#0a9396",
+      "accent": "#e9d8a6",
+      "skin": "#c68642",
+      "glow": "#ffd166",
+      "height": 1.05,
+      "bulk": 1.05,
+      "head": "ponytail",
+      "hair": "#3d2b1f",
+      "extra": [
+        "cape"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "beam",
+        "name": "Heat Vision",
+        "damage": 165,
+        "duration": 0.7,
+        "color": "#ff9f1c",
+        "tags": [
+          "energy",
+          "beam",
+          "fire"
+        ],
+        "desc": "Twin beams of sunlight from her eyes."
+      },
+      {
+        "mech": "ice",
+        "name": "Freeze Breath",
+        "damage": 50,
+        "freeze": 1.2,
+        "color": "#caf0f8",
+        "desc": "A freezing breath that locks the opponent in ice."
+      },
+      {
+        "mech": "shockwave",
+        "name": "Sonic Clap",
+        "damage": 100,
+        "radius": 5,
+        "color": "#ffd166",
+        "desc": "Drops out of the sky. The landing knocks everyone back."
+      },
+      {
+        "mech": "regen",
+        "name": "Solar Recovery",
+        "amount": 150,
+        "color": "#ffd166",
+        "desc": "Soaks up light to heal."
+      }
+    ],
+    "ultimate": {
+      "mech": "meteor",
+      "name": "Kryptonian Comet",
+      "radius": 3.6,
+      "damage": 300,
+      "delay": 1.2,
+      "track": 0.5,
+      "castTime": 0.6,
+      "color": "#ffd166",
+      "tags": [
+        "energy",
+        "meteor"
+      ],
+      "desc": "Flies out of sight, then comes down like a falling star."
+    },
+    "transform": null
+  }
+}

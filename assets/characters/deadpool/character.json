@@ -1,0 +1,108 @@
+{
+  "id": "deadpool",
+  "credit": {
+    "author": "Sapx (https://sketchfab.com/andychannel)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/deadpool-rigged-fa3d85fb402549119ea1fa7a72479056",
+    "title": "DEADPOOL RIGGED"
+  },
+  "import": {
+    "files": [
+      "model.glb"
+    ],
+    "actions": {},
+    "bones": {
+      "Head": "spine006_06",
+      "neck_01": "spine004_04"
+    },
+    "height": 1.87,
+    "outline": false,
+    "portrait": "data:image/webp;base64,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",
+    "hitbox": {
+      "radius": 0.3,
+      "height": 1.87
+    }
+  },
+  "name": "Deadpool",
+  "fighter": {
+    "id": "deadpool",
+    "name": "Deadpool",
+    "passives": [
+      "lastStand"
+    ],
+    "style": "Regenerating mercenary",
+    "personality": "UNPREDICTABLE",
+    "description": "Use Healing Factor and Double Tap to set up Maximum Effort.",
+    "stats": {
+      "hp": 1150,
+      "power": 1.05,
+      "defense": 0.9,
+      "speed": 6.8,
+      "intelligence": 0.65,
+      "reaction": 0.75,
+      "energyRegen": 6.5,
+      "balance": 1.45
+    },
+    "look": {
+      "body": "#ffb703",
+      "accent": "#023047",
+      "skin": "#c58c85",
+      "glow": "#fb8500",
+      "height": 1.02,
+      "bulk": 1,
+      "head": "bucket",
+      "hair": "#023047",
+      "extra": [
+        "shades",
+        "blades"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "regen",
+        "name": "Healing Factor",
+        "amount": 200,
+        "duration": 4,
+        "cooldown": 14,
+        "color": "#80ffdb",
+        "desc": "Heals from anything. Complains the whole time."
+      },
+      {
+        "mech": "projectile",
+        "name": "Double Tap",
+        "count": 4,
+        "spread": 0.2,
+        "damage": 30,
+        "speed": 32,
+        "color": "#fb8500",
+        "desc": "Two blasters, no aiming."
+      },
+      {
+        "mech": "teleport",
+        "name": "Teleporter",
+        "mode": "flank",
+        "color": "#fb8500",
+        "desc": "A teleport belt he definitely paid for."
+      },
+      {
+        "mech": "fireExplosion",
+        "name": "Frag Grenade",
+        "count": 3,
+        "spread": 1.6,
+        "damage": 62,
+        "radius": 2.2,
+        "color": "#fb8500",
+        "desc": "Juggles three grenades. Drops all three."
+      }
+    ],
+    "ultimate": {
+      "mech": "flurry",
+      "name": "Maximum Effort",
+      "hits": 10,
+      "damage": 240,
+      "color": "#ffd166",
+      "desc": "Both swords out, no plan at all."
+    },
+    "transform": null
+  }
+}

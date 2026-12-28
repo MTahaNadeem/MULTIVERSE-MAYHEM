@@ -22,7 +22,7 @@ export const store = {
   roster() {
     const custom = this.customFighters(), ids = new Set(custom.map((f) => f.id));
     const extra = [...packaged.values()].filter((f) => !ids.has(f.id)); extra.forEach((f) => ids.add(f.id));
-    return [...FIGHTERS.filter((f) => !ids.has(f.id)), ...custom, ...extra].filter((f) => !issues.has(f.id)).map((f) => {
+    return [...extra, ...custom, ...FIGHTERS.filter((f) => !ids.has(f.id))].filter((f) => !issues.has(f.id)).map((f) => {
       const m = slots.get(f.id);
       return m ? { ...f, name: m.label || f.name, look: { ...f.look, height: m.height / 1.8 }, hitbox: { ...m.hitbox } } : f;
     });

@@ -44,6 +44,9 @@ assetManager.setURLModifier(localAsset);
 const loader = new GLTFLoader(assetManager);`)
     .replace("new THREE.TextureLoader()","new THREE.TextureLoader(assetManager)"),
     loader:'js'}));
+  build.onLoad({filter:/[\\/]models[\\/](files|studio)\.js$/},({path:filename})=>({
+    contents:"import { localAsset } from '../render/character.js'; const packagedFetch = url => fetch(localAsset(url));\n"+
+      fs.readFileSync(filename,'utf8').replaceAll('import.meta.url',"'file:///src/models/files.js'").replaceAll('fetch(new URL(', 'packagedFetch(new URL('),loader:'js'}));
   build.onLoad({filter:/[\\/]render[\\/]roster-models\.js$/},()=>({contents:read('src/render/roster-models.js')
   .replace('import { ASSETS }',"import { ASSETS, localAsset }")
   .replaceAll('fetch(new URL(', 'fetch(localAsset(new URL(')

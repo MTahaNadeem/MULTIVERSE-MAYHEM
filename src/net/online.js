@@ -15,7 +15,15 @@ import { store } from '../game/store.js';
 const ONLINE_FORMATS = ['1v1', '2v2', 'ffa3', 'ffa4', 'coop'];
 const LOCAL_DEVICES = DEVICES.filter(([d]) => d !== 'ai');
 const cleanName = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 20) : '') || 'Player';
-const fighter = (id) => FIGHTERS.find((f) => f.id === id);
+import { packaged, slots } from '../models/files.js';
+// Room messages carry only IDs. Peers need the same packaged version.
+function roomRoster() {
+  return [...packaged.values()].filter(d => slots.has(d.id)).map(d => {
+    const model = slots.get(d.id);
+    return { ...d, hitbox: { ...model.hitbox }, look: { ...d.look, height: model.height / 1.8 } };
+  }).concat(FIGHTERS);
+}
+const fighter = (id) => roomRoster().find((f) => f.id === id);
 const myPeer = (room) => room.peers().find((p) => p.isMe && p.sameTab)?.peer;
 
 let provider = null, providerTried = false;
@@ -82,7 +90,7 @@ async function hostGame(app, prov, nick) {
 function fitHostSlots(net) {
   const c = net.cfg, F = FORMATS[c.format], teams = F.teams(c.heroes);
   const old = c.slots, used = new Set(old.map((s) => s.id));
-  const free = shuffle(FIGHTERS.filter((f) => !used.has(f.id)));
+  const free = shuffle(roomRoster().filter((f) => !used.has(f.id))).sort((a,b) => Number(packaged.has(b.id))-Number(packaged.has(a.id)));
   c.slots = teams.map((t, i) => ({ team: t, id: old[i]?.id || (free.shift() || FIGHTERS[i % FIGHTERS.length]).id, who: old[i]?.who || 'a', difficulty: F.boss && i === teams.length - 1 ? 'hard' : old[i]?.difficulty || 'normal' }));
   if (F.boss) c.slots[c.slots.length - 1].who = 'a';
 }
@@ -124,7 +132,7 @@ function hostLobby(app) {
     const d = fighter(s.id), remote = !s.who.startsWith('h:') && s.who !== 'a';
     const label = F.boss ? (s.team === 0 ? `HERO ${i + 1}` : 'BOSS') : c.format.startsWith('ffa') || c.format === '1v1' ? `FIGHTER ${i + 1}` : `TEAM ${s.team + 1}`;
     return h('div', { class: 'slot', style: { '--tc': TEAM_COLORS[s.team % 8] } }, h('div', { class: 'teamtag' }, label),
-      h('button', { class: 'who', type: 'button', disabled: remote, onclick: () => app.picker(s.id, (id) => { s.id = id; rerender(); }, rerender) },
+      h('button', { class: 'who', type: 'button', disabled: remote, onclick: () => app.picker(s.id, (id) => { if (!fighter(id)) { toast('Choose a fighter included in both copies of the game.'); } else s.id = id; rerender(); }, rerender) },
         app.face(d, 'small'), h('div', {}, h('b', {}, d.name), h('span', {}, remote ? 'their pick' : d.style))),
       field('Controlled by', select(whoOptions(i), s.who, (v) => { for (const o of c.slots) if (o !== s && o.who === v && v !== 'a') o.who = 'a'; s.who = v; rerender(); })));
   };
@@ -176,7 +184,7 @@ function startHostMatch(app) {
 async function joinGame(app, prov, code, nick) {
   let room;
   try { room = await prov.join('mm-' + code); } catch (e) { toast('Could not join: ' + (e.code || e.message)); return; }
-  const net = app.net = { role: 'client', room, code, nick, pick: shuffle(FIGHTERS)[0].id, device: 'kbA', n: 0, hostPeer: null, view: 'lobby', sig: '' };
+  const net = app.net = { role: 'client', room, code, nick, pick: shuffle(roomRoster())[0].id, device: 'kbA', n: 0, hostPeer: null, view: 'lobby', sig: '' };
   room.presence({ mmp: { name: nick, pick: net.pick } }).catch(() => {});
   net.unsub = room.onPeers(() => { if (app.net === net) clientUpdate(app, net); });
   net.tick = (dt, inp) => {
@@ -238,7 +246,7 @@ function clientLobby(app) {
     h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Your controls'),
       chips(LOCAL_DEVICES.map(([d, l]) => [d, l]), net.device, (v) => { net.device = v; }), h('p', { class: 'sub', style: { marginTop: '8px' } }, app.input.help(net.device, false))),
     h('h3', {}, 'Your fighter'),
-    h('div', { class: 'grid' }, FIGHTERS.map((d) => h('button', { class: 'card' + (d.id === net.pick ? ' sel' : ''), type: 'button', onclick: () => setPick(d.id) },
+    h('div', { class: 'grid' }, roomRoster().map((d) => h('button', { class: 'card' + (d.id === net.pick ? ' sel' : ''), type: 'button', onclick: () => setPick(d.id) },
       app.face(d, 'sw'), h('div', { class: 'nm' }, d.name), h('div', { class: 'st' }, d.style)))),
     h('p', { class: 'sub' }, 'Online games use the built-in fighters so everyone has the same roster.'),
   ));

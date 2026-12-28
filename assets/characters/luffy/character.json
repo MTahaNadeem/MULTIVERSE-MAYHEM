@@ -1,0 +1,120 @@
+{
+  "id": "luffy",
+  "credit": {
+    "author": "Godfrey (https://sketchfab.com/godfreywilliamsofficial)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/monkey-d-luffy-3e4a93a4043e4f9ca38295cfd0407c36",
+    "title": "Monkey D. Luffy"
+  },
+  "import": {
+    "files": [
+      "model.glb"
+    ],
+    "actions": {},
+    "bones": {
+      "Head": "spine006_92",
+      "neck_01": "spine004_94"
+    },
+    "height": 1.77,
+    "outline": false,
+    "portrait": "data:image/webp;base64,UklGRuQeAABXRUJQVlA4WAoAAAAwAAAA7wAAKwEASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZBTFBIXwMAAAEnIBBI4WYXEREG7di26zbSBcgAIIMBwBQCQEsIgABO/kn1i7g4156v6Yj+T4D88/8////vz/B5nh+Px8Oazxd+W6Mz5MRfRmfE58DfRxM6bo0GdNz8pNdxeyVXMPGgljB1Y9bnVMcrYXKmFTDds2rzMqkEhRunrqFSClDpGRUdmdHQAc8nQWnm07XAswlQu7MpejKbrgeeS4Dig0vRVLk0TfBUhqrMJEA3k6LME+nKdh4ByjOPog08mjpPY6jbaUB9ZhH0gUVZwJNoZo0FdrMODgFWpRUyh/LtulaAp9C+VDuFsUT+dlWzQKGv4czyDJpZ1xobg7bGbtbBoJs1vlbVWYXq1sOq9WEV8H5YBbwfK4WlgPphFVCjVUCNbolEAEB0VqFGfZ0E8HbKXuCZdZ1g6jV1UN0UdXB1ejq4VtGaOsh6LamDbBalCWxPUXqCrRelL5DNXpR2cM1etHZQfX6I2gSi9XSiN4FmPZ1oTiBZTye6Axi+zw/R35d754csmbD6Hg5Zs6wnq7TlNtkWKWbJj9W8rPt4r+UWEpHH+R42/To8fj7P83wZ86dJk3C9zGqaPJdhFjTvVIKqTKUAtVu1FS1PULkAJ0PJ1h2ThizSlLjkuWwiQYlw7XAiUlRUMqPKz92gXc/Bxv/i0rCzkV8mDRuZpyJHxv1KFFQh3YdV13PawSrFaRsrkdcsx0v6nCpWHcyuOmVnlo4+Y2MW/DXDMRNJZsmEKuT7fYdZG7vrPscu3ZaFfrvL87tuqsI/3XQYEG7yVlWx6jDLW1XlvzJ8a9I93oLytdgtuMxq92QLxj3VgICbPb9y186v3ZX5jbtAL+H26Mi1+1AjtYCpkVmZA8/rE5OrY9UxPXNKAwojoxM6I58OrZ5M6lBbHZUEzZVJGqqQeaQO5ZFFGlAfOZxYMRJIHWvG5RKWfS52YuHqFgodS1e3TBpYvLpFTqxf/RIdFOMCHSSjugKaUdvggairgGl1mjoVVKcngeyhp7OBmgC6m5bCJ2vpfKAFhL2OYlZjtOsYjA4VCYyzikapqhiUoCGAs1dQzOqkdgUgfcxLrPK8xqrOG6wwLYC2n1XMarz2WYPXMSmAd55UiGFSM2sw81MCrCrUdrPylGbWoIYp4O4mBHJ+QiG3TbjI7X8FAFZQOCCOGQAA0GYAnQEq8AAsAT4pEohDIaEhEdhEyBgChLK3cLn4hAvP9B1+2Ke9flz7UlkfsX4z/onKL1H5pPLX/E+7n5pfsR7Dv0X/wfcA/T//Zf3r8ie5r+5HqA/oX9//Zj3h/+H+x3ui/w/qAf2H/h9Yt6AH7pem7+5Pwlf2b/lfuZ7T3/z9gD//+2vwRf85/GX9WvUh+vf1n8df3S8zH0P9Y/Hr90f818QTpv6y/b/7l+0v5UfMH+18KfiB/TeoF+G/xr+xf2D9p/7t+2fzb/CfpR/XfLH07+w+gF6a/MP73/hf2q/yf7s+vrq6d3/9z7gH8m/mn+H/M7/H/HX+W8Ez6N/aP9f/i/yZ+wD+Of0T/Q/3b9zf8j9H/7L/xP81/mf+5/wfZf+Tf23/d/539xP89///wC/jH8z/xH9y/cz/D//z/vfdj62v2i9hj9R/9z+do5B+3ZUMg404bsTHBxpw3YmODjThuxMcHGnDdiY4ONOG7ExwcacN17eT2l+2rNB0t/OjdqjWaN1DdiKmhA2Jw9PmXfxMkoQQWGtNKlXJIbEvcbl2eM6ZlRRPsbx7+SRCECxGmAk/Bh6tW6d+ETqGYJUNyK8wYyNe9bUgXWtCJ2vJBlK4iuLj1T2Z8gV4BDeIe398cIONMsQVxpQfGjzMFW2yiTV7vcvc+av9saEB+VE0/bxm129e1sjHA11OPcMh79CYPmdhDgxuEx+29wWx2h72heHtm6HnPZLgmny16iG4JWnptbfegTi1oCibRa/YAte3yR0kITpiRF8Cqo+TiHSKyVAqA//Yj6/1a2JadMPy+K525+fOF108qKPV2ACvvAuryFSQiSBpW8+7WNeSrl3tDiTTDWjnajXSriDJ5+HZUMRPeHyncMXLQy+Vj/mbKsB+LIPcfliLktNgGWV7ggE3ZUMg57slRJFZJIAenLHE7WQlk42YYHe6uDYmODiBcS5SzAbxIvvk+l0KmWpLickiruVDIOIATn9q0fdopUpWzSHXe/S8M9t0hpfxcH7dkaZIMis+Ee4Rqb3AZWuIwOJk6VDde/V23FJDpiofDWPMj7E2KCcXNOXwO7Exo2fttjzQBBdgy/O3lroibGUw0XWAAP7/440AAAAAAdv3EqAfecOhwv4/VmEcjj7FfI8nu5Yga+hT3+K+HMad69JhscAWB2uXbufKedC8O4/8Oqu/jTY7S3TOKxyR/hSidu6b5bXXPs2pJ/9e9fnMwxjbeMmh0vaynrNnaLH4auzph/YPPOQ4jW9De+tDoGvE4UV/Om7F+4JbDz8i8qjNwGioW5DFp3Ot/h4omG7fH6BMWtTveKV9Se0hT7wqnvRe0wqjLb4PgwbocG1VHKN3kHG5c46v5OMdCOffyn5DDjamc+TxW4O4WbeOKFyhZySv/jAGwyC2OjYlCZUSDqYL5w6CtiT8ddmLH5ytxuK/oLzZCP9Ondg0lJ+4DUZjbvwJLuLeGF30N0NBxWs8lz0qXJBVcIBLYz07Wi/05wnJDPgg4S2k6tc2K7CN9aHT3u8NNeEbgVfbA8INeNDjEX6lUG7T98CKqMaYAD64jrrfrjJG9z+ciknRtsacDXaiNK/xV/Ntds2VXuYbySYnaAgcQw+bO0elOPDfyzdJiPpq6YQZj5jtO8Bxpw+s53fa96axegMqcbKNuZ+vcNBaNDHGm5AXDa2+JcmRgFptpaq6fI9vz6eQ+RH/xYvsF/9+BuiyLKE19k1cBZeg9XxUi4XlAaz2EKaJMa870behxqWHAHGBC/kqF24YGLp1f3aozvV3hNadw7/QZubAZWoaBFmJNmiyTKUDkbhdGgrt+F3vkdGvi6JaGj3pIuiDNzUzsKF/HdLB1vaIwDLsesf2LgM98AC24VfjWgK+oKRRngv4K8MbYYBQnnKSXJnsZRD/harPkqqVCFvGGdUIxz/ulowQQW3MCpXkmAGDsdQMm9ue0HOszOQk7XXBaZ+zN6wU0VQzQbb8QLiWYkZ4ApOg9rnMLw9FNgHiKJtt7/xJL/J5eX7ZYaKZy6t0duGFpSz027vp1ixdGzKZXsIfKmZg7G3ks7bGDfiTXG+j1EZnu7UlwMkYp3WcGwDW7lRNru7YPpouELHaB7qUKcg8iyevUv2y5gDxpsdDyH1m1fQtbeaqFE5TV17L0Lg3+w++Yi6EPQoGO7zHi63V7cZXqkW6qRXMJtCXw7EB3hypUO3do/+7fsk2xxm4bOaF0ji+065ZhF0v0yyMTdkZJPGh3MrZg0LZjGeZJ2KQ7444VV2nIO4JjBE5fxzYjbMQI0CAKCbh/GzIea2QoiHM9o+DC+G1utqIc12pfiZooPKGPUZvoY04ktOgkZmEOTBH0SN/fetsN7eK9wuIGa6E6SAaDqkpBEI1UW6/dprtRwarq9VZKek+0AFNE9bZVBgoCggb0DKfWEYtD4RX38xBJRZ4BZkVCT80r5hVo9BFPWYCiWWUQVSz8AdyqkdXMBuBgxAvqoCSs9e1d9LUXBRcdqwV3IHha6AwXni7qYypeipNwiA4TN4/DVNuHRRuE+VFtW5HnXXZF6hi6MwDx8CNBpMZbLMZp/70mwKd/cxfYOv8kqptbjd36UXNossnaiWOPkx36DVIJ/k6V9jUUlKhMIrR8V2TIKy4MsoEzvClb9FsyvaU02xIMyW9ZdOdgSR2oZdYUCXPzcBXkM8o3vW5i05iQfVbXkiqHDyvtB53/MA68WTf8mcrkHAvpjq7WDMvqAC1mkwAnCZos/zq4MZXYvw7Cu0S3FmTC63yEhU+Qzu3gBZwiKpvn4z1Hgs/oBmnpky/9HZGfwzf8NXgpFPq9KOT/Mlfc9nFeNzXhplqL/Pf5GPem4Gf69y/FqKxSVzf2ZzHQT8em+VvEEZiKMyRscx6l9mN2dmA9PeKv/DIL/JZB7FnX2sHp7ZItVaxQ7WnNjGJzYZyq3yctfc++anHDAPH3xoX1cvz/+qk3qWwWjls6H4pxPvJxPk9kKWSGlMiXZZCWs6WQvHYKVEoGlyF9tyStZOIuG1McbTuNzSx5H5IFI3YjCrfwNV0XPlpqNGMpdfx8cjFe4hitH5/RTWwOMkbOrDsAGj0WWXz/JOCebCdNUYnsMwG4Nfph3fFj/iwVB7osZ68rDFz5wAQ4CBP6ddXV7TgpVi1Ogn7+8VCyH2I+52yH33GFi4iPVhPHNKZu/0uydkgM9OUbl+sjOVLVajstbdqD3MD69y4kFb0JaHKOMNQ0aCy/F0BznYV8My2tSEjqDCWg3encd5kBTa0BXFe6k7lIJmHppwr2pkxedOtsvRTTM3RTG6UzjVHeykxbEEgPpt1iscM/71tHNG0+ok8cWDhA/MGi+db+pmoZ7rMRCmb99JLZw7dAhTzjpej/aCCA3HO1RoG8j7yuBAWw7upbKwtcsmg186CjgJBYHWKhxynIWbSC6c0HPBqhcB797AGV90hKkXb1XvC2uqv12PivjV+mufZXFm2Xub2wGWa/Iu8vpoYySZufy0OsF+WkhQxfRLTlye6etiuA3GOAdsI3ke/QCx3FfDKUMcC02Vi1/PdasV/az43lt4d+pOD4tI5WcKTRxVTRFdPNG63itonOYfgpXFXZftWfdIaFgB9W//npx+eLmL63+K9CSZEGkXQBMvTaPVikqpgYEox/WyAwx5H/CW18E5Yh6OXkhOK9iRwUV3YF2JWriJJSCGFb9CJP3QscCFdZXW+lwA5BwNyS94A5Qv20FBm7lh1kUKcFvpgauu7vN2gwq3AhRDn5/IDZVTCYUTPJP+IK+g3Ywc4WQ7iXLqaQAmhqwTsqeNwNKXxD0ikyQ6s7HQm3niLlnI+j1//T5p2rbg2qNFsKPajOsfCj6yfp3a2onc//vHpM8R+jmXlzkLQy2XUu/lueE18EKZ4+RGMep/t5NO9+ll3hv+fyLyPdv6tmEL/EUjG+hz23kqLHAXnYIS+GoMlSMHxVTaBMTSZfnAdRWxq3r3o5aoPh2GKDffjp3BGvGGVORaLNTWRnI2gKgQ7/B5In+eEuCrO4lvKUkKSd1t2RpZ//kiYJ9XOUYoKbsLsfGLVrZY0eKc4AMEU2PINQVZLVWoVyJob8l/z2HtkzokWuCPgr63kBgfSMalToP0KNfbOKy/ME3Ymj6WEhCrRxdwUH0cZ2k5URbmewqbWDxMDHAkdayKAYPtvSzBfSZjGCcXler9PXVfCbWSx5oJnIUVxSGCy9Wlzs4vTG/s4UfbLMcXDq7c95/8dp9P1D4EdXS0eS319Nw84hKslOfp2s9Cs3ngfz5wBK1Objoy9tRxlCjlhl5IQQcWGQktIKedJi2slgMS3x3N4jK6HWG/U4hPUawiDDJE7ecvsCQDw/VwkNs16GL4lh/Eo6ZE9zNKwdSIHHJIV3ZRwTOkcqZrMOxcNONADi94gROsIyuCHSmXHvd1a4RcQt756Mhx9YjlQo3Gr5j85uc3k5R7sSVqrWHkDm3CQA7cxfKrfDTCCf2s95SK86VuRXoqICOHx4x/T8dyHKste+C+SH7nV2CkI12T3t7W0q+Qk0bD85xfyyVIc/TJtPhv/q+F5/zCaX5ZRK7/52tSC3by1XRNQIv1SrpDpzeBOaq6CUVsfasdrmwrsLe7h5Gj0ljI7qKrDhwm2XCg7dcQtnorYwZPB+UaNqWyjPITIQ6mAcHHYUNKf9OB7K7EGpCWC6920E9kt35C4KNK+2+tyMO7he0/vL0pMPo35Qn7wZRwoyZO6gbm+hez4/BOFYtzR8vwyQOVwBG+tK9GEqIH+1eDOh2sgRuByJWdmVED7TyYSJGQjRZGGMNDBxIgDgETZo6zqjmiHbOBr0t+Cv8pxSHhWVjx8YnVuppNoVeJmec2Zxi+GA1l38ztBnRsXrYLKKy6+iocKc6Bj4ONgI23zZ49roHaUA2zLaA6xVjBoBWZePfbU9OoiQEgtH1LYeWf7r1/f+pt8+xrHs4X9plfFFJZrD3/HXiM6+SoLHHKNachoD5EjQsxGefwA/wcgbHRAn/tJvC3JVsF3DsPnj33QKyYhRVpvBsdnkghGbh9p0Ry4HrcMMx9kp58ZkW2Qb86a1+UkV6jW9yMajZQooaQIl30omh90XJSGrqcU+g2o/g2MIjMgb4c8yvozdpv6Y/QnDtyAfjFIZ+bEaQQwg/1627X//q/e0Hgs+pVhMD4uKOhMVF/tqn8PUD3JEC3VBfocjeSHABcYRTj8YRdR2mjV4bUhu0kM7GBjwV6GvIb8Qb7uSADbzMAhOny/UV8M9dbhfLu8/eEvTg26It7rvR9022dp4wbSGfCyfEOwMTM5XOaGBrtK2IWw0z1kP3cZLyBf86GE7pCV0JDd0vtKdjCTjeMtHciYBE998XXumKWSqdahWVsAD2/sQ/4YwJ1i5pw55Zol0zMosXFMPCQXFCDUz8hKEUxZRMPdOGj1ImxUfu352xD7Iy4wZEFaoo16JIzD33DCzjLhBpbrkF/AovzXOc0nim9otzdRumIpR30uOTXBvJQiwhB1pxouPUOlq62iTymzs7UeoXum4RWGPAITrn8PfIZtIaWafTYe7I93Vil/+WaIzH3C6Y4FTYUnC1ZqMzj2KT4uUl23x1rBMMGvnxT+KP1fyn9XkoOp9Ad5Wr+MBC7/5zpdWqWrX862WICkzPxy2v7vFsPGdHaOd/aEy/km1arMvf12wH+OpDzd7C5bsTAqjx+cBpJEwgfMU+xy7BBlSnkzuG3RInmM9epw4H6PimwxySJA7eNEhc7KIIl4KJrTRGw7iniLpMDC+sxbmzkb1X9BjXuL4ftEK8XI4A5nuiPbTzEBrxK43K0Lgv/fBXQUcsyo7M7nkT4Ye1VCxSwwmheGUanNAyEq3LK+9szmPPTofPnKNDdqXrUu1Q+zINcx2w/aJyVNRGvrGYDQWSqCqKeTFn3UB2MgTnZPvg8SGw9UqboQucOIFqnytOjiPAi/aLXAgRs42A+/gm0D/J+506jfkbz29frLFHECZSABT//6xgAAAAEEMADjc8WeQeF2DYIYYh6qOfa2AuonKd0z+l6m3cipovJUZSZWE5vtY/rlkJljhbbKwPJHDLPs5g5vb5X1y4f6tcCTjodFVRTeJP0thcj8mCXoI0vf84tBxygb2nuuC5WtU7sER2XNLkEwKLFcgHeG6OCNB3eqREOjaqYEBE6rjGZL749W7aMrVR+mqrGqeFVjIkj1QXMLP7m+ObMgJk7eIwOgWpFfLh9qnslvEybQv5efPSVj8aQhC6ro8ciSvMk7sfnQoxofS1R/I5uo4OYlqvMqBsBMsbsaiswT8zzDyKFOSRFyh9RCTRzNwKE3zTvtS9CPYja6vuCGi0mEQ24GfZc8IoFlFdQgWRDXJd+H6CEFLavdgmD7MDhulaN3/uyOo4SF/n8xx3LHzVV5a3xUZlWJv1GeZ+wIk2kqTJ0kTPs1IvBphzaVaTkV/rocUIAS0bvsIUh70bX4JgJM4u29jAdhF7iBE71Lg7SMb3c44Ycrsm6zdQnoArXXLDiX9ic9aEvOpUI9vbo4nL+7P4UFpaeMg33ojjlZmwAUmm4h1ySrGaVCo7I9fxPHFC3hOvgSdJS4M/4+HdeLToOVDe8n3RL1FHoXqjSk62qUrWS+XMhKiGyyjljbzcl0tltB/U9VN8o8IlSCLo0duLosFTnplqh3f1uumE9wOYEIbuZ7wxjacGb3d0t9vjkJ/yIUokups579vlBra/y3QEYA8tOUNjV13+I9dsyoAvzxewvaGJvyOlIHpN75DFusslOn2direbPWGNezeX5oax+uNKSm2y0WiPksEd+5QpN20ANEIfNp2GlLmj4eVh6nOM6G9sRqvhgbLxX/MteUTYC7rNohUT5a6JLzDFzRF/xShVtmlYpW2qYBJlXVm5Gc4eO5DhBLRqYcWPDnSYV/DH1kbvz7cSd+2TCzDmVgWX9pixqsBogLO5qcs02j8h15gVJ0wvtVOLYK9VkW9c/Mt1CRUctncImtCzBnceBDX74s4anwfUSEOeC4bVCIwhGWYjBBcnwStClroK0XKvJdR+dmSAVdVHaN//QBs8YZdoiGAuJGmDr5ce4Zu0tHZPm8Q7g7zk1UhbWjt6HXWYqE1Ia5TKX2GpYB4G6SnxHW9izr/o0VKA04IgGNzGMXkSk+qjp0PZr8qIrODhZGR7FvWMB6DDmDyaCXBTUP5adVJt4NNiyqcz14xDs734CfjDtZJ3E1RmS5usqtfVkqqRBXke0hvOrYB0GQKZxWZrBk71ZjqqBIK/rhn/kJ7t54lnk3EE09xvaFfCU5ptXN6wD7OHSpRBKULlFhyetPIovht2unpr8SKe1NNkGvrcUZNQ0BuD2/5nvBL01/WYwt4ziPiimxdN+W1dF50tvBw96tRjlo+9mS1mZe8QgIpXnbQ62wUvTswvRPCmhH+4Ff0C4kALfj82UxoKAAArqpFyo7El5WLqeTwOFoU98ZWQ3ugXs5cmPtSHg+8c0Wc5l3g9MqWig02Tgl0w38FQE3MQ0wJWX8Ku39jCIO0bC0zKyjx5j9RTb9Pg82l1RBX4KcT8R+Df00pPWEmPd+d+y/8XOqXg14P8PSmwSkS28nYBmBCW4R5p8+kIqsDJUdRerHvRzo11X+wm8rT4RHqp00PZ9Ajz6LXZjotEW+QXaW8S1Yb08faa7++7L3HECxgmGw4lo2fF2LKhmGHzyLB/xAk9jNpJv+0WyyXyr9kJL5EcfmyaFGz4bu34BQqOoPET9jg9jiYGmm+xtPNUB20qMECurha1r61ir6zJ1tJ0wVKziRgCSnxllH5RpWfSRWfHz7isLD3VjcfE41Aa7h5FjhwhBW2XmLQfH5P/RJFplN0+QPpiABmlA2F26nv9x1SaS8AeoWHHfXTw3hRXyvsP6VA6tPOFQQ3JlU7gkczRy5H8kCZ+uI6CXCZsyJphuMTQj1UFipuuw8HscgKV0pSxyq5WmkAztcJxslw2N98cE9h3+Owdfan/O4RbDR88a4Vo9RT52lbF9pk1yimLe1zebA60oy708IKMYghY0XtCIYucQ06bGcGRpdRKsTh5bCjHFtISaI2r5aCWyr+5F3VA4kEvPR4IejPwzDpoZHhvAwSEW86A4Xa+7UtFafX0AFIS7ljjvbIp46G8tQbwI+xBI/zPD/4sMSH0q5dCJ9IgEVO5XNyRILTMH/ZJYS0s6A2RIMjNK+Z6Qw+TMNYrkk6tW3+CenML1dLW+7aObm0EhU2mkZaYVSi4L1YWueTtbrqpjJbgw4s5HPlQGQckpiVA1Zcu+z8rx8wRssOxUwm/7khQWl4tE30cSmewm7bqbNm/DruQn4BG19re/60JOYmsbb8yVH22MBzj02vqByhtOPZECk+LEehv9yDgvwPXr3v7OgcwJfuNF0AjqFlAgfgQdcONe7P5hslJXduyXSi9Bnd6HNfOPpAovUNCErKox16XvoeFDqjnrtQSIA4/wTR4/atHZjggQQrbQX21mQ7m6gdaaRAigiAAAVFp66jsI/+8PuJekYih2TeE8KoY+XdIl42P31hBTD864LXUlKoDW1v++TAuzGG2oDdQX/Q4FzVy0EujcKSQkBWc3wKsv0yxXz6l8xMwrARVRS6b63i6Hb6oVb5xgUXnGp+36iO8zMZqb0jHSwqQtv16RgW0aIG7Kqa+kPseC1ASilbArbqGXcLNbAhhRbFb3mWUpaQAmo23VaMKaKvX5Kmil/EQIA2wP5ZIVScLHAAAA=",
+    "hitbox": {
+      "radius": 0.33,
+      "height": 1.77
+    }
+  },
+  "name": "Monkey D. Luffy",
+  "fighter": {
+    "id": "luffy",
+    "name": "Monkey D. Luffy",
+    "style": "Straw Hat captain",
+    "personality": "AGGRESSIVE",
+    "description": "Use Gum-Gum Grab and Gum-Gum Pistol to set up Gum-Gum Bazooka.",
+    "stats": {
+      "hp": 1150,
+      "power": 1.1,
+      "defense": 1,
+      "speed": 6.9,
+      "intelligence": 0.5,
+      "reaction": 0.75,
+      "energyRegen": 6.5,
+      "balance": 1
+    },
+    "look": {
+      "body": "#f8f9fa",
+      "accent": "#e63946",
+      "skin": "#f1c27d",
+      "glow": "#ffbe0b",
+      "height": 0.98,
+      "bulk": 0.95,
+      "head": "chef",
+      "hair": "#111111",
+      "extra": [
+        "scarf"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "pull",
+        "name": "Gum-Gum Grab",
+        "range": 13,
+        "color": "#ffbe0b",
+        "tags": [
+          "pull",
+          "projectile",
+          "physical"
+        ],
+        "desc": "His arm stretches out and grabs you."
+      },
+      {
+        "mech": "projectile",
+        "name": "Gum-Gum Pistol",
+        "damage": 80,
+        "speed": 26,
+        "radius": 0.5,
+        "range": 14,
+        "color": "#e63946",
+        "tags": [
+          "physical",
+          "projectile"
+        ],
+        "desc": "A punch from across the roof."
+      },
+      {
+        "mech": "shockwave",
+        "name": "Gum-Gum Stamp",
+        "damage": 95,
+        "radius": 5,
+        "color": "#ffbe0b",
+        "desc": "Bounces up high and lands hard."
+      },
+      {
+        "mech": "reflect",
+        "name": "Gum-Gum Balloon",
+        "color": "#ffbe0b",
+        "desc": "Shots bounce right off him."
+      }
+    ],
+    "ultimate": {
+      "mech": "projectile",
+      "name": "Gum-Gum Bazooka",
+      "radius": 1.8,
+      "damage": 300,
+      "speed": 20,
+      "castTime": 0.9,
+      "color": "#e63946",
+      "tags": [
+        "physical",
+        "projectile",
+        "heavy"
+      ],
+      "desc": "Blows up his fist like a balloon and fires it."
+    },
+    "transform": {
+      "mech": "transform",
+      "name": "Gear Second",
+      "color": "#ffbe0b",
+      "speed": 1.2
+    }
+  }
+}

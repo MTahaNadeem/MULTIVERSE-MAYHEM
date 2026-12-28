@@ -1,0 +1,108 @@
+{
+  "id": "batman",
+  "credit": {
+    "author": "nitwit.friends (https://sketchfab.com/nitwit.friends)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/batman-rigged-hatchxr-d5bc7d94f9484df2be5029b2650f479e",
+    "title": "Batman Rigged (HatchXR)"
+  },
+  "import": {
+    "files": [
+      "model.glb"
+    ],
+    "actions": {},
+    "bones": {},
+    "height": 1.9,
+    "outline": false,
+    "portrait": "data:image/webp;base64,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",
+    "hitbox": {
+      "radius": 0.38,
+      "height": 1.9
+    }
+  },
+  "name": "Batman",
+  "fighter": {
+    "id": "batman",
+    "name": "Batman",
+    "passives": [
+      "quickCooldowns"
+    ],
+    "style": "Gotham detective",
+    "personality": "TACTICAL",
+    "description": "Use Batarang and Explosive Gel to set up Dark Knight Combo.",
+    "stats": {
+      "hp": 1050,
+      "power": 1,
+      "defense": 1.05,
+      "speed": 6.5,
+      "intelligence": 1,
+      "reaction": 0.85,
+      "energyRegen": 6.5,
+      "balance": 1.28
+    },
+    "look": {
+      "body": "#14213d",
+      "accent": "#4a4e69",
+      "skin": "#e0ac69",
+      "glow": "#fca311",
+      "height": 1.05,
+      "bulk": 1.05,
+      "head": "cowl",
+      "extra": [
+        "cape"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "projectile",
+        "name": "Batarang",
+        "count": 3,
+        "spread": 0.3,
+        "damage": 34,
+        "speed": 28,
+        "color": "#fca311",
+        "tags": [
+          "physical",
+          "projectile",
+          "slash"
+        ],
+        "desc": "Three wing-shaped darts."
+      },
+      {
+        "mech": "fireExplosion",
+        "name": "Explosive Gel",
+        "damage": 105,
+        "radius": 2.8,
+        "delay": 0.9,
+        "color": "#fca311",
+        "desc": "Sticks a charge to the floor. Then it goes off."
+      },
+      {
+        "mech": "invisibility",
+        "name": "Smoke Pellet",
+        "color": "#6c757d",
+        "desc": "Disappears in smoke."
+      },
+      {
+        "mech": "pull",
+        "name": "Grapnel",
+        "color": "#adb5bd",
+        "tags": [
+          "pull",
+          "projectile",
+          "physical"
+        ],
+        "desc": "Grappling line that drags the opponent in."
+      }
+    ],
+    "ultimate": {
+      "mech": "flurry",
+      "name": "Dark Knight Combo",
+      "hits": 9,
+      "damage": 230,
+      "color": "#fca311",
+      "desc": "Nine strikes, each one planned."
+    },
+    "transform": null
+  }
+}

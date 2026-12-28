@@ -1,3 +1,4 @@
+import { slots } from '../models/files.js';
 // Portraits taken from the fighters' own models: the same mesh, clothes and colours that fight.
 // Each is rendered once, kept in this browser and reused by selection, the fight display and the
 // results. Changing a fighter's look or model gives it a new portrait.
@@ -33,6 +34,8 @@ export class Portraits {
     return im.complete && im.naturalWidth ? im : null;
   }
   of(def, first = false) {
+    const asset = slots.get(def.id);
+    if (asset?.packaged && asset.portrait?.startsWith("data:image/webp;base64,")) { this.done.set(this.key(def), asset.portrait); return Promise.resolve(asset.portrait); }
     const k = this.key(def); if (this.done.has(k)) return Promise.resolve(this.done.get(k));
     if (this.jobs.has(k)) { const j = this.jobs.get(k); if (first) { const i = this.queue.indexOf(j); if (i > 0) { this.queue.splice(i, 1); this.queue.unshift(j); } } return j.promise; }
     const j = { k, def }; j.promise = new Promise((ok, no) => { j.ok = ok; j.no = no; }); this.jobs.set(k, j);
@@ -54,11 +57,12 @@ export class Portraits {
     const fv = pool.take(def); if (!fv) throw Error(def.name + ' has no model to photograph.');
     const c = this.camera, blob = fv.blob.visible; this.scene.add(fv.root); fv.blob.visible = false;
     const f = { st: 'idle', mv: null, at: 0, ct: 0, tm: 0, stt: 0, stride: 0, x: 0, y: 0, z: 0, sc: 1, tg: -1, tr: false, face: 0 };
-    for (let i = 0; i < 14; i++) fv.update(f, 1 / 24, { phase: 'fight' }, 2, null);
+    for (let i = 0; i < 14; i++) fv.update(f, 1 / 24, { phase: 'portrait' }, 2, null);
     fv.root.updateMatrixWorld(true);
     const head = new THREE.Vector3(), ch = fv.ch, tall = 1.83 * (def.look?.height ?? 1);
     if (ch.anchor) ch.anchor('Head', head); else ch.bones.Head.getWorldPosition(head);
-    const crown = Math.max(head.y + tall * 0.075, Math.min(tall * 1.04, head.y + tall * 0.2)), span = tall * 0.37, mid = crown - span * 0.4;
+    const fraction = ({doraemon: .45, shinchan: .43, 'ben-10': .32, naruto: .21, sasuke: .21, goku: .22, luffy: .23})[def.id] || .16;
+    const span = tall * Math.max(.37, fraction * 1.66), mid = head.y + tall * fraction * .31;
     const d = span / (2 * Math.tan((22 * Math.PI) / 360)), yaw = -0.42;
     c.position.set(head.x + Math.sin(yaw) * d, mid + 0.03, head.z + Math.cos(yaw) * d); c.lookAt(head.x, mid, head.z); c.updateMatrixWorld();
     const was = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), al = renderer.getClearAlpha(), sh = renderer.shadowMap.autoUpdate;

@@ -1,0 +1,106 @@
+{
+  "id": "saitama",
+  "credit": {
+    "author": "jfaups08 (https://sketchfab.com/jfaups08)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/saitama-street-clothes-rigged-83a25b9836944865ae2c155eb12706d4",
+    "title": "Saitama_Street_Clothes_Rigged"
+  },
+  "import": {
+    "files": [
+      "model.glb"
+    ],
+    "actions": {},
+    "bones": {},
+    "height": 1.8,
+    "outline": false,
+    "portrait": "data:image/webp;base64,UklGRswVAABXRUJQVlA4WAoAAAAwAAAA7wAAKwEASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZBTFBIdgIAAAEnIBBI4WYXEREGxdrW6sYZIAqQYxWAHQpQxhQgwe2/qnnAx72j5H9G9H8C3P/+/9////v/r7GPm5f0qADK63nzWlLFJ8tdyFrx+Z9eRsVXixdR8fXiJVT0LF5AQt/i+dVOyPQSui/sar9CLmHgnVsdAc8sYejG7BwDTwyDI699VOFVR8GzWjE8sNrHRVbHuMzqlNXGgRUMBk6rrGQhctotZE6HBXA6TXhK1USg1ExESjCZfws1E4VS/dbgUpyyDhv+Suw2wpVI35vlSqw2IiN3vZqmmzey0EnAC5IqrPKB2SDLXy53tcrlynyqle06HFYinyRrtbLwcU1WNRIIHUY8oSTLVVmHDcc4mSiUXJW1y3IWMqlqYCOVZLmGPCqyWl9OlHPDFlmeWNPyeD5fDXj98KOKI/vEJwuUVNjduFQYjkxShabUYNvzOGE882jWsLBIMJ9ZnPbAok0QSGDCKCvLAok2Q+BQZ4iysixwOKcIsiKFY4p8uRBkFa8KG4F9EgRZxU+XZsHybXO6mqx6rdZng6LHGyYO86zPhpmLm/Xxhsm3OdZnw/RhhvQGgsVNmEBxs7c+wTGYSyBZnPUEltFaAs27sQSiwVQC02JpbVRwN1RBNpj5BbbFG0ngW27exEkIQHn9uA1rnN4tfkgC9bsfcHJDHtDIIXRbwX7rttNDt5Pf0qvxK51WCAx9dgW5z6EAocspIXdpEuA7rNC4ddhFoMOhYvnaqSJ/ralA+MoKmfkruw6EL5xCNlnwn2tKoqzyqRVSg6ztM/s1ip85ZJ2yqqwmC7+3lr+NhMu1yIqy8uWCLi8ryFpkRVn5cuF6hW9MqZziR1ZQOCBgEQAAMGAAnQEq8AAsAT4pFIhCoaEhEtnsmBgChLG3fiecmmABmYhB/wuym452P8kv7N+6vzwWP+4/g/8iOnpsDzivJ/0z/Rf2n9xv7z84P9J6ov0X7AH6c/4T+xfjn3KPyA9gH82/sf/O/zHu7/5f9iveF/Yv8z/wPcA/pP9u9Jn2H/3Q9gf+W/4r00f26+Dn9tf2h/8fyL/zf+w/+D8//kA/+fqAcE79EHg6kg177hLOW/t3x18aHgrRw/731dc7P1b7Af8u/sPpsev70Kf2fH9XE/HZyEBJYgZCfjs5CAksQMhPx2chASWIGQn47OQgJLEDIT8dnIQEliBkJ+Ozh1a9Y6fSs/cZ85/kICSw0dcpGZofollYNScUrifjq4DlDSY1wp2J1TH9PAXUYy5FNhtmME/HZw81BbOVeyKVnqYeRsZGfJAIE3km6aBYm/js5B3V26wLSHElIKq3haDETcHIBYx7zz+dwmsTIQMg7T7sXhyXHA7zahPRPlMhDXwb6KyAH3luLZYJjs5B3HQaOBRBlXN3eNv2jmff8wvnI+C/cSaTvbb12nkIH4Jor7PFAyDuQ2I5XfJgmmmvWqwEu3S9Cscf49aNlbxMZoHTuwZKKNy85k8wDsQQ/zpUPpZUcfSvTXTHLdbDdCUQynFBhpybzewrkFy0F1ZAJ/qrkhdCuEFbZ5xFv613yk6jH0jWueDhXj/FvHI0IRVJd9svro3mio3x4Svjz34Tdh+IwM/RofPFkpL4lEXP2kUIAq00yFjpKuPZ2VsQ981gC9m33Qz0hcRRNwf1KE5DHHYYIzhL6FIukFfd4iFUEEOO+DQGuirzrI7htcgr3U62QtYEHHHT9qNQfVsOKOt2B5aLU7JR2kX6XU/7D/phbUmwHe9MZNfF/Rngwr4v5Viwi4REfghZIhFUDzQ6DonLSPyv41BtpBEQrftJHrT9XGYUVVNzbf3rTdLjocw5zlhZKUahMNO+4EdDPb+1f6CT6R+XqSw/GuWvQkcBmfqDi1Zcd+Sp3c/L0bkqq8+tqYJ5AAD+/hrIAAAAAAAAAABQ/+1N5a+XMHM+BRCxFEcQOBaABGxpA2F+M7KTw9QBgh9Gm19pErIA5rb/xXiZR747uk3XtLGPaBcAoP/Zd7AjbbBlao9RSNnZwo4B7Pf5ya3afFkK8AzBO7q+78H85m757yHUWTnrKRPv12pv4NYRzikgGjqcP1jN1aybW3QQFXpy6MG9V4Afy17XL1qmaswc7F5aFeDDqMH51hD+gB/C0AEtXiaNPfUMVPpmuORIa/8hx8KZObrD9F9S4cAXPRLzI/w/SCF2oDvYuss7UZa9ee4/A///zwIbXJ388PVch2DVAYCMCGHu6o//2EcT2/zieyvqh/xFRTWy6V91TAtca/yNJkjq5slpUw3WH8+UM5HRd3VYniwK7LCVQvGIfoNFEwWNidSVXv9vkWp3V/ATwzQrtcKcCjLrUXszztfeQk7WnJCZKWq9kgS1QSzF/5btvV8EQZ5uytaKZrSZuGjlOXoPEVwTOAHZ8z3Dd/xgqYczsAeYa2ok9ohUHgSTYlxxAd82Rkk9Wa3m+9sMsGmGSu2escfkp678VHd+z7qns37fOeKYfPzANF5ek+hPvIeXB5jROFSl09uT9H+JivOxqvs6UrE3nW6DzJbWzYdeo7336WOpAkEtdzMVDt0KO9qXS1DZ15HFe94e8vr7AJDi/v3FjccsUey/+F+oR7U6xri9EcvmupOZ8WKYUz6dAxpnTictJQV76fnZcOZR4ZcSXusfYVS37e/wcor9l4D9JkDKCPPwceXDtUnkZX8dl9Q/frYqf/BwV80xbVLUhmLrbvjlw4ZHNxY27pvLpJFazx70b4mBmD6E1s4u2+o8rf3VnL4J3tk0KWrXj0PgBBAvLiqjdUW/CmjqnmjEXHlbxbx1Gxrr36+/SokPfR1/9ZYPgzZJ5kWP/3EdLF4cXovLl0s4mPO7ADkIGyquqMtF9TqIMz6WteNc8EcxjXPokEUcMdqycCzAgASnCsH22WPGm9WF1taIngkQrMvNT6sOxXvGaNBK6sYCtDtXlvI6VDl+5ea7hJNTp76lfn52cujfZIKgdh/9/5WHU3DaqgDqoUO9Gw33rHZvr44jd40AB6oeix94y4pZ97TkN/+e0oP/tt6drX/HOozf3GoXViKwP3/9QZxOh9NeJ28pdwhd4lE1Wx0i/k8hdWjHoRIYuVMmHguEKcyaDxkxZNwOx2T9ICQv+3AgAfMpfm0PG3gGDuPDczYlLcUB6qqOVpQIh56DtQvHthGNWNeRlwt7BctJg0Q3Y7j81imcCt8Co4pNzaUgkE7hsLmQgtjKvgdv9onS8cgqVo5FXeJsHfznr3QFDlUzWYDWIPzYmi09Yt7blBkIea0A5sf8TJYtUipWsJzrcmWQPRmgPvmczYg0oK35/w3lrRaUCFjAeYqUn2e96CYLc4WmBEZhtmlgP15Qe5L38OUB/55D8Ah7QBDlHPf6SY7U3tcBVGEynBM0oSQtgjsJ6bUDudCdSopvb22asi9p///VAJQGjgEDnVYePrZtVHboZZo6JYe5D3mFi5GdJz8i1leDFOXeMOFnVZadTV/GWPIhgwP1qy3jmUKroZokOTPK6itL7AkpQ9ewu+vg3hRntFISk7HMTI4UST6pdgya4rhNYtIA039d0runhHHnQhbDAGP3clNdoXo41J4S3/pYXRVZYkHXDCrwsHUutRoeTqhsbnbJ5J5Qx8DPS3vfxLvneGKFl96iAKSqejyL80BdFs8VeExMSQGTb/QrhT/FLDvAHTxkO/CiuBTTc1xsSxJ7Ve4QXX9GbjTKHGiO5At50Y1m/EvUhlrxt30owQzvaqag6NHW+rPYU4opxLOyoZhT6208b5zUTliCf7m0ruNFT9qC3FiHp2wrnGRD7Dr8cVaCow6gps+Dc8LkPtJa5Y+FgBIRuDMIkXmYMDzP/prK++Z7DNX/VAsEXnW1aNHW7PnfJENXJWf807f7zsOiP9h0htVDigGb9n0vr4AMfxdODXz9WmiwAL2/FxwpfoF3Gzjx3imS1KPGjII3vh7Gj4+9sqhsxUX8cq1PaWc5O6cGwqokix1CeY+H2/6Y4/x1pa5SeIxgPxQ1T+xANU2QhpfHOdIUTD4Gh3hTJrbMh698S12ID0cve/yf9dxr136DaeSdUF5JsHVSDI/RuWqWMIffmXYDZoela1b8HAyrXk5036IwiOxAXiQfs+iP9B8/yAJoc4Sg9Qg32FqpHLlbSjAgDcARKWjcv+veqaXC/pOFHwTq7vjOOURqVVb1FnG6A7psNnAZUzJ1j8dUyQrjuljOA66dtDYNl3KAIinVKovSSTq3QWJLHiplrMhV8Osb6LCwsn8RIyXT7EWOgmZBuxl4FX9Xhzm6L4JaH2us23EGXLBnHScoOOoJgnAdiIyLk0ihNR9fkdN47YAKW3+7b3YSb8EcM50X/sp/ReHYiaccQs/+an0rO765LWwTba7dXKmiCB2VtFDQCRv72XcHyfh6bYZIZOncPcUZGmAfB5xTCc6sgTqQoM7ZbkiiqajvomVkz7BBvPvn4o0lAbfC/IXx8q2FeHiNF8+G0oGJy2UolQKfHmPxY1eT0DQWTlU1IPcAVRc5Psb9VqdyRsB3kmn+nN9IcVWnchqBb6JpVurk/fJwsSaGMDtHg0lfLBaNcU+dsVNfD9/6jbM7zFdhujv5K2X/mjIpUr6Xi5mO1bJw81GdcirffzgYV7ygYVNpMJBfzjnDGf+nLhppPtZ6W3xzCqR8m0kJYqwmVBbJ1dhwhed+VNzqxlaxGkhYiOFnuGTBYwin8owL8QCRhOQ5+bcMmaqPaOGQZvYLEwwAuBhOHiEbIQTW+iUw4CpiCdLeh6poYNetEzLmRApe5lQZVsJF2vbNUJhVNJ2owGUEDnGHS6/2mXmjC7ySEngbHXrOPAkI/sTmb1h6YG1MxF6Cf/55j+X4X7VVghCHtBUYOvzatoq1Gz9VkuD/FTcfggqAAnEf5/fBwKfAAAGsTzDwviEgr/8n+RtcK7yj8FHKZnGj1cCHHWV1MFeD2wfp7C1Kig4ARBMkiBYjcTTrNmfkZEja0IgBfkWsqDVC5sVqWBzrre8Oo20gv/+hg4UbJ1g8Yt3hNsJy84oigRzkqMWNnSZA4A1ZtjD8/k7+Hi//fW9DDIbbH6OlUA9Op8t4gbn3GqoV9Vk/Wz7kgR2CSTnvpEc8i8uSEMzqoMG3/9wsD4R/q0Kf440M62Y8QW8WG57xFR+RSUrTWmwW+81FcDKbeWlJ/bbF1GeHV7zgVRHDKX78rY4UyctFn9/Z821gnc2ASgyNYnIoO45QoyOyI9pVl49Pb4ErkA1cnni+4ENdf1sbpZLucGK/64ROrs+LGTrWzA2Uvn6+Ug9mNfKgE0wgh59/H7PUy7lhp60D64DvoJTJLxDBmvOzyWMHS5qigaTVM7qvb/2MnM+EPc5pU6NFVbn+fMUKZgRV46iTmg5AKroGOvy9TNpznvMqu3j2Nw2EV8/8kEP9Ny3yWeBbijM4ZV+NqIKRRLawabpXb65b3zRxrvLBZ58Kc1Lz8FRnDoqxTEOn/FrbgQ4bTUofgWmapA07ilz8zdo/VwEIwaZkc0q4zh51V2FxvvR8DJZD6NiclgPWeuMJC2PvB4qVWWE927Yi/995cwhIbzRWIfj/DozssiR/4kznyeKzF46xZi0h+LVyqkrBqKZDornmQ7olrPo5UgtSfHMm0LhmfZ5XI+Etu8N83ZSIGI9lgDUZMcv8qZG1WBDE0WDn4dYD+gfOFqdhC9DznLgYzfoZD1KmHTBpe/a6Kn3CTCh++zWLW8ZlgXlyJSkInk9hg7VYEOh5pv/5byk3d32fstVE+UgNorxzjtsm6zOcSwRnOPlQptexRG3Rb1C0b1s3MZvKB16JB8TAcspd8OuMT6mF2EyZsWBvxFfKj+NMnUxkRrC8qPp1ZgtH4lujjeNEVEUhWKgRoN9vD7WnqEPFF5E7tNt/tEHobAF83Nb+hHjTJiKEf95KXmxaaHTNAeU2Qf6IIs0nYSky1tz7bBb9MvQ0+Xm+nHcPrUbA1IenSLYlyE7mN13kM6jM9rvqO+Pg8Yyuj6UIUwvR9fTchwkNLRf2nUOhdGeINcT9Q9Nz6l9OwAhY8/vQXfoKSg1CqRX4TaZ7qVO9hh7twpRcem2V2LoFqBuo+W48Htgz0oeCK8RwAJC/eVRHJyiyTsCvXapHM/Y1FCsXWd2GEa0yVuGPOMc5wDmXR4etMV8xV8r+dYDAHfB7qpWs+R6tx9axrlvjR8voIRpNkPrKbIG7zgAUmZJM6LjVP96tmHsipjs9Lsr0zbznEp+tkAN7yf5JqqI5OzfEjbv7GePsLOKvCVXVuiuVtk2rySVvVVIES4WYkhBv+x55lJsB8XYr91DGX0lqZ3Xh/8EgCKBsz/Ky/Zke6ikfnN08HEPr8NrygFe1Sm7xr1mUbnfoK33ieSVEgHeN4xidRfvG8Rv2LTi6VspH8Olq71VRAwWl9XDhOfMkoaM2vUKSM3gJ9DUnUY3/hszSfCp4KOfwTe8B2avEAtvfP/UJPYQyDz3BnLc0kcwZAq3Vy0LzycG7cd7Mmel0+QleCemO3dZ+DXF7wN0VgsnzWQiU6mAu0FGQ4eQ67NwD8kvJMGkudRemBesCQtMKvdX16O2V2x6L3/wYktixxZyJ1v823rOaf7Hg/tqqdngOT4gzX9lzA/EzMZzrxPNh87wUODCqbf9gn8rBhTtvbydStcSRe2/ai7whRf+IxHfcnytyWPbab8R+Kl6w9FZuCFlcDpoF+IRQbd2nn/kC0Ks+qcV3vEIbYs3gskkNaOjunzG+7qZetlLMVeBte12DE0gbOFsFxwscal69JV+Sbcfu+mrt5EK9oxqxCffxcu8AAAA=",
+    "hitbox": {
+      "radius": 0.34,
+      "height": 1.8
+    }
+  },
+  "name": "Saitama",
+  "fighter": {
+    "id": "saitama",
+    "name": "Saitama",
+    "passives": [
+      "armor"
+    ],
+    "style": "Hero for fun",
+    "personality": "DEFENSIVE",
+    "description": "Use Consecutive Normal Punches and Serious Side Steps to set up Serious Punch.",
+    "stats": {
+      "hp": 1250,
+      "power": 1.35,
+      "defense": 1.2,
+      "speed": 6.6,
+      "intelligence": 0.5,
+      "reaction": 0.7,
+      "energyRegen": 5,
+      "balance": 1.21
+    },
+    "look": {
+      "body": "#adb5bd",
+      "accent": "#e63946",
+      "skin": "#f1c27d",
+      "glow": "#ffffff",
+      "height": 1,
+      "bulk": 1,
+      "head": "bald",
+      "extra": [
+        "headband"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "flurry",
+        "name": "Consecutive Normal Punches",
+        "hits": 8,
+        "damage": 150,
+        "cooldown": 10,
+        "color": "#ffffff",
+        "desc": "A hundred punches. He calls it a warm-up."
+      },
+      {
+        "mech": "speed",
+        "name": "Serious Side Steps",
+        "mult": 1.6,
+        "color": "#e63946",
+        "desc": "Runs like the supermarket is about to close."
+      },
+      {
+        "mech": "shockwave",
+        "name": "Normal Punch",
+        "damage": 95,
+        "radius": 5,
+        "color": "#ffffff",
+        "desc": "A bored stomp that cracks the roof."
+      },
+      {
+        "mech": "shield",
+        "name": "Unfazed",
+        "amount": 240,
+        "color": "#dee2e6",
+        "desc": "Takes hits without noticing."
+      }
+    ],
+    "ultimate": {
+      "mech": "projectile",
+      "name": "Serious Punch",
+      "radius": 1.6,
+      "damage": 330,
+      "speed": 30,
+      "range": 24,
+      "castTime": 0.8,
+      "color": "#ffffff",
+      "tags": [
+        "physical",
+        "projectile",
+        "heavy"
+      ],
+      "desc": "For once, he tries. The wind from the punch crosses the whole roof."
+    },
+    "transform": null
+  }
+}

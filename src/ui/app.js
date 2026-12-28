@@ -80,7 +80,7 @@ export class App {
     v.stage.onLand = () => { this.audio.step('rock', 0.1, 2.6); this.audio.cloth(0.1, 2); }; v.stage.onEnter = () => this.audio.cloth(0, 2.4); say('Waking the fighters', 0.15);
     const hero = this.heroDef(); await v.pool.load(hero).catch((e) => console.error('menu fighter', e)); v.stage.frameShot('title', 0.01); await this.stageHero(true); lap('hero'); say('Lighting the scene', 0.45);
     v.stage.update(1 / 60); await v.arena.ready; lap('scenery'); v.stage.update(1 / 60); await v.compile(); lap('shaders'); say('Taking portraits', 0.8);
-    const r = store.roster(); this.portraits.gap = 0; let n = 0; const all = r.map((d) => this.portraits.of(d).then(() => { n++; say('', 0.8 + 0.2 * (n / r.length)); }).catch((e) => console.error('portrait', d.id, e)));
+    const r = store.roster().filter(d => modelSlots.has(d.id)); this.portraits.gap = 0; let n = 0; const all = r.map((d) => this.portraits.of(d).then(() => { n++; say('', 0.8 + 0.2 * (n / r.length)); }).catch((e) => console.error('portrait', d.id, e)));
     await Promise.race([Promise.all(all), new Promise((ok) => setTimeout(ok, 1200))]); this.portraits.gap = 40; // the rest arrive while the menu is open
     lap('portraits');
   }
@@ -199,7 +199,7 @@ export class App {
   title() { titleScreen(this); }
 
   quickPlay() {
-    const r = store.roster(), me = this.heroDef(), foe = shuffle(r.filter((d) => d.id !== me.id))[0] || r[0];
+    const r = store.roster(), me = this.heroDef(), foe = shuffle(r.filter((d) => d.id !== me.id)).sort((a,b) => Number(modelSlots.has(b.id))-Number(modelSlots.has(a.id)))[0] || r[0];
     this.startMatch(this.duel([{ def: me }, { def: foe }]));
   }
 
@@ -217,7 +217,7 @@ export class App {
   fitSlots(s) {
     const F = FORMATS[s.format], teams = F.teams(s.heroes), roster = store.roster();
     const used = new Set(s.slots.map((x) => x.id));
-    const free = shuffle(roster.filter((d) => !used.has(d.id)));
+    const free = shuffle(roster.filter((d) => !used.has(d.id))).sort((a,b) => Number(modelSlots.has(b.id))-Number(modelSlots.has(a.id)));
     const out = teams.map((t, i) => {
       const old = s.slots[i];
       const id = old && roster.find((d) => d.id === old.id) ? old.id : (free.shift() || roster[i % roster.length]).id;
@@ -257,7 +257,7 @@ export class App {
     };
     this.show(h('div', { class: 'screen' },
       h('div', { class: 'top' }, h('button', { class: 'btn ghost small', onclick: () => this.home() }, '← Back'), h('h2', {}, 'Battle setup'), h('div', { class: 'grow' }),
-        h('button', { class: 'btn small', onclick: () => { const p = shuffle(roster); s.slots.forEach((x, i) => (x.id = p[i % p.length].id)); rerender(); } }, 'Shuffle fighters')),
+        h('button', { class: 'btn small', onclick: () => { const p = shuffle(roster).sort((a,b) => Number(modelSlots.has(b.id))-Number(modelSlots.has(a.id))); s.slots.forEach((x, i) => (x.id = p[i % p.length].id)); rerender(); } }, 'Shuffle fighters')),
       h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Format'),
         chips(Object.entries(FORMATS).map(([k, f]) => [k, f.label]), s.format, (v) => { s.format = v; this.fitSlots(s); rerender(); }, 'Format'),
         F.boss ? h('div', { style: { marginTop: '12px' } }, h('p', { class: 'label' }, 'Heroes against the boss'), chips([[2, '2 heroes'], [3, '3 heroes'], [4, '4 heroes']], s.heroes, (v) => { s.heroes = v; this.fitSlots(s); rerender(); })) : null),

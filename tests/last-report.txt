@@ -1,5 +1,5 @@
 MULTIVERSE MAYHEM headless simulation report
-matches: 378 (balanced; difficulties normal/normal; 1 seed(s) per pairing) in 49.5 s
+matches: 378 (balanced; difficulties normal/normal; 1 seed(s) per pairing) in 29.1 s
 finished: 378/378
 matches with issues: 0
 deterministic replay of a seed: yes

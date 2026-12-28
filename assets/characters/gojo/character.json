@@ -1,0 +1,113 @@
+{
+  "id": "gojo",
+  "credit": {
+    "author": "shamus (https://sketchfab.com/consistent_models)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/satoru-gojo-shinjuku-battle-version-jjk-afb43273284848f79637f1bf71b9b361",
+    "title": "SATORU GOJO (SHINJUKU battle version) || JJK"
+  },
+  "import": {
+    "files": [
+      "model.glb"
+    ],
+    "actions": {},
+    "bones": {
+      "Head": "spine006_92",
+      "neck_01": "spine004_94"
+    },
+    "height": 1.93,
+    "outline": false,
+    "portrait": "data:image/webp;base64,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",
+    "hitbox": {
+      "radius": 0.3,
+      "height": 1.93
+    }
+  },
+  "name": "Satoru Gojo",
+  "fighter": {
+    "id": "gojo",
+    "name": "Satoru Gojo",
+    "passives": [
+      "quickCooldowns"
+    ],
+    "style": "Limitless sorcerer",
+    "personality": "ARROGANT",
+    "description": "Use Infinity and Blue to set up Hollow Purple.",
+    "stats": {
+      "hp": 1000,
+      "power": 1.15,
+      "defense": 0.9,
+      "speed": 6.6,
+      "intelligence": 0.95,
+      "reaction": 0.9,
+      "energyRegen": 7,
+      "balance": 1.45
+    },
+    "look": {
+      "body": "#332c42",
+      "accent": "#d9cfae",
+      "skin": "#f1d3b3",
+      "glow": "#a9c4a4",
+      "height": 1.12,
+      "bulk": 0.9,
+      "head": "slick",
+      "hair": "#564c68",
+      "extra": [
+        "shades"
+      ]
+    },
+    "abilities": [
+      {
+        "mech": "reflect",
+        "name": "Infinity",
+        "duration": 1.1,
+        "color": "#d9cfae",
+        "desc": "Attacks stop just short of him and bounce away."
+      },
+      {
+        "mech": "gravity",
+        "name": "Blue",
+        "damage": 85,
+        "color": "#4f8f84",
+        "desc": "A point that pulls everything into itself."
+      },
+      {
+        "mech": "aoe",
+        "name": "Red",
+        "radius": 4.2,
+        "damage": 110,
+        "color": "#a9c4a4",
+        "tags": [
+          "aoe",
+          "energy"
+        ],
+        "desc": "The empty space around him pushes outward all at once."
+      },
+      {
+        "mech": "timeDilation",
+        "name": "Unlimited Void",
+        "duration": 2.6,
+        "factor": 0.4,
+        "color": "#d9cfae",
+        "desc": "Traps the opponent in a moment that never ends."
+      }
+    ],
+    "ultimate": {
+      "mech": "projectile",
+      "name": "Hollow Purple",
+      "radius": 1.5,
+      "damage": 300,
+      "speed": 17,
+      "homing": 0.6,
+      "range": 26,
+      "castTime": 1,
+      "color": "#a9c4a4",
+      "tags": [
+        "energy",
+        "projectile"
+      ],
+      "desc": "Two forces collide into an orb that erases what it touches."
+    },
+    "transform": null
+  }
+}
