@@ -74,7 +74,7 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
     const cs = costumesOf(d);
     costumes.replaceChildren(...(cs.length > 1 ? cs.map((c, i) => h('button', { class: 'dye', type: 'button', 'aria-pressed': String(i === costume), title: c.name, 'aria-label': c.name, onclick: () => { costume = i; app.audio.ui('move'); paint(); present(1, { quiet: false, enter: 'strike' }); }, style: { '--c': c.chip || d.look?.body || '#777' } })) : [h('span', { class: 'plain' }, 'The model’s own textures')]), h('span', { class: 'plain' }, cs.length > 1 ? cs[costume].name : ''));
     form.hidden = form.previousElementSibling.hidden = !d.transform; const second = modelSlots.get(d.id)?.form;
-    form.replaceChildren(d.transform ? h('button', { class: 'text', type: 'button', 'aria-pressed': String(turned), onclick: () => transform() }, d.transform.name, h('small', {}, turned ? 'Showing' : second ? 'Second model' : 'Aura')) : h('span', { class: 'plain' }, 'None'));
+    form.replaceChildren(d.transform ? h('button', { class: 'text', type: 'button', 'aria-pressed': String(turned), title:d.transform.desc, onmouseenter:()=>{desc.textContent=d.transform.desc||d.description}, onmouseleave:()=>{desc.textContent=d.description}, onclick: () => transform() }, d.transform.name, h('small', {}, turned ? 'Showing' : second ? 'Second model' : 'Power mode')) : h('span', { class: 'plain' }, 'None'));
     ready.textContent = browse ? 'Choose this fighter' : seats.length > 1 && seat < seats.length - 1 ? 'Ready' : last;
     tiles.forEach((t, i) => { const on = i === at; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); });
     const t = tiles[at]; strip.scrollTo({ left: t.offsetLeft - strip.clientWidth / 2 + t.offsetWidth / 2, behavior: shown ? 'smooth' : 'auto' });
@@ -88,7 +88,7 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
     })));
   }
   function transform() {
-    const a = stage.lead; if (!a) return; turned = !turned; a.f.tr = turned; a.play('power'); app.audio.ui(turned ? 'power' : 'move'); a.fv.ch.setFlash(cur().transform.color || '#ffffff', 0.8); paint();
+    const a = stage.lead; if (!a) return; turned = !turned; a.f.tr = turned; a.play(turned?'power':'stand'); app.audio.ui(turned ? 'power' : 'move'); a.fv.ch.setFlash(cur().transform.color || '#ffffff', 0.8); paint();
   }
   moves.append(...PREVIEWS.map(([k, l]) => h('button', { class: 'move', type: 'button', onclick: () => { const a = stage.lead; if (!a || a.enter) return; a.play(k); app.audio.ui('move'); if (k !== 'guard' && k !== 'cheer' && k !== 'block') app.audio.whoosh?.(0, 0.6); } }, l)));
 

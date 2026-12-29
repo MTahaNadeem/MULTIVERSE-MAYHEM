@@ -36,6 +36,16 @@ export function projectileSkin(id,p){
   }else if(id==='spider-man'){
     for(let i=1;i<=3;i++)hoop(g,i*.105,.014,0xf6faff);
     for(let i=0;i<4;i++)part(g,new T.BoxGeometry(.02,.72,.02),0xffffff).rotation.z=i*.785;
+  }else if(id==='shinchan'){
+    part(g,new T.BoxGeometry(.32,.45,.12),0x92c046);
+    for(const y of [-.19,.19])part(g,new T.BoxGeometry(.34,.052,.14),0xffcd41,0,y);
+    part(g,new T.OctahedronGeometry(.115),0xf47990,0,0,.075);
+  }else if(id==='iron-man'){
+    part(g,new T.SphereGeometry(r*.6,12,10),0xfffbe1);
+    for(let i=0;i<3;i++)hoop(g,r*(1-i*.2),.021,0x99e6ff,-i*.18);
+  }else if(id==='deadpool'){
+    part(g,new T.CylinderGeometry(.053,.053,.46,8),0xffb132).rotation.x=Math.PI/2;
+    part(g,new T.SphereGeometry(.067,8,6),0xfff7cd,0,0,.22);
   }else if(id==='luffy'){
     part(g,new T.SphereGeometry(r*.86,15,12),0xf3aa7a);
     for(let i=0;i<4;i++)part(g,new T.SphereGeometry(r*.25,9,6),0xffbc8e,(i-1.5)*r*.4,r*.24,r*.59);

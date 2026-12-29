@@ -214,7 +214,7 @@ export class World {
     const f = fwd(o.yaw);
     const sc = owner.scale ? owner.scale() : 1;
     const p = {
-      uid: this.uid('p'), owner, x: o.x ?? owner.pos.x + f.x * 0.7, y: o.y ?? owner.pos.y + 1.25 * sc, z: o.z ?? owner.pos.z + f.z * 0.7,
+      uid: this.uid('p'), returning:o.returning, owner, x: o.x ?? owner.pos.x + f.x * 0.7, y: o.y ?? owner.pos.y + 1.25 * sc, z: o.z ?? owner.pos.z + f.z * 0.7,
       vx: f.x * o.speed, vz: f.z * o.speed, speed: o.speed, r: o.r || 0.35, dmg: o.dmg, tags: o.tags || ['energy', 'projectile'],
       homing: o.homing || 0, life: o.life || 2, t: 0, color: o.color || '#8cf', kind: o.kind || 'orb', freeze: o.freeze || 0,
       stun: o.stun ?? 0.35, pull: !!o.pull, kb: o.kb ?? 4, knockdown: !!o.knockdown, ult: !!o.ult, passed: new Set(), portalCd: 0, dead: false,
@@ -243,6 +243,12 @@ export class World {
         if (d < z.radius * 1.5 && d > 0.2) { const k = z.strength * 1.3 * (1 - d / (z.radius * 1.5)) * dt; p.vx += (dx / d) * k; p.vz += (dz / d) * k; }
       }
       const ox = p.x, oz = p.z;
+      if(p.returning && p.t>.55){
+        if(!p.recalled){ p.recalled=true; p.passed.clear(); p.dmg*=.6; p.life=p.t+1.6; }
+        const dx=p.owner.pos.x-p.x,dz=p.owner.pos.z-p.z,d=len2(dx,dz);
+        if(d<.7){this.killProjectile(p,'catch');continue}
+        p.vx=dx/d*p.speed; p.vz=dz/d*p.speed;
+      }
       p.x += p.vx * dt; p.z += p.vz * dt;
       // portals
       for (const z of this.zones) {
@@ -304,7 +310,7 @@ export class World {
           tags: p.tags, ult: p.ult, dir: norm(p.vx, p.vz), heavy: p.kind === 'rock',
         });
         if (res.result === 'reflect') {
-          p.owner = f; p.passed.clear(); p.passed.add(f.uid);
+          p.returning=false; p.owner = f; p.passed.clear(); p.passed.add(f.uid);
           const yaw = angleTo(p, ownerF.pos), sp = len2(p.vx, p.vz) * 1.25;
           p.vx = Math.sin(yaw) * sp; p.vz = Math.cos(yaw) * sp; p.life = Math.max(p.life - p.t, 0) + 2; p.t = 0; p.dmg *= 1.15;
           this.emit('reflect', { side: f.side, x: p.x, y: p.y, z: p.z, color: p.color });
@@ -312,7 +318,7 @@ export class World {
         } else if (res.result === 'dodged' || res.result === 'none') {
           p.passed.add(f.uid);
         } else {
-          this.killProjectile(p, res.result);
+          if(p.returning)p.passed.add(f.uid); else this.killProjectile(p, res.result);
         }
         break;
       }
@@ -488,6 +494,10 @@ export class World {
           }
           if (z.t >= z.delay) {
             z.dead = true;
+            if(z.dive && owner && owner.state!=='ko'){
+              this.teleport(owner,z.x,z.z,true);
+              owner.pos.y=0;owner.vel.y=0;
+            }
             this.areaBlast(owner, z.x, z.z, z.radius, { dmg: z.dmg, kb: 7, knockdown: z.radius >= 3 || z.ult, burn: z.burn, tags: z.tags, ult: z.ult, stun: 0.45 });
             this.emit('explosion', { x: z.x, z: z.z, radius: z.radius, color: z.color, sub: z.sub, ult: !!z.ult, side: owner ? owner.side : -1 });
           }
@@ -667,6 +677,7 @@ export class World {
         tm: f.team, tg: f.target ? f.target.side : this.targetOf(f)?.side ?? -1,
         mv: a ? (a.kind === 'move' ? a.id : a.kind === 'cast' ? a.ab.mech : a.kind) : null,
         at: a ? (a.kind === 'cast' ? (a.fired ? a.ab.castTime + a.t2 : a.t) : a.t ?? 0) : 0,
+        skill: a?.kind==='cast' ? a.key : null,
         ct: a && a.kind === 'cast' ? a.ab.castTime : 0, ult: a && a.kind === 'cast' && a.key === 'ult',
         hp: f.hp, mhp: f.maxHp, sta: f.stamina, en: f.energy, um: f.ult, sc: f.scale(),
         inv: !!f.buffs.invis, sh: f.buffs.shield ? f.buffs.shield.hp / f.buffs.shield.max : 0, fly: !!f.buffs.flight,

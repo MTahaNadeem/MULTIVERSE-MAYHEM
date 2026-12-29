@@ -1,3 +1,4 @@
+import {stylePose} from './fighting-styles.js';
 // Turns the simulation's fighter state into skeletal animation: a locomotion blend (idle, walk,
 // jog, sprint) with hips turned toward the travel direction, one-shot clips for attacks and
 // reactions whose impact frame is pinned to the simulation's hit time, and procedural layers
@@ -137,6 +138,7 @@ export class FighterAnimator {
     // ---- advance clips, then procedural layers ---------------------------------------------
     ch.updateMixer(st === 'frozen' ? 0 : dt);
     this.procedural(f, dt, info, procW);
+    stylePose(this,f);
   }
 
   locomotion(f, dt, info) {

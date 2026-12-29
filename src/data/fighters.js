@@ -51,7 +51,7 @@ export const FIGHTERS = [
           "wind"
         ],
         "desc": "Fire a pressure ring that pushes opponents back.",
-        "kb": 8
+        "kb": 10
       },
       {
         "mech": "size",
@@ -86,7 +86,17 @@ export const FIGHTERS = [
       ],
       "desc": "Send twelve homing gadgets in a widening burst."
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Gadget Overdrive",
+      "color": "#46ceff",
+      "power": 1.12,
+      "speed": 1.12,
+      "defense": 1.15,
+      "heal": 0,
+      "bonus": "energy",
+      "desc": "+12% power, +12% speed, +15% defense for this round. Refills energy."
+    },
     "hitbox": {
       "radius": 0.48,
       "height": 1.37
@@ -125,7 +135,7 @@ export const FIGHTERS = [
         "name": "Kamehameha",
         "damage": 170,
         "color": "#59caff",
-        "desc": "Cups his hands, charges, and fires a golden wave. Can clash with other beams.",
+        "desc": "Cups his hands, charges, and fires a blue wave. Can clash with other beams.",
         "castTime": 0.48
       },
       {
@@ -148,7 +158,8 @@ export const FIGHTERS = [
         "damage": 90,
         "cooldown": 15,
         "color": "#ffe66d",
-        "desc": "Six fast strikes that end in a launcher."
+        "desc": "Five alternating strikes ending in a knockdown.",
+        "pattern": "zigzag"
       }
     ],
     "ultimate": {
@@ -168,8 +179,13 @@ export const FIGHTERS = [
     "transform": {
       "mech": "transform",
       "name": "Ultra Instinct",
-      "color": "#e0e0ff",
-      "speed": 1.15
+      "color": "#dbedff",
+      "power": 1.15,
+      "speed": 1.23,
+      "defense": 1.1,
+      "heal": 0,
+      "bonus": "evade",
+      "desc": "+15% power, +23% speed, +10% defense for this round. Brief invulnerability."
     },
     "hitbox": {
       "radius": 0.36,
@@ -248,7 +264,7 @@ export const FIGHTERS = [
     "ultimate": {
       "mech": "aoe",
       "name": "The Snap",
-      "radius": 8,
+      "radius": 7,
       "damage": 320,
       "castTime": 1.1,
       "knockdown": true,
@@ -257,9 +273,19 @@ export const FIGHTERS = [
         "aoe",
         "energy"
       ],
-      "desc": "Release a wide shockwave from the Infinity Gauntlet."
+      "desc": "Snap to blast enemies within seven metres."
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Infinity Gauntlet",
+      "color": "#f9bf41",
+      "power": 1.25,
+      "speed": 1.04,
+      "defense": 1.19,
+      "heal": 0,
+      "bonus": "shield",
+      "desc": "+25% power, +4% speed, +19% defense for this round. Grants a temporary barrier."
+    },
     "hitbox": {
       "radius": 0.54,
       "height": 2.31
@@ -317,7 +343,7 @@ export const FIGHTERS = [
         "mech": "projectile",
         "name": "Web Shot",
         "count": 5,
-        "spread": 0.4,
+        "spread": 0.12,
         "damage": 30,
         "speed": 28,
         "cooldown": 4,
@@ -327,7 +353,8 @@ export const FIGHTERS = [
           "projectile"
         ],
         "desc": "A rapid web burst briefly stuns on contact.",
-        "stun": 0.5
+        "stun": 0.45,
+        "kb": 1
       },
       {
         "mech": "speed",
@@ -351,9 +378,20 @@ export const FIGHTERS = [
       "hits": 10,
       "damage": 270,
       "color": "#e9ff70",
-      "desc": "Ties the opponent up, then bounces off every wall."
+      "desc": "Orbit the target with ten rapid strikes.",
+      "pattern": "orbit"
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Spider-Sense",
+      "color": "#effaff",
+      "power": 1.1,
+      "speed": 1.25,
+      "defense": 1.11,
+      "heal": 0,
+      "bonus": "evade",
+      "desc": "+10% power, +25% speed, +11% defense for this round. Brief invulnerability."
+    },
     "hitbox": {
       "radius": 0.36,
       "height": 1.78
@@ -398,7 +436,8 @@ export const FIGHTERS = [
         "damage": 150,
         "cooldown": 10,
         "color": "#ffffff",
-        "desc": "A hundred punches. He calls it a warm-up."
+        "desc": "Eight rapid punches from a fixed angle.",
+        "pattern": "straight"
       },
       {
         "mech": "speed",
@@ -413,7 +452,7 @@ export const FIGHTERS = [
         "damage": 95,
         "radius": 5,
         "color": "#ffffff",
-        "desc": "A bored stomp that cracks the arena."
+        "desc": "A single punch sends out a shockwave."
       },
       {
         "mech": "shield",
@@ -428,7 +467,7 @@ export const FIGHTERS = [
       "name": "Serious Punch",
       "radius": 1.6,
       "damage": 330,
-      "speed": 34,
+      "speed": 37,
       "range": 24,
       "castTime": 0.8,
       "color": "#ffffff",
@@ -440,7 +479,17 @@ export const FIGHTERS = [
       "desc": "A single shock front with extreme knockback.",
       "kb": 16
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Serious Mode",
+      "color": "#ff6633",
+      "power": 1.32,
+      "speed": 1.06,
+      "defense": 1.09,
+      "heal": 0,
+      "bonus": "stamina",
+      "desc": "+32% power, +6% speed, +9% defense for this round. Refills stamina."
+    },
     "hitbox": {
       "radius": 0.34,
       "height": 1.8
@@ -487,13 +536,13 @@ export const FIGHTERS = [
           "beam",
           "fire"
         ],
-        "desc": "Twin beams of sunlight from her eyes."
+        "desc": "Twin heat beams from his eyes."
       },
       {
         "mech": "ice",
         "name": "Freeze Breath",
         "damage": 50,
-        "freeze": 1.2,
+        "freeze": 1.6,
         "color": "#caf0f8",
         "desc": "A freezing breath that locks the opponent in ice."
       },
@@ -503,7 +552,7 @@ export const FIGHTERS = [
         "damage": 100,
         "radius": 5,
         "color": "#ffd166",
-        "desc": "Drops out of the sky. The landing knocks everyone back."
+        "desc": "Clap to send a shockwave across the ground."
       },
       {
         "mech": "regen",
@@ -528,7 +577,17 @@ export const FIGHTERS = [
       ],
       "desc": "Flies out of sight, then comes down like a falling star."
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Solar Charge",
+      "color": "#ffd44b",
+      "power": 1.17,
+      "speed": 1.1,
+      "defense": 1.18,
+      "heal": 0,
+      "bonus": "regen",
+      "desc": "+17% power, +10% speed, +18% defense for this round. Restores health over time."
+    },
     "hitbox": {
       "radius": 0.35,
       "height": 1.95
@@ -578,7 +637,7 @@ export const FIGHTERS = [
         "name": "Rasengan",
         "damage": 95,
         "speed": 16,
-        "radius": 0.55,
+        "radius": 0.54,
         "range": 12,
         "color": "#62cdff",
         "tags": [
@@ -587,7 +646,8 @@ export const FIGHTERS = [
           "wind"
         ],
         "desc": "A spinning ball of wind in his palm.",
-        "homing": 1.4
+        "homing": 1.4,
+        "kb": 8
       },
       {
         "mech": "teleport",
@@ -622,7 +682,13 @@ export const FIGHTERS = [
     "transform": {
       "mech": "transform",
       "name": "Sage Mode",
-      "color": "#4cc9f0"
+      "color": "#ff922b",
+      "power": 1.17,
+      "speed": 1.17,
+      "defense": 1.09,
+      "heal": 0,
+      "bonus": "energy",
+      "desc": "+17% power, +17% speed, +9% defense for this round. Refills energy."
     },
     "hitbox": {
       "radius": 0.34,
@@ -666,10 +732,11 @@ export const FIGHTERS = [
         "mech": "projectile",
         "name": "Repulsor",
         "damage": 80,
-        "speed": 28,
+        "speed": 32,
         "cooldown": 2.6,
         "color": "#90e0ef",
-        "desc": "Energy blast from the glove."
+        "desc": "Energy blast from the glove.",
+        "kb": 7
       },
       {
         "mech": "fireExplosion",
@@ -699,7 +766,7 @@ export const FIGHTERS = [
         "count": 3,
         "damage": 22,
         "color": "#00b4d8",
-        "desc": "Two drones that cover him."
+        "desc": "Three drones provide covering fire."
       }
     ],
     "ultimate": {
@@ -716,7 +783,17 @@ export const FIGHTERS = [
       ],
       "desc": "Every watt in the suit, in one beam."
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Arc Reactor Overdrive",
+      "color": "#74ebff",
+      "power": 1.19,
+      "speed": 1.12,
+      "defense": 1.1,
+      "heal": 0,
+      "bonus": "energy",
+      "desc": "+19% power, +12% speed, +10% defense for this round. Refills energy."
+    },
     "hitbox": {
       "radius": 0.38,
       "height": 1.96
@@ -772,14 +849,15 @@ export const FIGHTERS = [
       {
         "mech": "aoe",
         "name": "Red",
-        "radius": 4.2,
+        "radius": 5,
         "damage": 110,
         "color": "#ff393d",
         "tags": [
           "aoe",
           "energy"
         ],
-        "desc": "The empty space around him pushes outward all at once."
+        "desc": "Repel nearby enemies with a burst of reversed energy.",
+        "repel": 12
       },
       {
         "mech": "timeDilation",
@@ -806,7 +884,17 @@ export const FIGHTERS = [
       ],
       "desc": "Two forces collide into an orb that erases what it touches."
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Six Eyes",
+      "color": "#70b9ff",
+      "power": 1.15,
+      "speed": 1.13,
+      "defense": 1.17,
+      "heal": 0,
+      "bonus": "reflect",
+      "desc": "+15% power, +13% speed, +17% defense for this round. Briefly reflects projectiles."
+    },
     "hitbox": {
       "radius": 0.3,
       "height": 1.93
@@ -869,7 +957,8 @@ export const FIGHTERS = [
           "electric",
           "projectile"
         ],
-        "desc": "Hurl Mjolnir in a spinning arc."
+        "desc": "Throw the hammer. It returns for a second pass.",
+        "returning": true
       },
       {
         "mech": "flight",
@@ -903,7 +992,13 @@ export const FIGHTERS = [
     "transform": {
       "mech": "transform",
       "name": "Thunder God",
-      "color": "#4cc9f0"
+      "color": "#b1ddff",
+      "power": 1.22,
+      "speed": 1.1,
+      "defense": 1.12,
+      "heal": 0,
+      "bonus": "shield",
+      "desc": "+22% power, +10% speed, +12% defense for this round. Grants a temporary barrier."
     },
     "hitbox": {
       "radius": 0.37,
@@ -990,9 +1085,20 @@ export const FIGHTERS = [
       "hits": 9,
       "damage": 230,
       "color": "#fca311",
-      "desc": "Nine strikes, each one planned."
+      "desc": "Nine strikes, each one planned.",
+      "pattern": "zigzag"
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Tactical Armor",
+      "color": "#9daac2",
+      "power": 1.11,
+      "speed": 1.1,
+      "defense": 1.24,
+      "heal": 0,
+      "bonus": "shield",
+      "desc": "+11% power, +10% speed, +24% defense for this round. Grants a temporary barrier."
+    },
     "hitbox": {
       "radius": 0.38,
       "height": 1.9
@@ -1047,7 +1153,7 @@ export const FIGHTERS = [
       {
         "mech": "shield",
         "name": "Diamondhead",
-        "amount": 230,
+        "amount": 220,
         "color": "#b5e48c",
         "desc": "Turns into living crystal."
       },
@@ -1076,7 +1182,13 @@ export const FIGHTERS = [
     "transform": {
       "mech": "transform",
       "name": "Alien Power",
-      "color": "#80ed99"
+      "color": "#85ec31",
+      "power": 1.16,
+      "speed": 1.16,
+      "defense": 1.1400000000000001,
+      "heal": 0,
+      "bonus": "energy",
+      "desc": "+16% power, +16% speed, +14% defense for this round. Refills energy."
     },
     "hitbox": {
       "radius": 0.32,
@@ -1129,12 +1241,12 @@ export const FIGHTERS = [
       {
         "mech": "projectile",
         "name": "Double Tap",
-        "count": 4,
-        "spread": 0.2,
-        "damage": 30,
+        "count": 2,
+        "spread": 0.04,
+        "damage": 60,
         "speed": 32,
         "color": "#fb8500",
-        "desc": "Two blasters, no aiming."
+        "desc": "Fire two closely spaced shots."
       },
       {
         "mech": "teleport",
@@ -1160,9 +1272,20 @@ export const FIGHTERS = [
       "hits": 10,
       "damage": 240,
       "color": "#ffd166",
-      "desc": "Both swords out, no plan at all."
+      "desc": "Both swords out, no plan at all.",
+      "pattern": "orbit"
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Maximum Regeneration",
+      "color": "#e53449",
+      "power": 1.1,
+      "speed": 1.15,
+      "defense": 1.1,
+      "heal": 0,
+      "bonus": "regen",
+      "desc": "+10% power, +15% speed, +10% defense for this round. Restores health over time."
+    },
     "hitbox": {
       "radius": 0.3,
       "height": 1.87
@@ -1214,16 +1337,16 @@ export const FIGHTERS = [
         "mech": "projectile",
         "name": "Gum-Gum Pistol",
         "damage": 80,
-        "speed": 26,
+        "speed": 29,
         "radius": 0.5,
-        "range": 14,
+        "range": 9,
         "color": "#ff9b78",
         "tags": [
           "physical",
           "projectile"
         ],
         "desc": "A punch from across the arena.",
-        "kb": 7
+        "kb": 9
       },
       {
         "mech": "shockwave",
@@ -1258,8 +1381,13 @@ export const FIGHTERS = [
     "transform": {
       "mech": "transform",
       "name": "Gear Second",
-      "color": "#ffbe0b",
-      "speed": 1.2
+      "color": "#ffc4cc",
+      "power": 1.18,
+      "speed": 1.24,
+      "defense": 1.04,
+      "heal": 0,
+      "bonus": "stamina",
+      "desc": "+18% power, +24% speed, +4% defense for this round. Refills stamina."
     },
     "hitbox": {
       "radius": 0.33,
@@ -1346,12 +1474,19 @@ export const FIGHTERS = [
       "hits": 10,
       "damage": 260,
       "color": "#ff5400",
-      "desc": "Ten blows, one for every year of exile."
+      "desc": "Ten blows, one for every year of exile.",
+      "pattern": "straight"
     },
     "transform": {
       "mech": "transform",
       "name": "Spartan Rage",
-      "color": "#ff5400"
+      "color": "#ff441e",
+      "power": 1.26,
+      "speed": 1.06,
+      "defense": 1.12,
+      "heal": 0,
+      "bonus": "regen",
+      "desc": "+26% power, +6% speed, +12% defense for this round. Restores health over time."
     },
     "hitbox": {
       "radius": 0.36,
@@ -1407,7 +1542,7 @@ export const FIGHTERS = [
       {
         "mech": "projectile",
         "name": "Chocobi Toss",
-        "damage": 70,
+        "damage": 28,
         "speed": 20,
         "radius": 0.55,
         "color": "#4cc9f0",
@@ -1416,7 +1551,9 @@ export const FIGHTERS = [
           "projectile",
           "water"
         ],
-        "desc": "Soaks the target. Wet targets take more from electricity."
+        "desc": "Toss three snacks in a loose spread.",
+        "count": 3,
+        "spread": 0.26
       },
       {
         "mech": "shockwave",
@@ -1424,7 +1561,7 @@ export const FIGHTERS = [
         "damage": 95,
         "radius": 4.5,
         "color": "#ffd60a",
-        "desc": "Stamps both feet. The whole arena shakes."
+        "desc": "Bump nearby fighters away with a shockwave."
       }
     ],
     "ultimate": {
@@ -1440,7 +1577,17 @@ export const FIGHTERS = [
       ],
       "desc": "A dance so silly that everyone nearby falls over laughing."
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Action Mask Spirit",
+      "color": "#ffd240",
+      "power": 1.12,
+      "speed": 1.21,
+      "defense": 1.09,
+      "heal": 0,
+      "bonus": "evade",
+      "desc": "+12% power, +21% speed, +9% defense for this round. Brief invulnerability."
+    },
     "hitbox": {
       "radius": 0.49,
       "height": 1.2
@@ -1519,10 +1666,10 @@ export const FIGHTERS = [
       "mech": "meteor",
       "name": "Supersonic Dive",
       "kind": "orbital",
-      "count": 3,
+      "count": 1,
       "spread": 1.5,
       "radius": 2.6,
-      "damage": 120,
+      "damage": 300,
       "delay": 0.9,
       "track": 0.6,
       "castTime": 0.6,
@@ -1533,9 +1680,20 @@ export const FIGHTERS = [
         "beam",
         "fire"
       ],
-      "desc": "Call down a series of searing strikes."
+      "desc": "Dive onto the target and strike the landing area.",
+      "dive": true
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Overdrive",
+      "color": "#ff3131",
+      "power": 1.24,
+      "speed": 1.13,
+      "defense": 1.06,
+      "heal": 0,
+      "bonus": "stamina",
+      "desc": "+24% power, +13% speed, +6% defense for this round. Refills stamina."
+    },
     "hitbox": {
       "radius": 0.44,
       "height": 1.91
@@ -1619,12 +1777,23 @@ export const FIGHTERS = [
     "ultimate": {
       "mech": "flurry",
       "name": "Chidori Rush",
-      "hits": 7,
+      "hits": 3,
       "damage": 252,
       "color": "#8abfff",
-      "desc": "Rush forward with a chain of lightning strikes."
+      "desc": "Rush straight in with three lightning strikes.",
+      "pattern": "straight"
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Mangekyo Sharingan",
+      "color": "#e34864",
+      "power": 1.19,
+      "speed": 1.17,
+      "defense": 1.07,
+      "heal": 0,
+      "bonus": "reflect",
+      "desc": "+19% power, +17% speed, +7% defense for this round. Briefly reflects projectiles."
+    },
     "hitbox": {
       "radius": 0.35,
       "height": 1.77

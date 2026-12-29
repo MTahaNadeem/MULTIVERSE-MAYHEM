@@ -1,3 +1,4 @@
+import {PowerMarks} from './fighting-styles.js';
 // One fighter on screen: the character model, its animator and a soft contact shadow. Built-in
 // characters and imported models both go through here, in matches, replays, cinematics and the
 // Fighter Studio preview.
@@ -25,6 +26,7 @@ export class FighterView {
   constructor(model, def, view, i, opts = {}) {
     this.def = def; this.i = i; this.view = view;
     this.root = new THREE.Group();
+    this.marks = new PowerMarks(def,this.root);
     this.looks = [model.base, model.form].filter(Boolean).map((ch) => ({ ch, anim: new FighterAnimator(ch, def) }));
     this.looks.forEach((l, n) => { l.ch.root.visible = n === 0; this.root.add(l.ch.root); });
     this.ch = this.looks[0].ch; this.anim = this.looks[0].anim;
@@ -80,6 +82,7 @@ export class FighterView {
     const accF = ax * s + az * c, accS = ax * c - az * s;
     const info = { speed, rel, accF, accS, target, phaseFight: ctx.phase === 'fight' || ctx.phase === 'countdown' };
     this.anim.update(f, dt, info);
+    this.marks.update(f,this.def,dt);
     this.overlay?.(ch, this.anim, dt); // menu gestures on top of the fight animation
     ch.follow?.(f, dt, info); // imported models copy the pose onto their own skeleton
     ch.applyFrameUniforms(dt, camDist);
@@ -93,5 +96,5 @@ export class FighterView {
     this.opacity += (want - this.opacity) * Math.min(1, dt * 6);
     if (Math.abs(this.opacity - (this.lastOp ?? 1)) > 0.01) { ch.setOpacity(this.opacity); this.lastOp = this.opacity; }
   }
-  dispose() { for (const l of this.looks) l.ch.dispose(); this.blob.geometry.dispose(); this.blob.material.dispose(); }
+  dispose() { this.marks.dispose(); for (const l of this.looks) l.ch.dispose(); this.blob.geometry.dispose(); this.blob.material.dispose(); }
 }

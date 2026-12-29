@@ -1,3 +1,9 @@
+# Multiverse Mayhem 1.3
+
+- Added 18 skeletal motion profiles and animated power effects, with a round-long power mode for every fighter. See README for individual changes and controls. The supplied rigs still share base clips. No alternate body meshes were added.
+- Added tests/powers.mjs for 108 casts and hammer recall. tests/rigs.cjs uses Playwright with CHROME set to the browser executable and the project served on localhost port 8952. It checks finite pose matrices, distinct heavy poses and effect visibility.
+- Passed 153 duels, 450 team matches and 18 deterministic replays. Visual clipping, competitive balance and five physical laptops still need playtesting.
+
 # Multiverse Mayhem 1.2
 
 - All players need v1.2. Guest tabs retry a dropped WebRTC link with a per-seat ticket. The host holds a disconnected seat for up to 30 seconds during play. Returning to the lobby releases offline seats.
