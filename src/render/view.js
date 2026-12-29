@@ -240,7 +240,6 @@ export class BattleView {
       this.vfx.onEvent(e, this.ctx);
       this.director.onEvent(e, this.ctx);
       if (e.type === 'hit') this.onHitEvent(e);
-      if (e.type === 'explosion' || (e.type === 'land' && e.hard)) this.arena.crater?.(e.x, e.z, e.type === 'explosion' ? Math.min(3.2, 0.6 + (e.radius || 2) * 0.45) : 0.9);
       if (e.type === 'jump' || e.type === 'dash' || (e.type === 'land' && e.soft)) this.vfx.smokePuff?.(e.x, e.z, e.type === 'dash' ? 5 : 3);
     }
   }

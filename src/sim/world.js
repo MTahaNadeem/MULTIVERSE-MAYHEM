@@ -15,6 +15,7 @@ export class World {
     this.time = 0; this.phase = 'intro'; this.events = [];
     this.fighters = [];
     this.projectiles = []; this.beams = []; this.zones = []; this.clones = []; this.drones = []; this.pickups = [];
+    this.scars=[]; this.scarId=0;
     this.covers = arena.covers.map((c, i) => ({ ...c, uid: 'c' + i, maxHp: c.hp, destroyed: false, ox: c.x, oz: c.z }));
     this.puddles = arena.puddles || [];
     this.scheduled = []; this.uidN = 0;
@@ -24,7 +25,27 @@ export class World {
     this.chaos = { on: settings.mode === 'chaos', pickupT: 6, eventT: 13, lowGravT: 0, stormT: 0 };
   }
 
-  emit(type, data = {}) { this.events.push({ ...data, type, t: this.time }); }
+  emit(type, data = {}) {
+    this.events.push({ ...data, type, t: this.time });
+    if(type==='explosion'||type==='aoe') this.impact(data.x,data.z,Math.min(3.1,.8+data.radius*.34),true);
+    else if(type==='land'&&data.hard) this.impact(data.x,data.z,1.15,true);
+    else if(type==='wallSlam') this.impact(data.x,data.z,1.35,false);
+    else if(type==='hit'&&data.heavy&&data.y<2.4) this.impact(data.x,data.z,data.ult?1.9:1.2,!!data.ult);
+  }
+  // Compact immutable rows survive packet loss, reconnect and replay seeks.
+  impact(x,z,r,bowl){
+    if(![x,z,r].every(Number.isFinite))return;
+    const near=this.scars.findIndex(s=>Math.hypot(s[1]-x,s[2]-z)<.65);
+    if(near>=0){
+      const old=this.scars[near];
+      if(old[4]>=Number(bowl)&&old[3]>=r)return;
+      r=Math.max(r,old[3]); bowl=bowl||old[4];
+      this.scars.splice(near,1);
+    }
+    const q=v=>Math.round(v*100)/100;
+    this.scars.push([++this.scarId,q(x),q(z),q(r),Number(bowl)]);
+    if(this.scars.length>24)this.scars.shift();
+  }
   uid(p) { return p + ++this.uidN; }
   // Teams: fighters on the same team never hit each other. Clones and drones take their owner's team.
   teamOf(x) { return x.kind === 'fighter' ? x.team : x.owner ? x.owner.team : -1; }
@@ -60,7 +81,8 @@ export class World {
   resetRound(spawns) {
     this.projectiles = []; this.beams = []; this.zones = []; this.clones = []; this.drones = []; this.pickups = [];
     this.scheduled = []; this.gravityMult = 1; this.timeSinceHit = 0;
-    for (const c of this.covers) { c.destroyed = false; c.hp = c.maxHp; c.x = c.ox; c.z = c.oz; }
+    this.scars=[];
+    for (const c of this.covers) { c.brokenAt=null; c.destroyed = false; c.hp = c.maxHp; c.x = c.ox; c.z = c.oz; }
     this.chaos.pickupT = 6; this.chaos.eventT = 13; this.chaos.lowGravT = 0;
     this.history = [];
     this.emit('arenaReset');
@@ -146,7 +168,8 @@ export class World {
   }
   destroyCover(c, lifted) {
     if (c.destroyed) return;
-    c.destroyed = true; c.hp = 0;
+    c.destroyed = true; c.hp = 0; c.brokenAt=this.time;
+    this.impact(c.x,c.z,c.kind==='tree'?1.05:c.w*.72,c.kind==='rock');
     this.emit('coverDestroyed', { uid: c.uid, x: c.x, z: c.z, kind: c.kind, w: c.w, h: c.h, d: c.d, lifted: !!lifted });
   }
   teleport(f, x, z, quiet = false) {
@@ -694,6 +717,8 @@ export class World {
       z: this.zones.map((z) => ({ id: z.uid, k: z.kind, s: z.sub, x: z.x, z: z.z, r: z.radius ?? z.r, t: z.t, d: z.dur ?? z.delay, c: z.color, a: z.a, b: z.b, o: z.owner ? z.owner.side : -1, u: !!z.ult })),
       cl: this.clones.map((c) => ({ id: c.uid, x: c.pos.x, z: c.pos.z, face: c.facing, stride: c.stride, o: c.owner.side, t: c.t })),
       dr: this.drones.map((d) => ({ id: d.uid, x: d.pos.x, y: d.pos.y, z: d.pos.z, c: d.color, o: d.owner.side })),
+      scars:this.scars.slice(),
+      broken:this.covers.map(c=>c.destroyed?Math.round(c.brokenAt*100)/100:null),
       cv: this.covers.map((c) => (c.destroyed ? null : [c.x, c.z, c.hp / c.maxHp])),
       pu: this.pickups.map((p) => ({ id: p.uid, x: p.x, z: p.z, k: p.type, t: p.t })),
     };

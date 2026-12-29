@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {ARENAS} from '../data/arenas.js';
 
 // Keep sky and sunlight continuous during selection. Only build the active landscape.
 export function field(scene,id){
@@ -57,9 +58,32 @@ export function field(scene,id){
   dust.setAttribute('position',new T.BufferAttribute(arr,3));
   const flakes=new T.Points(dust,new T.PointsMaterial({size:snow?.075:.037,color:snow?0xffffff:0xffde90,transparent:true,opacity:snow?.82:.38,depthWrite:false}));
   if(snow||sand)group.add(flakes);
-  return {id,update(dt){
+  const covers=ARENAS.find(a=>a.id===id).covers.map((c,i)=>{
+    const holder=new T.Group(),obj=new T.Group();
+    group.add(holder);holder.position.set(c.x,0,c.z);holder.add(obj);
+    function part(geo,col,y){
+      const m=mesh(geo,col,0,y,0);obj.add(m);m.castShadow=true;return m;
+    }
+    if(c.kind==='tree'){
+      part(new T.CylinderGeometry(.15,.38,c.h*.78,8),0x604432,c.h*.39);
+      for(let j=0;j<3;j++){
+        const w=1.55-j*.32,h=c.h*.41,y=c.h*(.46+.165*j);
+        part(new T.ConeGeometry(w,h,9),0x214a42,y);
+        part(new T.ConeGeometry(w*.84,h*.88,9),0xe9f5ff,y+.22);
+      }
+    }else{
+      const stone=part(new T.DodecahedronGeometry(1),snow?0x687f91:0xb75d38,c.h*.39);
+      stone.scale.set(c.w*.59,c.h*.65,c.d*.64);stone.rotation.y=i*1.7;
+      if(snow){
+        const cap=part(stone.geometry.clone(),0xeaf7ff,c.h*.71);
+        cap.scale.set(c.w*.49,c.h*.35,c.d*.52);cap.rotation.y=stone.rotation.y;
+      }
+    }
+    return {holder,obj,kind:c.kind,base:c,size:obj.scale.clone(),shake:0,alive:true};
+  });
+  return {id,covers,update(dt){
     if(!flakes.parent)return;
     for(let i=0;i<arr.length;i+=3){arr[i]=(arr[i]+27.5+dt*(snow?.55:4))%55-27.5;arr[i+1]=(arr[i+1]+16-dt*(snow?1.4:.22))%16}
     dust.attributes.position.needsUpdate=true;
-  },dispose(){group.removeFromParent();map.dispose();group.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})}};
+  },dispose(){group.removeFromParent();map.dispose();group.traverse(o=>{if(o.isInstancedMesh)o.dispose();o.geometry?.dispose();o.material?.dispose()})}};
 }

@@ -4,7 +4,7 @@ const {PeerServer}=require('peer'),{chromium}=require('playwright'),assert=requi
 const run=async i=>{
 let p=await b.newPage({viewport:{width:960,height:580}});p.setDefaultTimeout(150000);p.on('pageerror',e=>console.log('error',e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});p.on('request',r=>{if(/^http/.test(r.url()))console.log('external',r.url())})
 await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));let a;Object.defineProperty(window,'__app',{configurable:true,get:()=>a,set:x=>{a=x;window.step=a.frame.bind(a);a.frame=()=>{};window.app=a}})})
-await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-1.4.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-1.5.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
 await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}};app.settings.nick='Hero'+i;document.querySelectorAll('.nav')[1].click()},i);
 await p.waitForSelector('.room-entry');console.log('UI ready',i);return p}
 let h=await run(0),g=await run(1);
@@ -20,8 +20,25 @@ await g.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mms));consol
 await h.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mmi));await h.evaluate(()=>app.net.host.inputFor(1));await g.keyboard.down('w');await g.keyboard.down('Space');await g.keyboard.down('Numpad4');await g.evaluate(()=>app.net.tick(.02,app.input.poll()));
 await h.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mmi?.h & 16384),null,{timeout:5000});const input=await h.evaluate(()=>app.net.host.inputFor(1));console.log('keyboard',input);assert(input.pressed&16384);assert(input.pressed&1);assert(Math.hypot(input.mx,input.mz)>.8);assert.equal(await g.evaluate(()=>app.session.snap.f.length),5); assert.equal(await g.evaluate(()=>app.view.arena.field.id),"summit");await g.evaluate(()=>{window.oldLink=Object.values(testPeer.connections).flat().find(c=>c.open);oldLink.close()});
 await h.waitForFunction(()=>!app.net.host.inputFor(1).held);
+// Destroy two objects while the guest cannot receive the events.
+const expected=await h.evaluate(()=>{
+  const w=app.session.match.world;
+  w.damageCover(w.covers[0],1000);w.damageCover(w.covers[4],1000);
+  w.impact(0,0,2,true); w.impact(4,2,1,false);
+  return w.snapshot().scars;
+});
 await g.waitForFunction(()=>Object.values(testPeer.connections).flat().some(c=>c!==oldLink&&c.open),null,{timeout:18000});
 await g.waitForFunction(()=>document.querySelector('#room-ping')?.textContent.endsWith(' ms'));
+await h.evaluate(()=>{app.net.host.lastSend=0;app.net.tick()});
+await g.waitForFunction(()=>app.net.room.peers().some(p=>p.presence.mms?.s?.broken?.[4]!=null));
+const restored=await g.evaluate(()=>{
+  app.net.tick(.02,{});
+  const snap=app.net.client.snap,arena=app.view.arena;
+  arena.update(.03,snap,app.view.camera.position);
+  return [snap.scars,arena.damage.marks.size,arena.field.covers[0].alive,arena.field.covers[4].alive];
+});
+assert.deepEqual(restored,[expected,expected.length,false,false]);
+console.log('Guest recovered missed terrain changes');
 await g.evaluate(()=>app.net.tick(.02,{kbA:{x:1,y:0,held:1,pressed:0,lx:0,ly:0}}));
 await h.waitForFunction(()=>app.net.host.inputFor(1).held===1,null,{timeout:5000});
 assert.equal(await h.evaluate(()=>app.net.room.peers().length),5);

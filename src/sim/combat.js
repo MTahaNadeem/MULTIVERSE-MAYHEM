@@ -10,6 +10,10 @@ export function meleeCheck(w, att, a) {
   const m = a.m;
   const sc = att.scale();
   const reach = m.reach * (sc > 1 ? 1 + (sc - 1) * 0.8 : 1 - (1 - sc) * 0.5);
+  if(a.id==='jumpSlam'&&!a.groundHit){
+    a.groundHit=true;
+    w.impact(att.pos.x,att.pos.z,2.1,true);
+  }
   for (const t of w.targetsOf(att)) {
     if (a.hits.has(t.uid) || t.dead) continue;
     const dx = t.pos.x - att.pos.x, dz = t.pos.z - att.pos.z;
@@ -43,9 +47,18 @@ export function meleeCheck(w, att, a) {
   if (!a.coverChecked && !a.connected) {
     a.coverChecked = true;
     const f = fwd(att.facing);
-    const px = att.pos.x + f.x * reach * 0.9, pz = att.pos.z + f.z * reach * 0.9;
+    const end={y:att.pos.y,x:att.pos.x+f.x*reach,z:att.pos.z+f.z*reach};
+    if(a.blocked)return;
+    const obstacle=w.coverBetween(att.pos,end);
+    if(obstacle && a.hits.has(obstacle.uid))return;
+    if(obstacle && att.pos.y<obstacle.h){
+      w.damageCover(obstacle,m.dmg*.9*att.powerMult());
+      a.hits.add(obstacle.uid);
+      return;
+    }
+    const px=end.x,pz=end.z;
     for (const c of w.covers) {
-      if (c.destroyed) continue;
+      if (c.destroyed || a.hits.has(c.uid) || att.pos.y>=c.h) continue;
       if (Math.abs(px - c.x) < c.w / 2 + 0.3 && Math.abs(pz - c.z) < c.d / 2 + 0.3) { w.damageCover(c, m.dmg * 0.9 * att.powerMult()); break; }
     }
   }

@@ -1,3 +1,11 @@
+# Multiverse Mayhem 1.5
+
+- Completed the destructible environments milestone. All four arenas support ground marks. Three have breakable cover. Background props remain decorative.
+- The host sends the latest 24 marks plus cover health and break times. Local rendering reconstructs fragments and falls from match time. Dust and sparks are cosmetic.
+- tests/destruction.mjs covers melee damage, collision removal, impact limits and round reset. tests/terrain.cjs checks all four landscapes in the standalone browser build. tests/five-player.cjs checks missed destruction after reconnect on a local relay.
+- Tests passed for 153 duels, 30 team matches, 12 replays and all 22 objects. Five separate laptops on external networks remain untested.
+- Next planned milestone is v1.6, additional multiplayer modes.
+
 # Multiverse Mayhem 1.4
 
 - Updated title, main menu, fighter selection and arena controls. Added a selected fighter shortcut, motion previews for individual powers and a guard against duplicate seat confirmation.

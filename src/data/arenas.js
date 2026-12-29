@@ -2,6 +2,8 @@
 // Puddles make fighters wet (electric attacks do double). Green Valley is the main arena;
 // the rooftop is the older neon map, kept for now. The rest are listed so the menu can show
 // what is planned.
+const rock=(x,z,w)=>({kind:'rock',x,z,w,d:w*.85,h:w*.8,hp:Math.round(95*w)});
+const pine=(x,z,h)=>({kind:'tree',x,z,w:.84,d:.84,h,hp:145});
 export const ARENAS = [
   {
     id: 'valley', name: 'Green Valley', radius: 19, ready: true, renderer: 'valley',
@@ -9,22 +11,22 @@ export const ARENAS = [
     spawns: [{ x: -4.5, z: 1 }, { x: 4.5, z: -1 }],
     // boulders and trees: they shake when hit, break or topple when destroyed
     covers: [
-      { kind: 'rock', x: -9.5, z: 6.5, w: 2.2, d: 1.9, h: 1.6, hp: 320 },
-      { kind: 'rock', x: 10.5, z: -6, w: 2.6, d: 2.2, h: 2.0, hp: 380 },
-      { kind: 'rock', x: 2.5, z: 11.5, w: 1.6, d: 1.5, h: 1.2, hp: 220 },
-      { kind: 'rock', x: -6, z: -11, w: 1.8, d: 1.7, h: 1.4, hp: 260 },
-      { kind: 'tree', x: -13, z: -3, w: 0.9, d: 0.9, h: 6.5, hp: 300 },
-      { kind: 'tree', x: 13.5, z: 6, w: 0.9, d: 0.9, h: 7, hp: 300 },
-      { kind: 'tree', x: 6, z: -13.5, w: 0.9, d: 0.9, h: 6, hp: 300 },
-      { kind: 'tree', x: -4, z: 14, w: 0.9, d: 0.9, h: 6.5, hp: 300 },
+      { kind: 'rock', x: -9.5, z: 6.5, w: 2.2, d: 1.9, h: 1.6, hp: 215 },
+      { kind: 'rock', x: 10.5, z: -6, w: 2.6, d: 2.2, h: 2.0, hp: 255 },
+      { kind: 'rock', x: 2.5, z: 11.5, w: 1.6, d: 1.5, h: 1.2, hp: 155 },
+      { kind: 'rock', x: -6, z: -11, w: 1.8, d: 1.7, h: 1.4, hp: 185 },
+      { kind: 'tree', x: -13, z: -3, w: 0.9, d: 0.9, h: 6.5, hp: 175 },
+      { kind: 'tree', x: 13.5, z: 6, w: 0.9, d: 0.9, h: 7, hp: 175 },
+      { kind: 'tree', x: 6, z: -13.5, w: 0.9, d: 0.9, h: 6, hp: 175 },
+      { kind: 'tree', x: -4, z: 14, w: 0.9, d: 0.9, h: 6.5, hp: 175 },
     ],
     puddles: [],
   },
   {
     id:'grass',name:'Open Meadow',description:'Flat grass to the horizon. No cover or obstacles.',ready:true,radius:19,covers:[],puddles:[],spawns:[{x:-4.5,z:0},{x:4.5,z:0}]
   },
-  { id:'mesa',name:'Red Canyon',description:'A windswept sand basin surrounded by red sandstone towers.',ready:true,radius:19,covers:[],puddles:[],spawns:[{x:-5,z:0},{x:5,z:0}] },
-  { id:'summit',name:'Frost Peak',description:'Snow falls over a high clearing ringed by pines and alpine peaks.',ready:true,radius:19,covers:[],puddles:[],spawns:[{x:-5,z:0},{x:5,z:0}] },
+  { id:'mesa',name:'Red Canyon',description:'A windswept sand basin surrounded by red sandstone towers.',ready:true,radius:19,covers:[rock(-11,3,2.4),rock(11,-3,2.4),rock(-4,-10,1.9),rock(4,10,1.9),rock(-8,12,2),rock(8,-12,2)],puddles:[],spawns:[{x:-5,z:0},{x:5,z:0}] },
+  { id:'summit',name:'Frost Peak',description:'Snow falls over a high clearing ringed by pines and alpine peaks.',ready:true,radius:19,covers:[pine(-11,-4,5),pine(11,4,5),pine(-5,12,6),pine(5,-12,6),rock(-3,-10,2),rock(3,10,2),rock(-12,6,2.3),rock(12,-6,2.3)],puddles:[],spawns:[{x:-5,z:0},{x:5,z:0}] },
   {
     id: 'rooftop', name: 'Neon Rooftop (retired)', radius: 13, rain: true, ready: false,
     description: 'Rain-soaked helipad above a city that never sleeps.',

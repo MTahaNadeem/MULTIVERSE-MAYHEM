@@ -298,10 +298,12 @@ function demoss(src, amount) {
 }
 
 // ---- the arena ------------------------------------------------------------------------------
+import { GroundDamage, updateCover } from './destruction.js';
 import { field } from './fields.js';
 export class Valley {
   landscape(id='valley'){
     if((this.field?.id||'valley')===id)return;
+    this.damage.clear();
     this.field?.dispose();
     this.field=id==='valley'?null:field(this.scene,id);
     for(const o of this.group.children)if(!o.isLight && o!==this.sun.target){
@@ -327,7 +329,7 @@ export class Valley {
     this.buildWater();
     this.buildBirds();
     this.buildMotes();
-    this.craters = [];
+    this.damage = new GroundDamage(scene);
     this.covers = [];
     this.applyMood();
     this.ready = this.loadProps().catch((e) => console.warn('valley props', e));
@@ -676,26 +678,19 @@ export class Valley {
     }
   }
 
-  coverHit(i) { const c = this.covers[i]; if (c) c.shake = 0.25; }
+  coverHit(i) { const c = (this.field?.covers||this.covers)[i]; if (c) c.shake = 0.25; }
   barrierPulse() {}
   lightning() { this.flashT = 0.25; }
   setCalm(on) { this.calm = on; }
 
-  // A scorched, dented patch of ground where something heavy landed. Fades after a while.
-  crater(x, z, r = 1.2) {
-    if (this.craters.length > 14) { const old = this.craters.shift(); this.group.remove(old.mesh); old.mesh.geometry.dispose(); old.mesh.material.dispose(); }
-    const geo = new THREE.CircleGeometry(r, 28); geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) { const px = pos.getX(i), pz = pos.getZ(i), d = Math.hypot(px, pz) / r; pos.setY(i, -0.12 * (1 - d * d) + Math.max(0, d - 0.75) * 0.25); }
-    geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ color: '#5b4a35', roughness: 1, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -2 });
-    const mesh = new THREE.Mesh(geo, mat); mesh.position.set(x, 0.03, z); mesh.receiveShadow = true;
-    this.group.add(mesh); this.craters.push({ mesh, t: 0 });
-  }
-
   update(dt, snap, camPos) {
     this.time += dt;
     this.stepMood(dt);
+    if(snap?.cv){
+      const id=this.field?.id||'valley';
+      this.damage.sync(snap.scars||[],id);
+      (this.field?.covers||this.covers).forEach((c,i)=>updateCover(c,i,snap,dt,id));
+    }
     if(this.field){
       this.field.update(dt);
       for(const o of this.group.children)if(!o.isLight&&o!==this.sun.target){o.visible=false;o.userData.fieldHidden=true}
@@ -708,21 +703,6 @@ export class Valley {
     // fighters push the grass aside
     const F = snap?.f || [];
     for (let i = 0; i < 6; i++) { const f = F[i], p = WIND.uPush.value[i]; if (f) p.set(f.x, f.y, f.z); else p.set(999, 99, 999); }
-    // covers: shake on hits, break or fall when destroyed
-    if (snap?.cv) this.covers.forEach((c, i) => {
-      if (!c) return;
-      const s = snap.cv[i];
-      if (s && !c.alive) { c.alive = true; c.fall = 0; c.holder.visible = true; c.holder.rotation.set(0, 0, 0); c.obj.position.y = 0; c.obj.scale.copy(c.size); }
-      if (!s && c.alive) { c.alive = false; c.fall = 0.001; c.fallDir = Math.atan2(c.holder.position.x, c.holder.position.z) + (this.rand() - 0.5); }
-      if (s) { c.holder.position.x = s[0]; c.holder.position.z = s[1]; }
-      if (c.shake > 0) { c.shake -= dt; const k = c.shake * 0.25; c.obj.position.x = Math.sin(this.time * 70) * k; c.obj.position.z = Math.cos(this.time * 57) * k; }
-      if (!c.alive && c.fall > 0) {
-        c.fall += dt;
-        if (c.kind === 'tree') { const k = Math.min(1, c.fall * c.fall * 1.6); c.holder.rotation.set(Math.cos(c.fallDir) * k * 1.45, 0, -Math.sin(c.fallDir) * k * 1.45); if (c.fall > 5) c.holder.visible = false; }
-        else { c.obj.position.y -= dt * 2.5; c.obj.scale.multiplyScalar(1 - dt * 2.2); if (c.fall > 0.8) c.holder.visible = false; }
-      }
-    });
-    for (const cr of this.craters) { cr.t += dt; if (cr.t > 8) cr.mesh.material.opacity = Math.max(0, 0.85 - (cr.t - 8) * 0.25); }
     // mist at the waterfall's foot
     for (const m of this.mist) {
       const u = m.userData; u.t = (u.t + dt * 0.18) % 1;
@@ -741,13 +721,14 @@ export class Valley {
 
   // Put the arena back as it was before a match.
   reset() {
-    for (const c of this.craters) { this.group.remove(c.mesh); c.mesh.geometry.dispose(); c.mesh.material.dispose(); }
-    this.craters = [];
-    for (const c of this.covers) { if (!c) continue; c.alive = true; c.fall = 0; c.shake = 0; c.holder.visible = true; c.holder.rotation.set(0, 0, 0); c.holder.position.set(c.base.x, 0, c.base.z); c.obj.position.set(0, 0, 0); if (c.size) c.obj.scale.copy(c.size); }
+    this.damage.clear();
+    for (const c of this.covers) { if (!c) continue; if(c.rubble)c.rubble.visible=false; c.alive = true; c.fall = 0; c.shake = 0; c.holder.visible = true; c.holder.rotation.set(0, 0, 0); c.holder.position.set(c.base.x, 0, c.base.z); c.obj.position.set(0, 0, 0); if (c.size) c.obj.scale.copy(c.size); }
   }
 
   dispose() {
+    this.damage.clear();
     this.field?.dispose();
+    for(const c of this.covers){c.rubble?.dispose();c.rubble?.material.dispose()}
     this.disposed = true;
     this.scene.remove(this.group);
     this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
