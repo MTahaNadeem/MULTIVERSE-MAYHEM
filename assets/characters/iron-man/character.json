@@ -58,10 +58,11 @@
         "mech": "projectile",
         "name": "Repulsor",
         "damage": 80,
-        "speed": 28,
+        "speed": 32,
         "cooldown": 2.6,
         "color": "#90e0ef",
-        "desc": "Energy blast from the glove."
+        "desc": "Energy blast from the glove.",
+        "kb": 7
       },
       {
         "mech": "fireExplosion",
@@ -91,7 +92,7 @@
         "count": 3,
         "damage": 22,
         "color": "#00b4d8",
-        "desc": "Two drones that cover him."
+        "desc": "Three drones provide covering fire."
       }
     ],
     "ultimate": {
@@ -108,7 +109,17 @@
       ],
       "desc": "Every watt in the suit, in one beam."
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Arc Reactor Overdrive",
+      "color": "#74ebff",
+      "power": 1.19,
+      "speed": 1.12,
+      "defense": 1.1,
+      "heal": 0,
+      "bonus": "energy",
+      "desc": "+19% power, +12% speed, +10% defense for this round. Refills energy."
+    },
     "hitbox": {
       "radius": 0.38,
       "height": 1.96

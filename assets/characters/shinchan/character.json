@@ -86,7 +86,7 @@
       {
         "mech": "projectile",
         "name": "Chocobi Toss",
-        "damage": 70,
+        "damage": 28,
         "speed": 20,
         "radius": 0.55,
         "color": "#4cc9f0",
@@ -95,7 +95,9 @@
           "projectile",
           "water"
         ],
-        "desc": "Soaks the target. Wet targets take more from electricity."
+        "desc": "Toss three snacks in a loose spread.",
+        "count": 3,
+        "spread": 0.26
       },
       {
         "mech": "shockwave",
@@ -103,7 +105,7 @@
         "damage": 95,
         "radius": 4.5,
         "color": "#ffd60a",
-        "desc": "Stamps both feet. The whole arena shakes."
+        "desc": "Bump nearby fighters away with a shockwave."
       }
     ],
     "ultimate": {
@@ -119,7 +121,17 @@
       ],
       "desc": "A dance so silly that everyone nearby falls over laughing."
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Action Mask Spirit",
+      "color": "#ffd240",
+      "power": 1.12,
+      "speed": 1.21,
+      "defense": 1.09,
+      "heal": 0,
+      "bonus": "evade",
+      "desc": "+12% power, +21% speed, +9% defense for this round. Brief invulnerability."
+    },
     "hitbox": {
       "radius": 0.49,
       "height": 1.2

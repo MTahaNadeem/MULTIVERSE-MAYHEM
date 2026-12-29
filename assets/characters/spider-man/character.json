@@ -94,7 +94,7 @@
         "mech": "projectile",
         "name": "Web Shot",
         "count": 5,
-        "spread": 0.4,
+        "spread": 0.12,
         "damage": 30,
         "speed": 28,
         "cooldown": 4,
@@ -104,7 +104,8 @@
           "projectile"
         ],
         "desc": "A rapid web burst briefly stuns on contact.",
-        "stun": 0.5
+        "stun": 0.45,
+        "kb": 1
       },
       {
         "mech": "speed",
@@ -128,9 +129,20 @@
       "hits": 10,
       "damage": 270,
       "color": "#e9ff70",
-      "desc": "Ties the opponent up, then bounces off every wall."
+      "desc": "Orbit the target with ten rapid strikes.",
+      "pattern": "orbit"
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Spider-Sense",
+      "color": "#effaff",
+      "power": 1.1,
+      "speed": 1.25,
+      "defense": 1.11,
+      "heal": 0,
+      "bonus": "evade",
+      "desc": "+10% power, +25% speed, +11% defense for this round. Brief invulnerability."
+    },
     "hitbox": {
       "radius": 0.36,
       "height": 1.78

@@ -114,7 +114,7 @@
     "ultimate": {
       "mech": "aoe",
       "name": "The Snap",
-      "radius": 8,
+      "radius": 7,
       "damage": 320,
       "castTime": 1.1,
       "knockdown": true,
@@ -123,9 +123,19 @@
         "aoe",
         "energy"
       ],
-      "desc": "Release a wide shockwave from the Infinity Gauntlet."
+      "desc": "Snap to blast enemies within seven metres."
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Infinity Gauntlet",
+      "color": "#f9bf41",
+      "power": 1.25,
+      "speed": 1.04,
+      "defense": 1.19,
+      "heal": 0,
+      "bonus": "shield",
+      "desc": "+25% power, +4% speed, +19% defense for this round. Grants a temporary barrier."
+    },
     "hitbox": {
       "radius": 0.54,
       "height": 2.31

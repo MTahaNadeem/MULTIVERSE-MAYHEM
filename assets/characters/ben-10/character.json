@@ -91,7 +91,7 @@
       {
         "mech": "shield",
         "name": "Diamondhead",
-        "amount": 230,
+        "amount": 220,
         "color": "#b5e48c",
         "desc": "Turns into living crystal."
       },
@@ -120,7 +120,13 @@
     "transform": {
       "mech": "transform",
       "name": "Alien Power",
-      "color": "#80ed99"
+      "color": "#85ec31",
+      "power": 1.16,
+      "speed": 1.16,
+      "defense": 1.1400000000000001,
+      "heal": 0,
+      "bonus": "energy",
+      "desc": "+16% power, +16% speed, +14% defense for this round. Refills energy."
     },
     "hitbox": {
       "radius": 0.32,

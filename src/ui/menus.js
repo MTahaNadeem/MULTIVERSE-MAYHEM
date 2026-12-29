@@ -15,9 +15,10 @@ const mark = () => h('div', { class: 'mark' }, h('b', {}, 'Multiverse'), h('span
 // A column of choices on the left. items: [label, what it is, camera shot, action]
 function list(app, { title, items, back, cls = '', first = 0, foot }) {
   const about = h('p', { class: 'about' }); const stage = app.view.stage; let t = 0;
-  const rows = items.map(([label, text, shot, fn], i) => h('button', { class: 'nav', type: 'button', 'data-first': i === first ? '' : null,
+  const rows = items.map(([label, text, shot, fn], i) => h('button', { class: 'nav', 'data-index':String(i+1).padStart(2,'0'), type: 'button', 'data-first': i === first ? '' : null,
     onpointerenter: (e) => { if (e.pointerType === 'mouse' && document.activeElement !== e.currentTarget && !document.body.classList.contains('keys')) { e.currentTarget.focus({ preventScroll: true }); app.audio.ui('move'); } },
-    onfocus: () => { about.textContent = text; clearTimeout(t); t = setTimeout(() => { if (rows[i].isConnected) stage.frameShot(shot, 1.05); }, 130); },
+    onfocus: () => { rows.forEach((row,j)=>row.classList.toggle('chosen',j===i));
+      about.textContent = text; clearTimeout(t); t = setTimeout(() => { if (rows[i].isConnected) stage.frameShot(shot, .76); }, 130); },
     onclick: () => { clearTimeout(t); app.audio.ui('ok'); fn(); } }, label));
   const root = h('div', { class: 'menu ' + cls }, mark(), h('nav', { 'aria-label': title || 'Main menu', 'data-loop': '' }, title ? h('h2', {}, title) : null, rows), about, foot || null, hints(['↑ ↓', 'Move'], ['Enter', 'Select'], ...(back ? [['Esc', 'Back']] : [])));
   app.show(root, { cls: 'menu', back, focus: rows[first] });
@@ -36,7 +37,7 @@ export function titleScreen(app) {
 export function mainMenu(app, first = app.menuAt || 0) {
   app.menuWorld(); const stage = app.view.stage; stage.fill = 0.34;
   const at = (i, fn) => () => { app.menuAt = i; fn(); };
-  list(app, { first, foot: h('p', { class: 'fine' }, `4 ARENAS    /    18 FIGHTERS    /    1.3`), items: [
+  const home=list(app, { cls:'home', first, foot: h('p', { class: 'fine' }, `18 FIGHTERS    /    4 ARENAS    /    V1.4`), items: [
     ['Play', 'Fight alone or with a team against the computer.', 'play', at(0, () => playMenu(app))],
     ['Private multiplayer', 'Create or join a five-player room with an invite code.', 'online', at(1, () => import('../net/online.js').then((m) => m.onlineScreen(app)))],
     ['Local multiplayer', 'Two to four players on this computer.', 'local', at(2, () => localMenu(app))],
@@ -48,6 +49,9 @@ export function mainMenu(app, first = app.menuAt || 0) {
     ['Settings', 'Graphics, sound and controls.', 'settings', at(8, () => app.settingsScreen())],
     ['Exit to title', 'Back to the start.', 'exit', at(0, () => titleScreen(app))],
   ] });
+  const fighter=app.heroDef();
+  home.append(h('button',{class:'featured',type:'button',onclick:at(3,()=>app.browse()),'aria-label':'Change fighter'},
+    h('small',{},'Selected fighter'),h('strong',{},fighter.name),h('span',{},fighter.style)));
   app.audio.scene?.('menu');
 }
 
@@ -82,8 +86,13 @@ export async function arenaScreen(app, { cfg, back }) {
   app.menuWorld(true); const stage = app.view.stage, valley = app.view.arena;
   const maps=ARENAS.filter(a=>a.ready), title=h('h2',{}), detail=h('p',{}), counter=h('b',{class:'when'});
   let index=Math.max(0,maps.findIndex(a=>a.id===app.settings.field));
+  const locations=maps.map((a,i)=>h('button',{class:'location',type:'button',
+    'data-map':a.id,onclick:()=>{choose(i-index);fight.focus({preventScroll:true})}},
+    h('span',{},'0'+(i+1)),a.name));
   function choose(delta){
+    if(busy)return;
     index=(index+delta+maps.length)%maps.length;
+    locations.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
     const map=maps[index];title.textContent=map.name;detail.textContent=map.description;
     counter.textContent='Arena '+(index+1)+' / '+maps.length;
     cfg.settings={...cfg.settings,arena:map.id};app.settings.field=map.id;store.saveSettings(app.settings);
@@ -96,6 +105,7 @@ export async function arenaScreen(app, { cfg, back }) {
   pad.onpointerdown = (e) => { pad.setPointerCapture(e.pointerId); last = e; }; pad.onlostpointercapture = () => { last = null; };
   pad.onpointermove = (e) => { if (!last || !stage.tour) return; stage.tour.free = 2.5; stage.tour.yaw -= (e.clientX - last.clientX) * 0.004; stage.tour.pitch = Math.max(-0.4, Math.min(0.9, stage.tour.pitch + (e.clientY - last.clientY) * 0.003)); last = e; };
   const root = h('div', { class: 'arena' }, pad, h('div', { class: 'sel-top' }, h('button', { class: 'back', 'aria-label': 'Back', onclick: () => leave() }, '‹'), h('div', {}, h('p', { class: 'eyebrow' }, 'Arena'))),
+    h('div',{class:'locations',role:'group','aria-label':'Choose arena'},locations),
     h('div', { class: 'place' }, h('div',{class:'time'},h('button',{class:'step','aria-label':'Previous arena',onclick:()=>choose(-1)},'‹'),counter,h('button',{class:'step','aria-label':'Next arena',onclick:()=>choose(1)},'›')), title,detail,
       h('div', { class: 'time' }, h('button', { class: 'step', 'aria-label': 'Earlier light', onclick: () => set(mood - 1) }, '‹'), when, h('button', { class: 'step', 'aria-label': 'Later light', onclick: () => set(mood + 1) }, '›')), fight),
     hints(['Drag', 'Look round'], ['← →', 'Arena'], ['↑ ↓','Light'], ['Enter', 'Fight'], ['Esc', 'Back']));

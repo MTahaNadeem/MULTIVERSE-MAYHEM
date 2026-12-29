@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { heightAt, STAGE } from './valley.js';
 import { loadGLTF, ARMS } from './character.js';
+import { buildAbility } from '../data/abilities.js';
 import { MOVES } from '../sim/moves.js';
 import { TOON } from './toon.js';
 
@@ -105,6 +106,14 @@ class Actor {
   get height() { return 1.83 * (this.def.look?.height ?? 1); }
   place(p, face) { this.holder.position.copy(p); this.baseFace = face; }
   play(name) { const r = ROUTINES[name]; if (!r) return; this.routine = r; this.name = name; this.t = 0; }
+  previewSkill(def,key) {
+    const ab=buildAbility(def); if(!ab)return;
+    const ct=Math.max(.36,ab.castTime);
+    const hold=ab.mech==='flurry'?ab.hits*.12:ab.mech==='beam'?ab.duration:.38;
+    this.t=0;
+    this.routine={d:ct+hold+.45,power:true,state:t=>t<ct+hold?
+      {st:'cast',mv:ab.mech,at:t,ct,skill:key,ult:key==='ult'}:{}};
+  }
   next() { this.n = (this.n + 1) % this.list.length; this.play(this.list[this.n]); }
   overlay(ch) {
     const r = this.routine; if (!r.gesture || this.enter) return;
@@ -121,7 +130,7 @@ class Actor {
     this.fv.setWisp(this.wisp);
     // turned by the player, with a little momentum
     if (!this.held) { this.spin += this.spinV * dt; this.spinV *= Math.exp(-dt * 3.2); if (Math.abs(this.spinV) < 0.02) this.spinV = 0; }
-    f.tm += dt; f.stt = this.t; f.mv = null; f.at = 0; f.ct = 0; f.st = 'idle'; f.x = this.x; f.z = this.z; f.y = 0;
+    f.skill=null; f.ult=false; f.tm += dt; f.stt = this.t; f.mv = null; f.at = 0; f.ct = 0; f.st = 'idle'; f.x = this.x; f.z = this.z; f.y = 0;
     let face = this.baseFace + this.spin, guard = !!r.guard || this.fight;
     const e = this.enter;
     if (e) {
@@ -407,7 +416,7 @@ export const SHOTS = {
   studio: { az: -0.06, pitch: 0.02, dist: 2.6, h: 0.86, fov: 29, shift: 0.18 },
   settings: { az: 0.36, pitch: 0.11, dist: 9, h: 0.8, fov: 36, shift: 0.16 },
   exit: { az: 0.02, pitch: 0.07, dist: 9.5, h: 1.0, fov: 37, shift: 0.16 },
-  select: { az: -0.1, pitch: 0.045, dist: 6.6, h: 0.5, fov: 31, shift: 0, shiftY: 0.085 },
+  select: { az: -0.1, pitch: 0.045, dist: 5.85, h: 0.51, fov: 32, shift: 0, shiftY: 0.085 },
   pair: { az: -0.04, pitch: 0.035, dist: 7.4, h: 0.55, fov: 32, shift: 0, shiftY: 0.03 },
   far: { az: 0.34, pitch: 0.13, dist: 11, h: 0.9, fov: 38, shift: 0.17 },
 };

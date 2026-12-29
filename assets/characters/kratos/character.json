@@ -101,12 +101,19 @@
       "hits": 10,
       "damage": 260,
       "color": "#ff5400",
-      "desc": "Ten blows, one for every year of exile."
+      "desc": "Ten blows, one for every year of exile.",
+      "pattern": "straight"
     },
     "transform": {
       "mech": "transform",
       "name": "Spartan Rage",
-      "color": "#ff5400"
+      "color": "#ff441e",
+      "power": 1.26,
+      "speed": 1.06,
+      "defense": 1.12,
+      "heal": 0,
+      "bonus": "regen",
+      "desc": "+26% power, +6% speed, +12% defense for this round. Restores health over time."
     },
     "hitbox": {
       "radius": 0.36,

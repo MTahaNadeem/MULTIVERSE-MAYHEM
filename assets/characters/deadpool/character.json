@@ -70,12 +70,12 @@
       {
         "mech": "projectile",
         "name": "Double Tap",
-        "count": 4,
-        "spread": 0.2,
-        "damage": 30,
+        "count": 2,
+        "spread": 0.04,
+        "damage": 60,
         "speed": 32,
         "color": "#fb8500",
-        "desc": "Two blasters, no aiming."
+        "desc": "Fire two closely spaced shots."
       },
       {
         "mech": "teleport",
@@ -101,9 +101,20 @@
       "hits": 10,
       "damage": 240,
       "color": "#ffd166",
-      "desc": "Both swords out, no plan at all."
+      "desc": "Both swords out, no plan at all.",
+      "pattern": "orbit"
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Maximum Regeneration",
+      "color": "#e53449",
+      "power": 1.1,
+      "speed": 1.15,
+      "defense": 1.1,
+      "heal": 0,
+      "bonus": "regen",
+      "desc": "+10% power, +15% speed, +10% defense for this round. Restores health over time."
+    },
     "hitbox": {
       "radius": 0.3,
       "height": 1.87

@@ -99,7 +99,8 @@
           "electric",
           "projectile"
         ],
-        "desc": "Hurl Mjolnir in a spinning arc."
+        "desc": "Throw the hammer. It returns for a second pass.",
+        "returning": true
       },
       {
         "mech": "flight",
@@ -133,7 +134,13 @@
     "transform": {
       "mech": "transform",
       "name": "Thunder God",
-      "color": "#4cc9f0"
+      "color": "#b1ddff",
+      "power": 1.22,
+      "speed": 1.1,
+      "defense": 1.12,
+      "heal": 0,
+      "bonus": "shield",
+      "desc": "+22% power, +10% speed, +12% defense for this round. Grants a temporary barrier."
     },
     "hitbox": {
       "radius": 0.37,

@@ -54,7 +54,7 @@
         "name": "Kamehameha",
         "damage": 170,
         "color": "#59caff",
-        "desc": "Cups his hands, charges, and fires a golden wave. Can clash with other beams.",
+        "desc": "Cups his hands, charges, and fires a blue wave. Can clash with other beams.",
         "castTime": 0.48
       },
       {
@@ -77,7 +77,8 @@
         "damage": 90,
         "cooldown": 15,
         "color": "#ffe66d",
-        "desc": "Six fast strikes that end in a launcher."
+        "desc": "Five alternating strikes ending in a knockdown.",
+        "pattern": "zigzag"
       }
     ],
     "ultimate": {
@@ -97,8 +98,13 @@
     "transform": {
       "mech": "transform",
       "name": "Ultra Instinct",
-      "color": "#e0e0ff",
-      "speed": 1.15
+      "color": "#dbedff",
+      "power": 1.15,
+      "speed": 1.23,
+      "defense": 1.1,
+      "heal": 0,
+      "bonus": "evade",
+      "desc": "+15% power, +23% speed, +10% defense for this round. Brief invulnerability."
     },
     "hitbox": {
       "radius": 0.36,

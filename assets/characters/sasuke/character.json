@@ -120,12 +120,23 @@
     "ultimate": {
       "mech": "flurry",
       "name": "Chidori Rush",
-      "hits": 7,
+      "hits": 3,
       "damage": 252,
       "color": "#8abfff",
-      "desc": "Rush forward with a chain of lightning strikes."
+      "desc": "Rush straight in with three lightning strikes.",
+      "pattern": "straight"
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Mangekyo Sharingan",
+      "color": "#e34864",
+      "power": 1.19,
+      "speed": 1.17,
+      "defense": 1.07,
+      "heal": 0,
+      "bonus": "reflect",
+      "desc": "+19% power, +17% speed, +7% defense for this round. Briefly reflects projectiles."
+    },
     "hitbox": {
       "radius": 0.35,
       "height": 1.77

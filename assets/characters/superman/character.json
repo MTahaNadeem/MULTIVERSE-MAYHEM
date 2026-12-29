@@ -62,13 +62,13 @@
           "beam",
           "fire"
         ],
-        "desc": "Twin beams of sunlight from her eyes."
+        "desc": "Twin heat beams from his eyes."
       },
       {
         "mech": "ice",
         "name": "Freeze Breath",
         "damage": 50,
-        "freeze": 1.2,
+        "freeze": 1.6,
         "color": "#caf0f8",
         "desc": "A freezing breath that locks the opponent in ice."
       },
@@ -78,7 +78,7 @@
         "damage": 100,
         "radius": 5,
         "color": "#ffd166",
-        "desc": "Drops out of the sky. The landing knocks everyone back."
+        "desc": "Clap to send a shockwave across the ground."
       },
       {
         "mech": "regen",
@@ -103,7 +103,17 @@
       ],
       "desc": "Flies out of sight, then comes down like a falling star."
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Solar Charge",
+      "color": "#ffd44b",
+      "power": 1.17,
+      "speed": 1.1,
+      "defense": 1.18,
+      "heal": 0,
+      "bonus": "regen",
+      "desc": "+17% power, +10% speed, +18% defense for this round. Restores health over time."
+    },
     "hitbox": {
       "radius": 0.35,
       "height": 1.95

@@ -86,7 +86,7 @@
         "name": "Rasengan",
         "damage": 95,
         "speed": 16,
-        "radius": 0.55,
+        "radius": 0.54,
         "range": 12,
         "color": "#62cdff",
         "tags": [
@@ -95,7 +95,8 @@
           "wind"
         ],
         "desc": "A spinning ball of wind in his palm.",
-        "homing": 1.4
+        "homing": 1.4,
+        "kb": 8
       },
       {
         "mech": "teleport",
@@ -130,7 +131,13 @@
     "transform": {
       "mech": "transform",
       "name": "Sage Mode",
-      "color": "#4cc9f0"
+      "color": "#ff922b",
+      "power": 1.17,
+      "speed": 1.17,
+      "defense": 1.09,
+      "heal": 0,
+      "bonus": "energy",
+      "desc": "+17% power, +17% speed, +9% defense for this round. Refills energy."
     },
     "hitbox": {
       "radius": 0.34,

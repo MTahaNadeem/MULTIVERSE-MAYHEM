@@ -1,8 +1,14 @@
+import fs from 'node:fs';
+import {sanitizeFighter} from '../src/data/custom.js';
 import assert from 'node:assert/strict';
 import { FIGHTERS } from '../src/data/fighters.js';
 import { Match } from '../src/sim/match.js';
 let casts=0;
-for (const def of FIGHTERS) {
+for (const source of FIGHTERS) {
+  const row=JSON.parse(fs.readFileSync(new URL('../assets/characters/'+source.id+'/character.json',import.meta.url)));
+  assert.deepEqual(row.fighter,source);
+  const def=sanitizeFighter(row.fighter);
+  assert.equal(def.transform?.bonus,source.transform.bonus);
   for (const key of [0,1,2,3,'ult','transform']) {
     const m=new Match(def,FIGHTERS[0],{seed:23,introTime:0});
     m.controllers.fill(null);

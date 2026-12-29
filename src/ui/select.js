@@ -15,6 +15,7 @@ const PREVIEWS = [['guard', 'Stance'], ['punch', 'Punch'], ['heavy', 'Heavy'], [
 // seats: [{ label, team, device?, pick?: { id, costume } }]; done(picks) gets [{ id, def, costume }]
 export function selectScreen(app, { seats, title = 'Choose your fighter', done, back, browse = false, last = 'Continue' }) {
   const stage = app.view.stage, roster = store.roster().sort((a, b) => Number(modelSlots.has(b.id)) - Number(modelSlots.has(a.id)));
+  let switching=false, changeTimer;
   const picks = seats.map(() => null); let seat = 0, at = 0, costume = 0, turned = false, wait = null, shown = null, alive = true, versus = false;
   const cur = () => roster[at], def = () => dressed(cur(), costume);
 
@@ -32,6 +33,9 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
   const waiting = [], note = waiting.length ? h('p', { class: 'sel-wait' }, `${waiting.length} requested fighters are waiting for their model files. `, h('button', { class: 'text', onclick: () => { cleanup(); app.studio(); } }, 'Open Fighter Studio')) : null;
   const root = h('div', { class: 'sel' }, pad, heading, left, right, status, h('div', { class: 'sel-foot' }, strip, h('div', { class: 'hints' }, hint('← →', 'Fighter'), hint('Drag', 'Turn'), hint('Scroll', 'Zoom'), hint('Enter', 'Ready'), hint('Esc', 'Back'), note)));
 
+  for(const dir of [-1,1])root.querySelector('.sel-foot').append(h('button',{
+    class:'roster-step '+(dir<0?'prev':'next'),'aria-label':dir<0?'Previous fighter':'Next fighter',
+    onclick:()=>go(at+dir,dir)},dir<0?'‹':'›'));
   const tiles = roster.map((d, i) => {
     const img = h('span', { class: 'face' }), b = h('button', { class: 'tile', type: 'button', role: 'option', tabindex: -1, 'aria-label': d.name, onclick: () => { if (at === i && !wait) confirm(); else go(i); } }, img, h('span', { class: 'nm' }, ({naruto:'Naruto',gojo:'Gojo',luffy:'Luffy'})[d.id] || d.name));
     app.portraits.of(d).then((u) => { img.style.backgroundImage = `url("${u}")`; img.classList.add('on'); }).catch((e) => { img.textContent = '!'; b.title = e.message; console.warn('portrait', d.id, e); });
@@ -41,7 +45,7 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
   // ---- choosing ---------------------------------------------------------------------------------
   function hint(k, t) { return h('span', {}, h('kbd', {}, k), t); }
   function go(i, dir, how = {}) {
-    const n = roster.length; i = ((i % n) + n) % n; if (versus) return;
+    const n = roster.length; i = ((i % n) + n) % n; if (versus || switching) return;
     if (dir === undefined) dir = i >= at ? 1 : -1; const same = i === at && shown;
     at = i; if (!same) { costume = 0; turned = false; }
     paint(); if (!same) app.audio.ui('switch', { pan: dir * 0.25 });
@@ -67,7 +71,13 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
     const line = (a, cls = '') => {
       const num = d.abilities.indexOf(a);
       const key = app.hudKeys().kbA[num < 0 ? 4 : num];
-      return h('li', { class: cls, title: a.desc || '', onmouseenter:()=>{desc.textContent=a.desc||d.description},onmouseleave:()=>{desc.textContent=d.description} }, h('kbd',{},key),h('b', {}, a.name));
+      return h('li', { class: cls, title: a.desc || '', onmouseenter:()=>{desc.textContent=a.desc||d.description},onmouseleave:()=>{desc.textContent=d.description} }, h('button',{class:'try-skill',type:'button','aria-label':'Preview '+a.name,onclick:()=>{
+        const actor=stage.lead;
+        if(!actor||wait||switching||actor.enter||shown!==d.id)return;
+        actor.previewSkill(a,num<0?'ult':num);
+        app.audio.ui('power');
+        skills.querySelectorAll('.try-skill').forEach(b=>b.classList.toggle('playing',b.getAttribute('aria-label')==='Preview '+a.name));
+      }},h('kbd',{},key),h('b', {}, a.name)));
     };
     skills.replaceChildren(h('p', { class: 'eyebrow' }, 'Special abilities'), h('ul', {}, d.abilities.map((a) => line(a))), h('p', { class: 'eyebrow' }, 'Ultimate'), h('ul', {}, line(d.ultimate, 'ult')));
     left.classList.remove('in'); void left.offsetWidth; left.classList.add('in');
@@ -88,19 +98,19 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
     })));
   }
   function transform() {
-    const a = stage.lead; if (!a) return; turned = !turned; a.f.tr = turned; a.play(turned?'power':'stand'); app.audio.ui(turned ? 'power' : 'move'); a.fv.ch.setFlash(cur().transform.color || '#ffffff', 0.8); paint();
+    const a = stage.lead; if (!a||wait||switching||shown!==cur().id) return; turned = !turned; a.f.tr = turned; a.play(turned?'power':'stand'); app.audio.ui(turned ? 'power' : 'move'); a.fv.ch.setFlash(cur().transform.color || '#ffffff', 0.8); paint();
   }
   moves.append(...PREVIEWS.map(([k, l]) => h('button', { class: 'move', type: 'button', onclick: () => { const a = stage.lead; if (!a || a.enter) return; a.play(k); app.audio.ui('move'); if (k !== 'guard' && k !== 'cheer' && k !== 'block') app.audio.whoosh?.(0, 0.6); } }, l)));
 
   // ---- ready ---------------------------------------------------------------------------------------
   function confirm() {
     if (versus) { finish(); return; }
-    if (wait || shown !== cur().id) return; // never accept a fighter who is not on screen
+    if (switching || wait || shown !== cur().id) return; // never accept a fighter who is not on screen
     picks[seat] = { id: cur().id, def: def(), costume, at }; app.audio.ui('ready'); stage.lead?.play('cheer');
     const p = stage.lead?.holder.position; if (p) stage.gust(p.x, p.y, p.z, 20);
     app.remember(seat, picks[seat]);
     if (browse) { finish(); return; }
-    if (seat < seats.length - 1) { seat++; const next = seats[seat].pick, i = next ? roster.findIndex((d) => d.id === next.id) : -1; costume = 0; paintSeats(); setTimeout(() => { if (alive && !versus) { shown = null; go(i >= 0 ? i : (at + 1) % roster.length, 1); } }, 650); return; }
+    if (seat < seats.length - 1) { seat++; const next = seats[seat].pick, i = next ? roster.findIndex((d) => d.id === next.id) : -1; costume = 0; switching=true; paintSeats(); changeTimer=setTimeout(() => { switching=false; if (alive && !versus) { shown = null; go(i >= 0 ? i : (at + 1) % roster.length, 1); } }, 650); return; }
     if (seats.length === 2) face(); else finish();
   }
   // Two fighters face to face before the arena is chosen.
@@ -113,6 +123,7 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
   const plate = [h('b'), h('b'), h('span'), h('span')];
   root.append(h('div', { class: 'duel' }, h('div', {}, plate[0], plate[2]), h('div', {}, plate[1], plate[3])));
   function reopen(i) {
+    clearTimeout(changeTimer); switching=false;
     versus = false; root.classList.remove('versus'); seat = i; const p = picks[i]; for (let k = i; k < picks.length; k++) picks[k] = null;
     stage.frameShot('select', 0.8); shown = null; at = p ? p.at : at; costume = p ? p.costume : 0; go(at, i ? 1 : -1); app.audio.ui('back');
   }
@@ -131,7 +142,7 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
     cls: 'select', shot: null, back: leave, ownOk: true,
     on: (a) => {
       const f = document.activeElement, side = f && right.contains(f);
-      if (a === 'ok') { if (side && f !== ready) { f.click(); return true; } confirm(); return true; }
+      if (a === 'ok') { if ((side && f !== ready)||skills.contains(f)) { f.click(); return true; } confirm(); return true; }
       if (versus) { if (a === 'left' || a === 'right') return true; return false; }
       if ((a === 'left' || a === 'right') && !(side && (costumes.contains(f) || moves.contains(f)))) { go(at + (a === 'right' ? 1 : -1), a === 'right' ? 1 : -1); return true; }
       if (a === 'prev' || a === 'next') { go(at + (a === 'next' ? 5 : -5), a === 'next' ? 1 : -1); return true; }

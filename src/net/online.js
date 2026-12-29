@@ -43,7 +43,7 @@ export async function onlineScreen(app) {
   const status = h('p',{class:'sub',role:'status'},'Everyone opens the same game file. Keep the host tab active.');
   const create = h('button',{class:'btn hot',onclick:()=>connect(true)},'Create room');
   const join = h('button',{class:'btn',onclick:()=>connect(false)},'Join room');
-  const body = h('div',{class:'room-entry'},h('p',{class:'eyebrow'},'GREEN VALLEY    /    ONLINE'),h('h2',{},'Private room'),
+  const body = h('div',{class:'room-entry'},h('p',{class:'eyebrow'},'MULTIVERSE MAYHEM    /    ONLINE'),h('h2',{},'Private room'),
     h('p',{class:'sub'},'Up to five players  ·  Free-for-all or co-op'),field('Your name',nick),create,
     h('div',{class:'join-line'},field('Have a room code?',code),join),status,
     h('small',{},'PeerJS connects the players. Share your code only with friends. Your game files stay on your laptop.'));

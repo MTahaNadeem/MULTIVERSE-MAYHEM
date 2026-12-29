@@ -1,3 +1,10 @@
+# Multiverse Mayhem 1.4
+
+- Updated title, main menu, fighter selection and arena controls. Added a selected fighter shortcut, motion previews for individual powers and a guard against duplicate seat confirmation.
+- Fixed a v1.3 packaging issue. The model folders contained older move definitions that superseded the source roster. The packaged data now matches the source. The powers test checks parity and runs the sanitized definitions.
+- Run tests/menu.cjs with Playwright and CHROME set to a Chromium executable. It opens the standalone HTML, checks all 18 power modes are present, previews one fighter's five skills, checks double confirmation and selects all four arenas.
+- Next planned milestone is v1.5, destructible environments.
+
 # Multiverse Mayhem 1.3
 
 - Added 18 skeletal motion profiles and animated power effects, with a round-long power mode for every fighter. See README for individual changes and controls. The supplied rigs still share base clips. No alternate body meshes were added.

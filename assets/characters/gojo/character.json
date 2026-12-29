@@ -74,14 +74,15 @@
       {
         "mech": "aoe",
         "name": "Red",
-        "radius": 4.2,
+        "radius": 5,
         "damage": 110,
         "color": "#ff393d",
         "tags": [
           "aoe",
           "energy"
         ],
-        "desc": "The empty space around him pushes outward all at once."
+        "desc": "Repel nearby enemies with a burst of reversed energy.",
+        "repel": 12
       },
       {
         "mech": "timeDilation",
@@ -108,7 +109,17 @@
       ],
       "desc": "Two forces collide into an orb that erases what it touches."
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Six Eyes",
+      "color": "#70b9ff",
+      "power": 1.15,
+      "speed": 1.13,
+      "defense": 1.17,
+      "heal": 0,
+      "bonus": "reflect",
+      "desc": "+15% power, +13% speed, +17% defense for this round. Briefly reflects projectiles."
+    },
     "hitbox": {
       "radius": 0.3,
       "height": 1.93

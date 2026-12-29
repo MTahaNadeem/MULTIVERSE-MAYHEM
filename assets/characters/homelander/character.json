@@ -115,10 +115,10 @@
       "mech": "meteor",
       "name": "Supersonic Dive",
       "kind": "orbital",
-      "count": 3,
+      "count": 1,
       "spread": 1.5,
       "radius": 2.6,
-      "damage": 120,
+      "damage": 300,
       "delay": 0.9,
       "track": 0.6,
       "castTime": 0.6,
@@ -129,9 +129,20 @@
         "beam",
         "fire"
       ],
-      "desc": "Call down a series of searing strikes."
+      "desc": "Dive onto the target and strike the landing area.",
+      "dive": true
     },
-    "transform": null,
+    "transform": {
+      "mech": "transform",
+      "name": "Overdrive",
+      "color": "#ff3131",
+      "power": 1.24,
+      "speed": 1.13,
+      "defense": 1.06,
+      "heal": 0,
+      "bonus": "stamina",
+      "desc": "+24% power, +13% speed, +6% defense for this round. Refills stamina."
+    },
     "hitbox": {
       "radius": 0.44,
       "height": 1.91
