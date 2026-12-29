@@ -1,3 +1,4 @@
+import { ringDamage } from './combat.js';
 // Match flow: intro -> countdown -> fight -> round end -> ... -> match end.
 // Two to eight fighters on two or more teams: 1v1, 2v2, free-for-all, co-op against AI.
 // A round ends when only one team has fighters standing (or the timer runs out: most team
@@ -110,6 +111,10 @@ export class Match {
     this.suddenDeath = sudden;
     this.world.resetRound();
     this.place(sudden ? 0.25 : 1);
+    this.hold=this.fighters.map(()=>0);this.zone=0;this.stageNo=1;
+    if(this.round===1&&!sudden&&this.settings.startHP){
+      this.fighters.forEach((f,i)=>f.hp=f.maxHp*(this.settings.startHP[i]??1));
+    }
     this.roundLeft = sudden ? 30 : this.settings.roundTime;
     this.world.dmgMult = sudden ? 1.5 : 1;
     this.world.round = this.round; this.world.roundLeft = this.roundLeft;
@@ -132,7 +137,10 @@ export class Match {
       for (const c of this.controllers) if (c) c.update(dt);
     }
     w.step(dt);
-    if (this.phase === 'fight') this.checkRoundEnd();
+    if (this.phase === 'fight') {
+      this.objective(dt);
+      if(this.phase==='fight')this.checkRoundEnd();
+    }
     else if (this.phase === 'roundEnd' && this.phaseT >= 3.6) this.afterRound();
     else if (this.phase === 'matchEnd' && this.phaseT >= 5.5 && !this.done) { this.done = true; w.emit('matchDone', { winner: this.winner }); }
     for (; this.cursor < w.events.length; this.cursor++) {
@@ -148,6 +156,33 @@ export class Match {
     for (const f of this.fighters) {
       if (this.world.time - f.lastHitAt > 1.6) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * dt * 0.8);
       f.energy = Math.min(100, f.energy + 40 * dt); f.ult = Math.min(100, f.ult + 25 * dt);
+    }
+  }
+
+  objective(dt){
+    const w=this.world,rule=this.settings.rule;
+    if(rule==='hill'){
+      this.zone=4;
+      const inside=this.fighters.filter(f=>f.state!=='ko'&&Math.hypot(f.pos.x,f.pos.z)<=4);
+      if(inside.length===1){
+        const i=inside[0].side;
+        this.hold[i]+=dt;
+        if(this.hold[i]>=15)return this.endRound(inside[0].team,'HILL');
+      }
+      if(this.roundLeft<=0){
+        const best=Math.max(...this.hold);
+        if(this.hold.filter(x=>x===best).length===1)this.endRound(this.hold.indexOf(best),'HILL');
+      }
+    }else if(rule==='last'){
+      this.zone=Math.max(1.5,w.R-this.phaseT*.25);
+      for(const f of this.fighters)if(f.state!=='ko'&&Math.hypot(f.pos.x,f.pos.z)>this.zone)ringDamage(w,f,dt);
+    }else if(rule==='raid'){
+      const boss=this.fighters.at(-1);
+      if(boss.hp>0 && this.stageNo<3 && boss.hp/boss.maxHp<=(this.stageNo===1?.7:.35)){
+        this.stageNo++;boss.basePower*=1.18;
+        w.addZone({kind:'shockwave',owner:boss,x:boss.pos.x,z:boss.pos.z,t:0,dur:1.6,radius:22,dmg:190,
+          tags:['physical','heavy'],hit:new Set(),color:'#ff904c',ult:true});
+      }
     }
   }
 
@@ -216,6 +251,9 @@ export class Match {
     const s = this.world.snapshot();
     s.round = this.round; s.wins = [...this.wins]; s.timer = this.roundLeft; s.mp = this.phase; s.pt = this.phaseT; s.sd = this.suddenDeath;
     s.teams = this.teamCount;
+    const {rule,banner}=this.settings;
+    if(banner)s.objective={rule,banner,r:this.zone||0,stage:this.stageNo||1,
+      scores:rule==='hill'?this.hold?.map(t=>Math.floor(t*10)/10):undefined};
     return s;
   }
 

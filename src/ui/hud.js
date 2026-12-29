@@ -32,7 +32,7 @@ export class HUD {
       return m.length === 1 ? name(m[0]) : m.length === 2 ? `${name(m[0])} & ${name(m[1])}` : `Team ${t + 1}`;
     };
     switch (e.type) {
-      case 'roundStart': this.say(e.sudden ? 'Sudden death' : `Round ${e.round}`, { sub: e.sudden ? 'Next hit counts double' : I.teamCount > 2 ? 'Last one standing wins' : '', color: e.sudden ? CLAY : INK, dur: 1.5 }); this.koMarks.clear(); break;
+      case 'roundStart': this.say(e.sudden ? 'Sudden death' : `Round ${e.round}`, { sub: e.sudden ? 'Next hit counts double' : snap?.objective?.rule==='hill' ? 'Hold the circle alone for 15 seconds' : I.teamCount > 2 ? 'Last one standing wins' : '', color: e.sudden ? CLAY : INK, dur: 1.5 }); this.koMarks.clear(); break;
       case 'countdown': this.say(String(e.n), { dur: 0.95, size: 1.1, plain: true }); break;
       case 'fightStart': this.say('Fight', { dur: 0.9, color: AMBER, size: 1.35 }); break;
       case 'ko': {
@@ -69,6 +69,28 @@ export class HUD {
     if (snap.mp !== 'intro' && this.shown === undefined) this.shown = this.time; this.enter = this.shown === undefined ? 0 : easeOut((this.time - this.shown) / 0.9);
     const fight = snap.mp === 'fight' || snap.mp === 'countdown' || snap.mp === 'roundEnd' || snap.mp === 'matchEnd';
     if (extra.hideHud) { this.drawOverlay(g, W, H, u); return; }
+    if(fight&&snap.objective){
+      const o=snap.objective;
+      g.save();
+      if(o.r>0){
+        g.beginPath();let pen=false;
+        for(let i=0;i<=96;i++){
+          const a=i*Math.PI/48,p=proj(Math.sin(a)*o.r,.12,Math.cos(a)*o.r);
+          if(!p){pen=false;continue}
+          if(pen)g.lineTo(p.x,p.y);else g.moveTo(p.x,p.y);
+          pen=true;
+        }
+        g.lineWidth=.52*u;g.strokeStyle=o.rule==='last'?'#ff7755':'#ffcf64';g.stroke();
+      }
+      const text=o.banner+(o.rule==='raid'?'  ·  Phase '+o.stage:o.rule==='last'?'  ·  Safe radius '+o.r.toFixed(1)+' m':'');
+      const scores=o.scores?.map((s,i)=>(this.info.playerLabels?.[i]||this.info.names[i])+' '+s.toFixed(1)).join('   ·   ');
+      g.textAlign='center';g.textBaseline='middle';g.font='600 '+2.1*u+'px '+F_UI;
+      const width=Math.min(W*.86,Math.max(g.measureText(text).width,g.measureText(scores||'').width)+4*u);
+      g.fillStyle='#101a1ede';g.fillRect((W-width)/2,H*.762,width,(scores?6:3.4)*u);
+      g.fillStyle='#ffdc95';g.fillText(text,W/2,H*.779,width-2*u);
+      if(scores){g.fillStyle='#fff';g.fillText(scores,W/2,H*.804,width-2*u)}
+      g.restore();
+    }
     if (this.settings.damageNumbers) this.drawFloaters(g, view, proj, u);
     if (fight) this.drawPlayerTags(g, snap, proj, u);
     this.drawBubbles(g, snap, proj, u, extra.lines || []);

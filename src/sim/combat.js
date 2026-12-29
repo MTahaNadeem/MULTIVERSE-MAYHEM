@@ -189,6 +189,7 @@ export function applyHit(w, att, tgt, hit) {
     if (dmg <= 0.5) return { result: 'shielded', dmg: 0 };
   }
 
+  if(w.settings.rule==='onehit' && dmg>0 && hit.kind!=='dot')dmg=tgt.hp;
   const real = dealDamage(w, att, tgt, dmg);
   if (att) { att.ult = Math.min(100, att.ult + real * 0.07); att.stats.hits++; att.lastDealtAt = w.time; tgt.lastAttacker = att; tgt.lastHitAt = w.time; }
   tgt.ult = Math.min(100, tgt.ult + real * 0.045);
@@ -272,6 +273,10 @@ function react(w, att, tgt, hit, dir, extraStun) {
   tgt.stunFor(stun);
 }
 
+export function ringDamage(w,f,dt){
+  dealDamage(w,null,f,dt*f.maxHp*.14);
+  checkKo(w,null,f,{x:0,z:0});
+}
 function checkKo(w, att, tgt, dir) {
   if (tgt.hp > 0 || tgt.state === 'ko') return;
   tgt.setState('ko');

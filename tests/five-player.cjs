@@ -2,17 +2,78 @@ const Turn=require('node-turn');new Turn({listeningIps:['127.0.0.1'],relayIps:['
 const {PeerServer}=require('peer'),{chromium}=require('playwright'),assert=require('assert');
 (async()=>{PeerServer({port:9345,path:'/games'});let b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns','--enable-unsafe-swiftshader']});try{
 const run=async i=>{
-let p=await b.newPage({viewport:{width:960,height:580}});p.setDefaultTimeout(150000);p.on('pageerror',e=>console.log('error',e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});p.on('request',r=>{if(/^http/.test(r.url()))console.log('external',r.url())})
+let p=await b.newPage({viewport:{width:800,height:500}});p.setDefaultTimeout(150000);p.on('pageerror',e=>console.log('error',e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});p.on('request',r=>{if(/^http/.test(r.url()))console.log('external',r.url())})
 await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));let a;Object.defineProperty(window,'__app',{configurable:true,get:()=>a,set:x=>{a=x;window.step=a.frame.bind(a);a.frame=()=>{};window.app=a}})})
-await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-1.5.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-1.6.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
 await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}};app.settings.nick='Hero'+i;document.querySelectorAll('.nav')[1].click()},i);
 await p.waitForSelector('.room-entry');console.log('UI ready',i);return p}
 let h=await run(0),g=await run(1);
+const full=!!process.env.FULL;
+const extra=[];
+if(full)for(let i=2;i<5;i++)extra.push(await run(i));
 await h.evaluate(()=>document.querySelector('.room-entry .hot').click());await h.waitForFunction(()=>app.net?.code);let code=await h.evaluate(()=>app.net.code);console.log('host ready')
 await g.evaluate(code=>{document.querySelector('.join-line input').value=code;document.querySelector('.join-line button').click()},code)
 await g.waitForFunction(()=>app.net?.meta);console.log('guest ready')
-let tabs=[];for(let i=2;i<5;i++){let p=await b.newPage();tabs.push(p);await p.goto('http://127.0.0.1:8951/tests/net.html');await p.evaluate(async({i,code})=>{let {directRoom}=await import('../src/net/direct.js');window.room=await directRoom('mm-'+code,false,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});await room.presence({mmp:{name:'P'+i,pick:['','','thor','naruto','spider-man'][i]}})},{i,code})}
+let tabs=[];
+for(const p of extra){
+  await p.evaluate(code=>{document.querySelector('.join-line input').value=code;document.querySelector('.join-line button').click()},code);
+  await p.waitForFunction(()=>app.net?.meta);
+}
+if(!full)for(let i=2;i<5;i++){let p=await b.newPage();tabs.push(p);await p.goto('http://127.0.0.1:8951/tests/net.html');await p.evaluate(async({i,code})=>{let {directRoom}=await import('../src/net/direct.js');window.room=await directRoom('mm-'+code,false,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});await room.presence({mmp:{name:'P'+i,pick:['','','thor','naruto','spider-man'][i]}})},{i,code})}
 await h.waitForFunction(()=>app.net.cfg.slots.every(s=>s.who!=='a'));console.log('all seated');
+if(process.env.MODES){
+const {PRIVATE}=await import('../src/net/modes.js');
+for(const [format,rule] of Object.entries(PRIVATE)){
+  console.log('testing',format);
+  await h.evaluate(label=>[...document.querySelectorAll('.chip')].find(b=>b.textContent===label).click(),rule.label);
+  if(format==='custom')await h.evaluate(()=>{
+    const controls=document.querySelectorAll('.custom-rules select');
+    ['1.5','2','60'].forEach((v,i)=>{controls[i].value=v;controls[i].dispatchEvent(new Event('change'))});
+  });
+  await g.waitForFunction(k=>app.net.meta.cfg.format===k,format,{timeout:10000});
+  await h.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Start match').click());
+  let count=0;
+  do{
+    await h.waitForFunction(()=>app.mode==='live'&&app.session?.match&&!app.session.match.done,null,{timeout:25000});
+    const info=await h.evaluate(()=>{
+      const s=app.session,m=s.match;
+      while(m.phase!=='fight')s.simStep();
+      s.push(m.snapshot(),[]); app.net.host.lastSend=0;app.net.tick();
+      return [app.net.matchNo,m.fighters.length,m.settings.rule];
+    });
+    await g.waitForFunction(n=>app.net.n===n&&app.net.room.peers().some(x=>x.presence.mms?.n===n),info[0],{timeout:12000});
+    const guest=await g.evaluate(()=>{
+      app.net.tick(.02,{});
+      const s=app.net.client.snap;
+      return [app.net.n,s.f.length,s.objective.rule];
+    });
+    if(format==='custom')assert.deepEqual(await h.evaluate(()=>[app.session.match.fighters[0].maxHp,app.session.match.settings.roundTime]),[1500,60]);
+    for(const p of extra){
+      await p.waitForFunction(n=>app.net.n===n&&app.net.room.peers().some(x=>x.presence.mms?.n===n),info[0],{timeout:12000});
+      const other=await p.evaluate(()=>{
+        app.net.tick(.02,{});
+        const s=app.net.client.snap;
+        app.net.client.hud.draw(app.g,app.W,app.H,s,app.view);
+        return [app.net.n,s.f.length,s.objective.rule];
+      });
+      assert.deepEqual(other,info);
+    }
+    assert.deepEqual(guest,info);assert.equal(info[2],format);
+    for(const t of tabs)await t.waitForFunction(n=>room.peers().some(p=>p.presence.mms?.n===n),info[0],{timeout:5000});
+    // Fast-forward result transitions, independently test full combat in modes.mjs.
+    await h.evaluate(()=>{
+      const s=app.session,m=s.match;
+      m.wins[0]=m.needed-1;m.endRound(0,'KO');
+      for(let i=0;i<700&&!m.done;i++)s.simStep();
+      s.o.onEnd(s.result());
+    });
+    assert(++count<=5);
+  }while(await h.evaluate(()=>app.net.view==='play'));
+  await g.waitForFunction(()=>app.net.view==='lobby'&&app.net.meta.cfg.result,null,{timeout:10000});
+  console.log(format,count,'bouts OK');
+}
+await h.evaluate(()=>[...document.querySelectorAll('.chip')].find(b=>b.textContent==='5-way free-for-all').click());
+}
 await h.evaluate(()=>[...document.querySelectorAll('.chip')].find(b=>b.textContent==='Frost Peak').click());await g.waitForFunction(()=>app.net.meta.cfg.arena==='summit');
 await h.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Start match').click());await h.waitForFunction(()=>app.mode==='live');await g.waitForFunction(()=>app.mode==='online')
 await h.evaluate(()=>{let s=app.session;for(let i=0;i<655;i++){let ev=s.simStep();s.push(s.match.snapshot(),ev)}app.net.tick()});

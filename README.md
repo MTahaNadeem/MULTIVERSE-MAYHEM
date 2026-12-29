@@ -1,6 +1,6 @@
-# Multiverse Mayhem 1.5
+# Multiverse Mayhem 1.6
 
-Download **Multiverse-Mayhem-1.5.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Use Low graphics on slower hardware.
+Download **Multiverse-Mayhem-1.6.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Use Low graphics on slower hardware.
 
 ## Destructible arenas
 
@@ -15,7 +15,7 @@ Hit the trees and rocks inside the fighting ring with melee strikes, projectiles
 
 Heavy hits and wall slams leave branching cracks. Hard landings, jump slams and blasts create raised crater rims. These marks leave movement level. All arenas retain up to 24 impact sites. Each round starts with fresh cover and ground.
 
-The host sends the damage state with every match snapshot. A guest who reconnects can recover missed destruction. All players must run v1.5.
+The host sends the damage state with every match snapshot. A guest who reconnects can recover missed destruction. All players must run v1.6.
 
 ## Menu and previews
 
@@ -54,15 +54,32 @@ Each fighter uses the supplied model with individual pose adjustments over share
 
 Use left and right in arena selection to preview Open Meadow (flat grass), Red Canyon, Frost Peak or Green Valley. Use up and down for the time of day. In a private room, the host chooses the arena for everyone. Each landscape has its own ambience and opening music. Listen for new movement and ability cues during combat.
 
+## Private room modes in v1.6
+
+Choose **Private multiplayer**. The host picks the arena and format, then checks the five player assignments. The lobby shows who controls each fighter. The game automatically advances to the next bout and returns everyone to the same room with the result. Keep the host tab active even while watching.
+
+| Format | Rules for five friends |
+|---|---|
+| Team Battle | **2v3 Team Battle** gives the pair 50% more health each. **Rotating 2v2** runs five bouts, rotating one spectator. Everyone partners with every other friend once. Most wins takes the series, including shared first place. For four players use standard **2 vs 2**. |
+| King of the Hill | Stand alone in the gold circle to score. Hold it for 15 cumulative seconds or lead at timeout. A contested circle gives nobody points. Eliminating everyone else also wins. |
+| Last Man Standing | One round. Leaving the shrinking red circle costs 14% of maximum health per second. |
+| Survival Waves | Five heroes fight one, then two, then three increasingly tough AI enemies. Recover 25 percentage points between waves, capped at full health. Defeated allies return at 25%. A lost wave ends the run. |
+| Random Character | Five unique fighters drawn at the start, shared by all clients. |
+| One-Hit Knockout | A clean damaging hit eliminates the target. Blocks, shields and parries remain useful. |
+| Tag Team | Automatic knockout relay with two versus three. A team sends its next fighter after a loss. The winner keeps their remaining health. The pair receives the same health bonus as in 2v3. |
+| Custom Match | Five-way free-for-all. Set health and damage from 0.5× to 2×, choose 30, 60, 90 or 180 seconds, and select combat mode and rounds. |
+| Boss Raid | Five players face a giant AI opponent with six times normal health. At 70% and 35% health the boss gets stronger and sends out an expanding shockwave. |
+| Private Tournament | Five-entry knockout bracket. Seats 1 and 2 play the opener. Seats 3 and 4 play one semifinal. Seat 5 faces the opening winner in the other semifinal. The winners meet in the final. Waiting players spectate. |
+
 ## Five laptops
 
 1. Everyone should use the same build. Pick **Private multiplayer** on the main menu.
 2. The host enters a name and selects **Create room**. Copy the 12-character code and send it privately to the other four players.
 3. Each friend enters a name and the code, selects **Join room** and clicks their portrait. Each laptop can use the default keyboard layout.
-4. Wait for **5 / 5 online** and check the assigned players. Select **5-way free-for-all** or **Co-op vs boss** with **5 heroes**. Unoccupied slots are computer controlled.
+4. Wait for **5 / 5 online** and check the assigned players. Choose a format from the table below, **5-way free-for-all**, or **Co-op vs boss** with **5 heroes**. Unoccupied slots are computer controlled.
 5. The host clicks **Start match**. Keep that laptop plugged in, awake and on the game tab. The host runs the simulation and sends everyone the match state.
 
-Anyone with the invite can join a lobby until the four guest connections fill. Joining during a match is disabled. Use v1.5 on every laptop. Older builds use a different room protocol. Guests see round-trip latency in milliseconds during play. If the connection drops, keep the tab open. The host holds the seat for 30 seconds during the fight while the guest retries automatically. The fighter stands still and the match continues. Reloading loses the recovery ticket. If recovery fails, rejoin between games with the same code while the host stays in the room. Leaving as host closes the room. If a code fails, check the network, try another host or switch networks. Browser firewalls, NAT and relay availability can affect connectivity.
+Anyone with the invite can join a lobby until the four guest connections fill. Joining during a match is disabled. Use v1.6 on every laptop. Older builds use a different room protocol. Guests see round-trip latency in milliseconds during play. If the connection drops, keep the tab open. The host holds the seat for 30 seconds during the fight while the guest retries automatically. The fighter stands still and the match continues. Reloading loses the recovery ticket. If recovery fails, rejoin between games with the same code while the host stays in the room. Leaving as host closes the room. If a code fails, check the network, try another host or switch networks. Browser firewalls, NAT and relay availability can affect connectivity.
 
 The online mode uses PeerJS 1.5.5 and WebRTC. The browser contacts the PeerJS cloud for signaling when you create or join a room. ICE uses the library's configured STUN and TURN services. Network peers can learn network addresses. Game assets are loaded locally. No account, paid server or public game deployment is needed. Offline play and same-laptop multiplayer work without a connection.
 
@@ -84,6 +101,6 @@ Change bindings in Settings on laptops without a numpad. Local multiplayer suppo
 
 Extract the source ZIP. On Windows with Python 3, double-click Play-local.cmd. Alternatively run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory and open http://127.0.0.1:8080/. Close the terminal to stop serving.
 
-To rebuild the HTML, install Node.js and run `npm install --no-save esbuild@0.25.12`, then `node tools/standalone.cjs Multiverse-Mayhem-1.5.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
+To rebuild the HTML, install Node.js and run `npm install --no-save esbuild@0.25.12`, then `node tools/standalone.cjs Multiverse-Mayhem-1.6.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
 
 Run `node tests/run-sims.mjs --quick --packaged` for the 153 roster pairings and `npm run test:quick` for the team and replay suite. The local network test uses Playwright, peer, and node-turn as optional test dependencies. Serve this folder on 127.0.0.1 port 8951 and run `node tests/five-player.cjs` alongside the built HTML. It uses local signaling and a temporary loopback relay.

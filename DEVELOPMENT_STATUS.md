@@ -1,3 +1,32 @@
+# Multiverse Mayhem 1.6
+
+The private-room format picker includes ten mode categories. Team Battle has both rotating 2v2 and 2v3. See README for seating, victory conditions, automatic tag substitutions and the tournament bracket.
+
+## Verification
+
+- `node tests/modes.mjs` completed 23 simulated bouts. Targeted checks covered hill scoring, shrinking borders, clean-hit elimination, raid phases, health carryover, survival defeat, rotating partners and tournament advancement.
+- With the standalone file in the repository root, a local HTTP server on port 8951 and Chromium, Playwright, peer and node-turn installed, run `FULL=1 MODES=1 CHROME=/path/to/chromium node tests/five-player.cjs`. Five browser clients on a local relay checked format selection, snapshots, guest HUD, custom rules and automatic progress through the series. The network test advances bout endings artificially. The separate simulation suite plays out combat.
+- Regression checks passed for 153 duels, 30 team matches, 12 deterministic replays, 108 casts, 22 breakables and guest recovery. Five physical laptops on different networks remain untested.
+
+## Roadmap
+
+| Version | Milestone | Status |
+|---|---|---|
+| 0.6 | Basic fighting engine | Complete |
+| 0.7 | Green Valley | Complete |
+| 0.9 | Character integration | Complete |
+| 1.0 | Roster and private rooms | Complete |
+| 1.1 | Arenas and sound | Complete |
+| 1.2 | Connection recovery | Locally tested |
+| 1.3 | Fighting styles and powers | Shared base clips |
+| 1.4 | Menu and roster redesign | Complete |
+| 1.5 | Destructible environments | Complete |
+| 1.6 | Private multiplayer modes | Five local clients tested |
+| 1.7 | Cinematic combat and finishers | Next |
+| 1.8 | Progression and customization | Pending |
+| 1.9 | Performance optimization | Pending |
+| 2.0 | Polished private release | Pending |
+
 # Multiverse Mayhem 1.5
 
 - Completed the destructible environments milestone. All four arenas support ground marks. Three have breakable cover. Background props remain decorative.

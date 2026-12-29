@@ -5,14 +5,16 @@
 import { directRoom, invite } from './direct.js';
 import { ARENAS } from '../data/arenas.js';
 import { MODES } from '../sim/match.js';
-import { FORMATS, DEVICES, deviceLabel } from '../ui/app.js';
+import { PRIVATE, series } from "./modes.js";
+import { FORMATS as BASE, DEVICES, deviceLabel } from '../ui/app.js';
 import { TEAM_COLORS } from '../render/view.js';
 import { h, toast, chips, select, field, shuffle } from '../ui/dom.js';
 import { NetHost, NetInput, ClientSession } from './netplay.js';
 
 import { store } from '../game/store.js';
 
-const ONLINE_FORMATS = ['1v1', '2v2', 'ffa3', 'ffa4', 'ffa5', 'coop'];
+const FORMATS={...BASE,...PRIVATE};
+const ONLINE_FORMATS = [...Object.keys(PRIVATE),'1v1', '2v2', 'ffa3', 'ffa4', 'ffa5', 'coop'];
 const LOCAL_DEVICES = DEVICES.filter(([d]) => d !== 'ai');
 const cleanName = (s) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 20) : '') || 'Player';
 import { packaged, slots } from '../models/files.js';
@@ -66,7 +68,7 @@ export async function onlineScreen(app) {
   }
 }
 function hostGame(app, room, code, nick) {
-  const net = app.net = { role: 'host', room, code, nick, matchNo: 0, view: 'lobby', sig: '', cfg: { arena:app.settings.field||'valley', format: 'ffa5', heroes: 5, mode: 'balanced', bestOf: 3, slots: [] } };
+  const net = app.net = { role: 'host', room, code, nick, matchNo: 0, view: 'lobby', sig: '', cfg: { arena:app.settings.field||'valley', format: 'ffa5', health:1,damage:1,seconds:90, heroes: 5, mode: 'balanced', bestOf: 3, slots: [] } };
   fitHostSlots(net);
   net.cfg.slots[0].who = 'h:kbA';
   // Only the lobby reacts to the room: during a match the slots are fixed, and players' input
@@ -101,7 +103,7 @@ const lobbySig = (net) => JSON.stringify([playersOf(net), net.cfg]);
 
 function metaFor(net, st, extra = {}) {
   const c = net.cfg, F = FORMATS[c.format], hc = F.handicap ? F.handicap(c.heroes) : {};
-  return { v: 1, name: net.nick, st, n: net.matchNo, cfg: { arena:c.arena, mode: c.mode, bestOf: c.bestOf, ids: c.slots.map((s) => s.id), teams: c.slots.map((s) => s.team), who: c.slots.map((s) => (s.who.startsWith('h:') ? 'h' : s.who)), labels: c.slots.map(s=>playersOf(net).find(p=>p.peer===s.who)?.name || ''), hc: c.slots.map((s, i) => hc[i] || null), ...extra } };
+  return { v: 1, name: net.nick, st, n: net.matchNo, cfg: { format:c.format,custom:c.format==='custom'?[c.health,c.damage,c.seconds]:null, result:net.lastResult||'', arena:c.arena, mode: c.mode, bestOf: ['pairs','last','waves','tag','cup','raid'].includes(c.format)?1:c.bestOf, ids: c.slots.map((s) => s.id), teams: c.slots.map((s) => s.team), who: c.slots.map((s) => (s.who.startsWith('h:') ? 'h' : s.who)), labels: c.slots.map(s=>playersOf(net).find(p=>p.peer===s.who)?.name || ''), hc: c.slots.map((s, i) => hc[i] || null), ...extra } };
 }
 // Sent only when it changes: presence reaches newcomers by itself, and the room's send budget
 // (about 40 a second for presence and events together) is needed for the match snapshots.
@@ -120,7 +122,7 @@ function hostLobby(app) {
   const whoOptions = (i) => [['a', 'AI'], ...LOCAL_DEVICES.map(([d, l]) => ['h:' + d, 'You · ' + l]), ...ps.map((p) => [p.peer, p.name + (p.guest ? ' (guest)' : '')])].filter(([w]) => !(F.boss && i === c.slots.length - 1) || w === 'a');
   const slotCard = (s, i) => {
     const d = fighter(s.id), remote = !s.who.startsWith('h:') && s.who !== 'a';
-    const label = F.boss ? (s.team === 0 ? `HERO ${i + 1}` : 'BOSS') : c.format.startsWith('ffa') || c.format === '1v1' ? `FIGHTER ${i + 1}` : `TEAM ${s.team + 1}`;
+    const label = F.boss ? (s.team === 0 ? `HERO ${i + 1}` : 'BOSS') : ['pairs','cup','waves'].includes(c.format) || c.format.startsWith('ffa') || c.format === '1v1' ? `FIGHTER ${i + 1}` : `TEAM ${s.team + 1}`;
     return h('div', { class: 'slot', style: { '--tc': TEAM_COLORS[s.team % 8] } }, h('div', { class: 'teamtag' }, label),
       h('button', { class: 'who', type: 'button', disabled: remote, onclick: () => app.picker(s.id, (id) => { if (!fighter(id)) { toast('Choose a fighter included in both copies of the game.'); } else s.id = id; rerender(); }, rerender) },
         app.face(d, 'small'), h('div', {}, h('b', {}, d.name), h('span', {}, remote ? 'their pick' : d.style))),
@@ -133,11 +135,15 @@ function hostLobby(app) {
       h('p', { class: 'sub' }, ps.length ? `In the room: you, ${ps.map((p) => p.name).join(', ')}` : 'Waiting for players… They open this game, choose Private multiplayer and enter the code.')),
     h('div', { class: 'panel' }, h('p',{class:'label'},'Arena'),chips(ARENAS.filter(a=>a.ready).map(a=>[a.id,a.name]),c.arena,v=>{c.arena=v;publishMeta(net);app.audio.ui('switch')}),h('p', { class: 'label',style:{marginTop:'16px'} }, 'Format'),
       chips(ONLINE_FORMATS.map((k) => [k, FORMATS[k].label]), c.format, (v) => { c.format = v; fitHostSlots(net); rerender(); }),
-      F.boss ? h('div', { style: { marginTop: '10px' } }, chips([[2, '2 heroes'], [3, '3 heroes'], [4, '4 heroes'], [5, '5 heroes']], c.heroes, (v) => { c.heroes = v; fitHostSlots(net); rerender(); })) : null),
+      F.help?h('p',{class:'sub'},F.help):null,
+      c.format==='custom'?h('div',{class:'row custom-rules'},
+        ...[['health','Health',[.5,1,1.5,2]],['damage','Damage',[.5,1,1.5,2]],['seconds','Time',[30,60,90,180]]].map(([key,label,values])=>
+          field(label,select(values.map(n=>[n,n+(key==='seconds'?' s':'×')]),c[key],v=>{c[key]=Number(v);publishMeta(net)})))):null,
+      c.format==='coop' ? h('div', { style: { marginTop: '10px' } }, chips([[2, '2 heroes'], [3, '3 heroes'], [4, '4 heroes'], [5, '5 heroes']], c.heroes, (v) => { c.heroes = v; fitHostSlots(net); rerender(); })) : null),
     h('div', { class: 'slots' }, c.slots.map(slotCard)),
     h('div', { class: 'panel row', style: { gap: '24px' } },
       h('div', {}, h('p', { class: 'label' }, 'Mode'), chips(Object.entries(MODES), c.mode, (v) => { c.mode = v; publishMeta(net); })),
-      h('div', {}, h('p', { class: 'label' }, 'Rounds'), chips([[1, 'Best of 1'], [3, 'Best of 3'], [5, 'Best of 5']], c.bestOf, (v) => { c.bestOf = v; publishMeta(net); }))),
+      ['pairs','last','waves','tag','cup','raid'].includes(c.format)?null:h('div', {}, h('p', { class: 'label' }, 'Rounds'), chips([[1, 'Best of 1'], [3, 'Best of 3'], [5, 'Best of 5']], c.bestOf, (v) => { c.bestOf = v; publishMeta(net); }))),
     net.lastResult ? h('p', { class: 'sub' }, 'Last match: ' + net.lastResult) : null,
     h('div', { class: 'row' }, h('button', { class: 'btn hot', onclick: () => startHostMatch(app) }, 'Start match')),
   ));
@@ -148,28 +154,46 @@ function startHostMatch(app) {
   if (playersOf(net).some(p=>!c.slots.some(s=>s.who===p.peer))) { toast('Choose a larger format to seat every friend.'); return; }
   const devs = c.slots.filter((s) => s.who.startsWith('h:')).map((s) => s.who);
   if (new Set(devs).size !== devs.length) { toast('Each of your local players needs their own controls.'); return; }
-  const remote = c.slots.map((s) => (!s.who.startsWith('h:') && s.who !== 'a' ? s.who : null));
-  const names = Object.fromEntries(playersOf(net).map((p) => [p.peer, p.name]));
-  let pn = 0;
-  const playerLabels = c.slots.map((s) => (s.who.startsWith('h:') ? 'P' + ++pn : remote[c.slots.indexOf(s)] ? (names[s.who] || 'ONLINE').toUpperCase().slice(0, 10) : ''));
-  const seed = (Math.random() * 1e9) >>> 0;
-  net.matchNo++;
-  net.host = new NetHost(net.room, remote, net.matchNo);
-  net.view = 'play'; net.metaExtra = { seed, labels: playerLabels };
-  publishMeta(net, 'play', net.metaExtra);
-  const back = () => { net.host?.stop(); net.host = null; net.metaExtra = null; app.endSession(); app.mode = 'menu'; net.room.releaseOffline(); net.view = 'lobby'; app.menuWorld(); assign(net); publishMeta(net, 'lobby'); hostLobby(app); };
-  app.startMatch({
-    slots: c.slots.map((s, i) => ({ def: fighter(s.id), team: s.team, control: s.who === 'a' ? 'ai' : s.who.startsWith('h:') ? 'human' : 'remote', difficulty: s.difficulty, handicap: hc[i] })),
-    settings: { arena:c.arena, mode: c.mode, bestOf: c.bestOf, seed }, devices: c.slots.map((s) => (s.who.startsWith('h:') ? s.who.slice(2) : null)),
-    remote: true, playerLabels,
-    remoteInput: (side) => net.host.inputFor(side), onSimEvent: (e) => net.host?.onSimEvent(e),
-    onEnd: (result) => {
-      const s = result.summary, teams = app.teamNames(s);
-      net.lastResult = `${s.winner >= 0 ? teams[s.winner] : 'Nobody'} won ${s.wins.join('-')}`;
-      app.resultsScreen(result, back);
-    },
-    onQuit: back,
-  });
+  const names = Object.fromEntries(playersOf(net).map(p=>[p.peer,p.name]));
+  const label=s=>s.who.startsWith('h:')?(s.who==='h:kbA'?net.nick:deviceLabel(s.who.slice(2))):
+    s.who==='a'?fighter(s.id).name:names[s.who]||'Guest';
+  const tournament=series(c,shuffle(roomRoster().map(d=>d.id)));
+  const back=()=>{
+    if(app.net!==net)return;
+    net.host?.stop();net.host=null;net.metaExtra=null;app.endSession();app.mode='menu';
+    net.room.releaseOffline();net.view='lobby';app.menuWorld();assign(net);publishMeta(net,'lobby');hostLobby(app);
+  };
+  function begin(){
+    if(app.net!==net)return;
+    const {slots:lineup,label:banner,bestOf,roundTime,startHP}=tournament.next();
+    const remote=lineup.map(s=>s.who==='a'||s.who.startsWith('h:')?null:s.who);
+    const labels=lineup.map(s=>label(s).slice(0,10));
+    const sitOut=c.format==='pairs'?c.slots.find((s,i)=>!lineup.some(p=>p.index===i)):null;
+    const caption=sitOut?banner+' · Watching '+label(sitOut):banner;
+    const seed=(Math.random()*1e9)>>>0;
+    const mods=lineup.map((s,i)=>s.handicap||hc[i]||null);
+    net.host=new NetHost(net.room,remote,++net.matchNo);
+    net.view='play';
+    net.metaExtra={seed,labels,bestOf,hc:mods,ids:lineup.map(s=>s.id),teams:lineup.map(s=>s.team),
+      who:lineup.map(s=>s.who.startsWith('h:')?'h':s.who)};
+    publishMeta(net,'play',net.metaExtra);
+    app.startMatch({
+      slots:lineup.map((s,i)=>({def:fighter(s.id),team:s.team,control:s.who==='a'?'ai':remote[i]?'remote':'human',difficulty:s.difficulty,handicap:mods[i]})),
+      settings:{arena:c.arena,mode:c.mode,bestOf,seed,rule:c.format,banner:caption,roundTime,startHP},
+      devices:lineup.map(s=>s.who.startsWith('h:')?s.who.slice(2):null),
+      remote:true,playerLabels:labels,
+      remoteInput:side=>net.host.inputFor(side),onSimEvent:e=>net.host?.onSimEvent(e),
+      onEnd:result=>{
+        const hp=app.session.match.fighters.map(f=>f.hp/f.maxHp);
+        const winners=tournament.finish(result.summary.winner,hp);
+        if(!winners){queueMicrotask(begin);return}
+        net.lastResult=F.label+' · '+winners.map(label).join(' & ')+' won';
+        if(PRIVATE[c.format])queueMicrotask(back);
+        else app.resultsScreen(result,back);
+      },onQuit:back
+    });
+  }
+  begin();
 }
 
 // ---- player -------------------------------------------------------------------------------
@@ -194,11 +218,13 @@ function readMeta(p) {
   if (!m || m.v !== 1 || typeof m.cfg !== 'object') return null;
   const c = m.cfg, n = Array.isArray(c.ids) ? c.ids.length : 0;
   if (n < 2 || n > 8 || !c.ids.every((id) => fighter(id)) || !Array.isArray(c.teams) || c.teams.length !== n || !c.teams.every((t) => Number.isInteger(t) && t >= 0 && t < 8)) return null;
-  if (new Set(c.teams).size < 2 || !Array.isArray(c.who) || c.who.length !== n) return null;
+  if ((new Set(c.teams).size < 2 && !(m.st==='lobby'&&c.format==='waves')) || !Array.isArray(c.who) || c.who.length !== n) return null;
   const hc = (Array.isArray(c.hc) ? c.hc : []).map((x) => (x && typeof x === 'object' ? { hp: clampN(x.hp, 0.5, 6, 1), power: clampN(x.power, 0.5, 2, 1), size: clampN(x.size, 0.8, 1.5, 1) } : null));
   return {
     name: cleanName(m.name), st: m.st === 'play' ? 'play' : 'lobby', n: Number.isInteger(m.n) ? m.n : 0,
-    cfg: { arena:ARENAS.find(a=>a.ready&&a.id===c.arena)?.id||'valley',mode: MODES[c.mode] ? c.mode : 'balanced', bestOf: [1, 3, 5].includes(c.bestOf) ? c.bestOf : 3, ids: c.ids, teams: c.teams, who: c.who.map((w) => (typeof w === 'string' ? w : 'a')), hc, seed: Number.isInteger(c.seed) ? c.seed : 1, labels: Array.isArray(c.labels) ? c.labels.map((l) => (typeof l === 'string' ? l.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 10) : '')) : [] },
+    cfg: { format:Object.hasOwn(FORMATS,c.format)?c.format:'ffa5', result:String(c.result||'').slice(0,180),
+      custom:Array.isArray(c.custom)&&c.custom.length===3&&c.custom.every(Number.isFinite)?c.custom:null,
+      arena:ARENAS.find(a=>a.ready&&a.id===c.arena)?.id||'valley',mode: MODES[c.mode] ? c.mode : 'balanced', bestOf: [1, 3, 5].includes(c.bestOf) ? c.bestOf : 3, ids: c.ids, teams: c.teams, who: c.who.map((w) => (typeof w === 'string' ? w : 'a')), hc, seed: Number.isInteger(c.seed) ? c.seed : 1, labels: Array.isArray(c.labels) ? c.labels.map((l) => (typeof l === 'string' ? l.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 10) : '')) : [] },
   };
 }
 const clampN = (v, lo, hi, d) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
@@ -228,6 +254,10 @@ function clientLobby(app) {
   app.show(h('div', { class: 'screen' },
     h('div', { class: 'top' }, h('button', { class: 'btn ghost small', onclick: () => { leaveNet(app); onlineScreen(app); } }, '← Leave'), h('h2', {}, 'Room ' + net.code.toUpperCase())),
     h('div', { class: 'panel' }, meta ? h('div', {},
+      h('h3',{},FORMATS[meta.cfg.format].label),
+      h('p',{class:'sub'},FORMATS[meta.cfg.format].help||''),
+      meta.cfg.custom?h('p',{},'Health ×'+meta.cfg.custom[0]+' · Damage ×'+meta.cfg.custom[1]+' · '+meta.cfg.custom[2]+' s'):null,
+      meta.cfg.result?h('p',{class:'sub'},meta.cfg.result):null,
       h('p', {}, `Host: ${meta.name} · ${ARENAS.find(a=>a.id===meta.cfg.arena)?.name} · ${MODES[meta.cfg.mode]} · best of ${meta.cfg.bestOf}`),
       h('div', { class: 'slots', style: { marginTop: '10px' } }, meta.cfg.ids.map((id, i) => h('div', { class: 'slot', style: { '--tc': TEAM_COLORS[meta.cfg.teams[i] % 8] } },
         h('div', { class: 'teamtag' }, `TEAM ${meta.cfg.teams[i] + 1}`), h('b', {}, fighter(id).name),
