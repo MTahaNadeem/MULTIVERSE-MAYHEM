@@ -58,6 +58,8 @@ export async function onlineScreen(app) {
     try{
       const room=await directRoom('mm-'+key,host);
       if(!body.isConnected){room.leave();return}
+      room.onStatus=message=>{if(app.net?.room===room)toast(message,4000)};
+      room.onPing=ms=>{const el=document.getElementById("room-ping");if(el)el.textContent=ms+" ms"};
       room.onClose=message=>{if(app.net?.room!==room)return;leaveNet(app);app.endSession();onlineScreen(app);toast(message,5500)};
       if(host)hostGame(app,room,key,name);else joinGame(app,room,key,name);
     } catch(e){status.textContent=e.message;create.disabled=join.disabled=false}
@@ -155,7 +157,7 @@ function startHostMatch(app) {
   net.host = new NetHost(net.room, remote, net.matchNo);
   net.view = 'play'; net.metaExtra = { seed, labels: playerLabels };
   publishMeta(net, 'play', net.metaExtra);
-  const back = () => { net.host?.stop(); net.host = null; net.metaExtra = null; app.endSession(); app.mode = 'menu'; net.view = 'lobby'; app.menuWorld(); assign(net); publishMeta(net, 'lobby'); hostLobby(app); };
+  const back = () => { net.host?.stop(); net.host = null; net.metaExtra = null; app.endSession(); app.mode = 'menu'; net.room.releaseOffline(); net.view = 'lobby'; app.menuWorld(); assign(net); publishMeta(net, 'lobby'); hostLobby(app); };
   app.startMatch({
     slots: c.slots.map((s, i) => ({ def: fighter(s.id), team: s.team, control: s.who === 'a' ? 'ai' : s.who.startsWith('h:') ? 'human' : 'remote', difficulty: s.difficulty, handicap: hc[i] })),
     settings: { arena:c.arena, mode: c.mode, bestOf: c.bestOf, seed }, devices: c.slots.map((s) => (s.who.startsWith('h:') ? s.who.slice(2) : null)),
@@ -255,14 +257,14 @@ function startClientMatch(app, net, meta) {
   net.client = new ClientSession({ view: app.view, audio: app.audio, info, hudSettings: app.hudSettings(), matchNo: meta.n });
   app.view.director.playerCam = mine >= 0 && app.settings.camera !== 'cinematic';
   app.view.director.shakeScale = app.settings.shake;
-  net.input = mine >= 0 ? new NetInput(net.room, net.device) : null;
+  net.input = mine >= 0 ? new NetInput(net.room, net.device, meta.n) : null;
   net.lastPkt = null;
   app.input.enabled = mine >= 0; if (mine >= 0) app.input.setCapture(document.querySelector('#gl'), !!app.settings.mouseLook);
   app.view.director.follow = app.view.director.playerCam ? mine : -1;
   net.client.hud.followed = app.view.director.follow;
   app.session = net.client; app.mode = 'online'; net.view = 'play'; app.audio.scene?.('fight');
   const help = mine >= 0 ? h('div', { class: 'helpwrap' }, h('div', { class: 'help' }, h('b', {}, `You are ${defs[mine].name} · ${deviceLabel(net.device)}: `), app.input.help(net.device, false))) : null;
-  app.show([h('div', { class: 'ingame-bar live' }, h('button', { class: 'btn small', onclick: () => { leaveNet(app); app.endSession(); app.mode = 'menu'; onlineScreen(app); } }, 'Leave'), mine < 0 ? h('span', { class: 'help' }, 'Watching') : null), help], { ingame: true });
+  app.show([h('div', { class: 'ingame-bar live' }, h('button', { class: 'btn small', onclick: () => { leaveNet(app); app.endSession(); app.mode = 'menu'; onlineScreen(app); } }, 'Leave'), h('span',{id:'room-ping',class:'help'},'Connecting…'), mine < 0 ? h('span', { class: 'help' }, 'Watching') : null), help], { ingame: true });
   if (help) setTimeout(() => { if (help.isConnected) help.style.opacity = '0'; }, 12000);
 }
 

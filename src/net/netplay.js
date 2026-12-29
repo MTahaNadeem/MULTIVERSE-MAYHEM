@@ -50,7 +50,7 @@ export class NetHost {
     const peer = this.slotPeers[side];
     const p = peer && this.room.peers().find((x) => x.peer === peer);
     const inp = p?.presence?.mmi;
-    if (!inp || typeof inp !== 'object' || (p.inputAt && performance.now()-p.inputAt>1250)) return { mx: 0, mz: 0, held: 0, pressed: 0 };
+    if (!inp || inp.match!==this.matchNo || typeof inp !== 'object' || (p.inputAt && performance.now()-p.inputAt>1250)) return { mx: 0, mz: 0, held: 0, pressed: 0 };
     const q = (v) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, Math.round(v * 32) / 32)) : 0);
     let mx = q(inp.mx), mz = q(inp.mz); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
     const held = (inp.h | 0) & 0xdfff;
@@ -87,14 +87,14 @@ const BITS = Object.values(BTN);
 // Sends this viewer's controls: held buttons, a world-space move vector and a press counter
 // per button (so a press is never lost between two presence updates).
 export class NetInput {
-  constructor(room, device) { this.room = room; this.device = device; this.pc = BITS.map(() => 0); this.last = ''; }
+  constructor(room, device, match) { this.match=match; this.room = room; this.device = device; this.pc = BITS.map(() => 0); this.last = ''; }
   update(state, view) {
     const raw = state[this.device]; if (!raw) return;
     BITS.forEach((b, i) => { if (raw.pressed & b) this.pc[i]++; });
     if(raw.pressed & BTN.LOCK)view.director.toggleLock();
     const cf = view.director.controlFrame();
     const w = toWorld(raw.x, raw.y, cf.pos, cf.look);
-    const msg = { mx: w.mx, mz: w.mz, h: raw.held, pc: this.pc };
+    const msg = { match:this.match, mx: w.mx, mz: w.mz, h: raw.held, pc: this.pc };
     const key = JSON.stringify(msg);
     if (key !== this.last || performance.now() - (this.lastAt||0)>250) { this.lastAt=performance.now(); this.last = key; this.room.presence({ mmi: msg }).catch(() => {}); }
   }

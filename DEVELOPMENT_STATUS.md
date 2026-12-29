@@ -1,3 +1,10 @@
+# Multiverse Mayhem 1.2
+
+- All players need v1.2. Guest tabs retry a dropped WebRTC link with a per-seat ticket. The host holds a disconnected seat for up to 30 seconds during play. Returning to the lobby releases offline seats.
+- Added heartbeat checks, guest ping display and disconnect notices. The host rejects inputs from previous matches.
+- The five-seat regression test uses two browser game instances and three protocol peers through a local relay. It forces a disconnect, checks recovery and input filtering, and checks offline seat cleanup.
+- Still pending: five physical laptops across different networks, host migration and reconnect after a page reload.
+
 # Multiverse Mayhem 1.1
 
 Added three arenas, private room arena synchronization, environmental audio, surface footsteps and combat cues. Tested a five-seat room with two browser clients and three simulated peers on a local relay.
