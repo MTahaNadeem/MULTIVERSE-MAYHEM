@@ -1,3 +1,4 @@
+import { MOVES } from '../sim/moves.js';
 import {projectileSkin,door} from './signatures.js';
 // Visual effects: particles, impact flashes, shock rings, projectiles, beams, zones, drones,
 // pickups, lightning bolts, debris and floating combat text. Driven by sim snapshots + events.
@@ -200,14 +201,20 @@ export class VFX {
         }
         break;
       }
-      case 'hit': this.hitFx(e); if (R[e.tgt]) R[e.tgt].hitFlash(e.heavy ? 1.4 : 1); break;
+      case 'beamClash':
+        this.ring(e.x, .06, e.z, {r:6, color:'#fff0bd', life:.7});
+        this.light(e.x, 1, e.z, '#fff0bd', 75, .4);
+        break;
+      case 'hit':
+        if (e.heavy || e.ult) this.ring(e.x,.08,e.z,{r:e.ult?5:3,color:'#f5cd98',life:.4});
+        this.hitFx(e); if (R[e.tgt]) R[e.tgt].hitFlash(e.heavy ? 1.4 : 1); break;
       case 'block': this.burst(e.x, e.y, e.z, { n: 10, color: '#7fd8ff', speed: 5, size: 0.14, life: 0.25 }); this.flash(e.x, e.y, e.z, { size: 1.3, color: '#7fd8ff', life: 0.1 }); break;
       case 'parry': this.flash(e.x, e.y, e.z, { size: 3.2, color: '#ffffff', life: 0.25, k: 3 }); this.ring(e.x, e.y, e.z, { r: 2.6, color: '#ffffff', vertical: true, face: fp(e.side)?.face || 0 }); this.float(e.x, e.y + 0.9, e.z, 'PARRY!', { color: '#9bf6ff', size: 1.2, kind: 'tag' }); this.light(e.x, e.y, e.z, '#ffffff', 50, 0.2); break;
       case 'counter': { const f = fp(e.tgt); if (f) this.float(f.x, 2.6, f.z, 'COUNTER!', { color: '#ffb347', size: 1.1, kind: 'tag' }); break; }
       case 'perfectDodge': this.float(e.x, 2.4, e.z, 'PERFECT DODGE', { color: '#c6ff3f', size: 0.9, kind: 'tag' }); this.ghostTrail(ctx, e.side, '#c6ff3f'); break;
       case 'dodge': this.ghostTrail(ctx, e.side); { const f = fp(e.side); if (f) this.smokePuff(f.x, f.z, 4); } break;
       case 'guardBreak': { const f = fp(e.side); if (f) { this.burst(f.x, 1.3, f.z, { n: 26, color: '#ffdd55', speed: 7, size: 0.2, life: 0.5 }); this.float(f.x, 2.6, f.z, 'GUARD BREAK', { color: '#ffdd55', size: 1, kind: 'tag' }); } break; }
-      case 'ko': this.flash(e.x, e.y, e.z, { size: 7, color: '#ffffff', life: 0.45, k: 3 }); this.ring(e.x, 0.1, e.z, { r: 6, color: '#d8c7a0', life: 0.6, k: 0.9 }); this.smokePuff(e.x, e.z, 16, 2.2, '#9a8a70'); this.ring(e.x, e.y, e.z, { r: 4, color: '#ffffff', life: 0.5, vertical: true, face: Math.random() * 3 }); this.burst(e.x, e.y, e.z, { n: 70, color: '#ffffff', speed: 13, size: 0.25, life: 0.9, grav: 6 }); this.light(e.x, e.y, e.z, '#ffffff', 120, 0.5); break;
+      case 'ko': this.flash(e.x, e.y, e.z, { size: 4, color: '#ffeac7', life: 0.18, k: 1.6 }); this.ring(e.x, 0.1, e.z, { r: 6, color: '#d8c7a0', life: 0.6, k: 0.9 }); this.smokePuff(e.x, e.z, 16, 2.2, '#9a8a70'); this.ring(e.x, e.y, e.z, { r: 4, color: '#ffffff', life: 0.5, vertical: true, face: Math.random() * 3 }); this.burst(e.x, e.y, e.z, { n: 70, color: '#ffffff', speed: 13, size: 0.25, life: 0.9, grav: 6 }); this.light(e.x, e.y, e.z, '#ffe8cb', 14, 0.18); break;
       case 'explosion': this.explosion(e); break;
       case 'implode': this.burst(e.x, 1.2, e.z, { n: 40, color: e.color, speed: 9, size: 0.3, life: 0.5, grav: 0 }); this.flash(e.x, 1.2, e.z, { size: 6, color: e.color, life: 0.35 }); break;
       case 'teleport': if (!e.quiet) { this.column(e.fx, e.fz, ctx.color(e.side)); this.column(e.x, e.z, ctx.color(e.side)); } else this.smokePuff(e.fx, e.fz, 6); break;
@@ -675,6 +682,18 @@ export class VFX {
     snap.f.forEach((f, i) => {
       if (f.st === 'ko' && !f.burn) return;
       const h = 1.8 * (ctx.heightOf(i)) * (f.sc || 1);
+      const move = f.st === 'attack' && MOVES[f.mv];
+      if (move && dt > 0 && f.at >= move.startup*.55 && f.at <= move.startup+move.active) {
+        const progress = (f.at-move.startup*.55)/(move.startup*.45+move.active);
+        for (let j=0; j<8; j++) {
+          const k = progress-j*.025;
+          const yaw = f.face+(k-.5)*move.arc*(f.mv==='cross' ? -1 : 1);
+          const y = f.mv==='sweep' ? .18 : f.mv==='uppercut' ? .3+k*.65 : .62;
+          const r = move.reach*.78;
+          this.glow.spawn(f.x+Math.sin(yaw)*r,f.y+y*h,f.z+Math.cos(yaw)*r,
+            0,.2,0,ctx.glowColor(i),(move.heavy?.19:.12)*(1-j/9),.13,0,0);
+        }
+      }
       if (f.burn && Math.random() < 0.7) this.glow.spawn(f.x + rand(-0.3, 0.3), f.y + rand(0.2, h * 0.8), f.z + rand(-0.3, 0.3), rand(-0.3, 0.3), rand(1.5, 3), rand(-0.3, 0.3), tmpC.set(Math.random() < 0.5 ? '#ff8a3c' : '#ffd23f'), rand(0.2, 0.4), rand(0.3, 0.5), -1, 1);
       if (f.rg && Math.random() < 0.4) this.glow.spawn(f.x + rand(-0.5, 0.5), f.y + rand(0, 0.5), f.z + rand(-0.5, 0.5), 0, rand(1, 2), 0, tmpC.set('#7cff9b'), 0.18, 0.8, 0, 0.5);
       if (f.rage && Math.random() < 0.4) this.glow.spawn(f.x + rand(-0.4, 0.4), f.y + rand(0, h), f.z + rand(-0.4, 0.4), 0, rand(0.5, 1.5), 0, tmpC.set('#ff2a2a'), 0.25, 0.4, 0, 1);

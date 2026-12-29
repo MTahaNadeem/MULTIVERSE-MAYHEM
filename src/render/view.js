@@ -234,7 +234,17 @@ export class BattleView {
   // ---- input from the simulation -------------------------------------------------------------
   // Push the newest snapshot (call once per sim step); events are the ones that step produced.
   push(snap, events) {
-    this.prev = this.cur || snap; this.cur = snap;
+    const replay = snap.cine?.kind === 'replay';
+    const wasReplay = this.cur?.cine?.kind === 'replay';
+    if (replay !== wasReplay) this.vfx.clear();
+    this.prev = replay !== wasReplay ? snap : this.cur || snap;
+    if (replay && snap.cine.offset >= 0 && (!wasReplay || this.prev.cine.offset < 0)) {
+      const f = snap.f[snap.cine.side];
+      this.vfx.ring(f.x, .08, f.z, { r:5, color:'#ffd795', life:.55 });
+      this.vfx.flash(f.x, f.y+1, f.z, { size:5, color:'#fff4dd', life:.24 });
+      this.director.addTrauma(.7);
+    }
+    this.cur = snap;
     this.ctx.snap = snap; this.ctx.phase = snap.mp || snap.phase;
     for (const e of events) {
       this.vfx.onEvent(e, this.ctx);
@@ -291,7 +301,9 @@ export class BattleView {
     this.applyShift(dt, 0, 0);
     const snap = this.interp(alpha);
     this.snap = snap;
-    const camDist = this.camera.position.distanceTo(this.director.look);
+    const cue = snap.cine;
+    const visualDt = dt * (cue?.speed ?? cue?.rate ?? 1);
+    const sceneFrame = cue?.kind === 'replay' ? { ...snap, t:cue.start+cue.offset } : snap;
     snap.f.forEach((f, i) => {
       const fv = this.fighters[i]; if (!fv) return;
       // the opening: whoever the camera is on shows off a little (picture only, not the match)
@@ -299,12 +311,12 @@ export class BattleView {
       const t = f.tg >= 0 ? snap.f[f.tg] : null;
       const target = t ? this.tmpT || (this.tmpT = new THREE.Vector3()) : null;
       if (t) target.set(t.x, t.y + 1.5 * (this.heights[f.tg] ?? 1) * (t.sc || 1), t.z);
-      fv.update(f, dt, this.ctx, Math.max(2, this.camera.position.distanceTo(fv.root.position)), target);
+      fv.update(f, visualDt, this.ctx, Math.max(2, this.camera.position.distanceTo(fv.root.position)), target);
     });
-    this.syncClones(snap, dt);
+    this.syncClones(snap, visualDt);
     this.director.update(dt, snap, this.ctx);
-    this.arena.update(dt, snap, this.camera.position);
-    this.vfx.update(dt, snap, this.ctx, this.camera, this.pixelH || this.size.h);
+    this.arena.update(visualDt, sceneFrame, this.camera.position);
+    this.vfx.update(visualDt, sceneFrame, this.ctx, this.camera, this.pixelH || this.size.h);
     // keep the sun's shadow box on the action
     this.aimSun(this.director.look);
     this.stage.time += dt; this.stage.dress(0.16, this.director.look);

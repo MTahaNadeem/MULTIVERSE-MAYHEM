@@ -69,6 +69,29 @@ export class HUD {
     if (snap.mp !== 'intro' && this.shown === undefined) this.shown = this.time; this.enter = this.shown === undefined ? 0 : easeOut((this.time - this.shown) / 0.9);
     const fight = snap.mp === 'fight' || snap.mp === 'countdown' || snap.mp === 'roundEnd' || snap.mp === 'matchEnd';
     if (extra.hideHud) { this.drawOverlay(g, W, H, u); return; }
+    const c = snap.cine;
+    if (c) {
+      const replay = c.kind === 'replay', victory = c.kind === 'victory';
+      const title = replay ? 'FINAL HIT   /   REPLAY' : victory ? c.label :
+        c.kind === 'ko' ? 'KNOCKOUT' : c.kind === 'evade' ? 'PERFECT DODGE' :
+        c.kind === 'clash' ? 'POWER CLASH' : c.label;
+      const names = victory ? c.sides.map(i => this.info.names[i]).join('   /   ') :
+        replay && c.by >= 0 ? this.info.names[c.by] : '';
+      g.save();
+      const bar = (victory || replay ? 8 : 5)*u;
+      g.fillStyle = '#10120ff5';
+      g.fillRect(0,0,W,bar); g.fillRect(0,H-bar,W,bar);
+      g.fillStyle = AMBER; g.textBaseline = 'middle';
+      g.font = '700 '+2.7*u+'px '+F_UI;
+      g.textAlign = 'left'; g.fillText(String(title).toUpperCase(),4*u,H-bar/2,W*.42);
+      g.fillStyle = INK; g.textAlign = 'right'; g.fillText(names,W-4*u,H-bar/2,W*.46);
+      if (replay) {
+        g.fillStyle = GOLD; g.fillRect(0,H-bar,W*c.age/c.dur,.35*u);
+        g.fillRect(W*c.marker,H-bar-.4*u,.3*u,1.2*u);
+      }
+      g.restore();
+      return;
+    }
     if(fight&&snap.objective){
       const o=snap.objective;
       g.save();

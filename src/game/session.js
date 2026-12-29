@@ -1,3 +1,4 @@
+import { Cinema } from './cinema.js';
 // A running match on screen: steps the simulation at a fixed rate, feeds the 3D view, HUD,
 // audio and dialogue, records player inputs, and can rebuild any moment of the match by
 // re-simulating from the seed (replays and the Reel Studio use this).
@@ -33,6 +34,7 @@ export class Session {
     this.settings.seed = this.match.settings.seed;
     const m = this.match;
     this.step = 0;
+    this.cinema = new Cinema();
     this.log = this.replay ? this.replay.inputs : this.slots.map(() => []);
     m.slots.forEach((s, i) => {
       if (s.control === 'human' || s.control === 'remote') m.setController(i, new HumanController(m.fighters[i], m.world, () => this.inputFor(i)));
@@ -87,6 +89,7 @@ export class Session {
   }
 
   push(snap, events) {
+    this.display = snap = this.cinema.capture(snap, events);
     this.view.push(snap, events);
     this.dialogue.track(snap);
     const ctx = this.view.ctx;
@@ -129,7 +132,7 @@ export class Session {
     if (fi && !this.paused) { this.view.director.lookInput(fi, dt); if (fi.pressed & BTN_LOCK) this.view.director.toggleLock(); }
     for (const [dev, st] of Object.entries(this.frameInput)) this.pending[dev] = this.paused ? 0 : (this.pending[dev] || 0) | st.pressed;
     if (!this.paused && !m.done) {
-      this.acc += dt * this.view.director.timeScale * this.speed;
+      this.acc += dt * (this.display.cine?.rate ?? this.view.director.timeScale) * this.speed;
       let n = 0;
       while (this.acc >= DT && n < this.maxSteps && !m.done) {
         const ev = this.simStep();
@@ -184,7 +187,9 @@ export class Session {
     let last = [];
     while (m.time < t - 1e-6 && !m.done) {
       const ev = this.simStep();
-      if (t - m.time < 0.05) last = ev;
+      if (m.time >= t - 1e-6 || m.done) last = ev;
+      else if (m.time >= t - 5 || ev.some(e => e.type === 'roundEnd' || e.type === 'roundStart'))
+        this.cinema.capture(m.snapshot(), ev);
     }
     this.view.prev = null;
     this.push(m.snapshot(), last);

@@ -4,7 +4,7 @@ const {PeerServer}=require('peer'),{chromium}=require('playwright'),assert=requi
 const run=async i=>{
 let p=await b.newPage({viewport:{width:800,height:500}});p.setDefaultTimeout(150000);p.on('pageerror',e=>console.log('error',e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});p.on('request',r=>{if(/^http/.test(r.url()))console.log('external',r.url())})
 await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));let a;Object.defineProperty(window,'__app',{configurable:true,get:()=>a,set:x=>{a=x;window.step=a.frame.bind(a);a.frame=()=>{};window.app=a}})})
-await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-1.6.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-1.7.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
 await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}};app.settings.nick='Hero'+i;document.querySelectorAll('.nav')[1].click()},i);
 await p.waitForSelector('.room-entry');console.log('UI ready',i);return p}
 let h=await run(0),g=await run(1);
@@ -59,11 +59,59 @@ for(const [format,rule] of Object.entries(PRIVATE)){
       assert.deepEqual(other,info);
     }
     assert.deepEqual(guest,info);assert.equal(info[2],format);
+    if(format==='custom'){
+      for (const kind of ['ult','evade','clash','ko','replay','victory']) {
+        const expected=await h.evaluate(kind=>{
+          const s=app.session,m=s.match,w=m.world;
+          if(kind==='ult') w.emit('cast',{side:0,ult:true,name:'Test',castTime:.5,color:'#ffffff'});
+          if(kind==='evade') w.emit('perfectDodge',{side:1,by:0,x:0,z:0});
+          if(kind==='clash') w.emit('beamClash',{a:0,b:1,x:0,z:0});
+          if(kind==='ko'){
+            m.wins[0]=m.needed-1;
+            for(const f of m.fighters.slice(2)) f.setState('ko');
+            const [a,b]=m.fighters;
+            Object.assign(a.pos,{x:0,z:0});Object.assign(b.pos,{x:0,z:1.45});
+            a.facing=0;b.hp=1;
+            for(let i=0;i<60;i++){const ev=s.simStep();s.push(m.snapshot(),ev)}
+            if(!a.startAttack('heavy'))throw Error('Heavy attack unavailable');
+          }
+          for(let i=0;i<240;i++){
+            const ev=s.simStep();s.push(m.snapshot(),ev);
+            if(s.display.cine?.kind===kind && (kind!=='replay'||m.phaseT>2.13))break;
+          }
+          const snap=s.display;
+          if(kind==="replay" && snap.f[0].mv!=="heavy")throw Error("Missing finishing strike");
+          app.view.director.update(.03,snap,app.view.ctx);
+          app.net.host.lastSend=0;app.net.tick();
+          return [app.view.director.shot?.kind,Math.round(snap.t*100),Math.round(snap.f[1].x*100),snap.f[1].st];
+        },kind);
+        assert.equal(expected[0],kind);
+        if(process.env.SHOTS){
+          await h.evaluate(()=>{
+            app.view.frame(.033,1);
+            app.session.drawHud(app.g,app.W,app.H);
+          });
+          await h.screenshot({path:process.env.SHOTS+'/'+kind+'.jpg'});
+        }
+        for(const p of [g,...extra]){
+          await p.waitForFunction(k=>app.net.room.peers().some(x=>x.presence.mms?.s.cine?.kind===k),kind,{timeout:10000});
+          assert.deepEqual(await p.evaluate(()=>{
+            app.net.tick(.02,{});
+            const s=app.net.client.snap;
+            app.view.director.update(.03,s,app.view.ctx);
+            app.net.client.hud.draw(app.g,app.W,app.H,s,app.view);
+            if (!Number.isFinite(app.view.camera.position.x))throw Error('camera');
+            return [app.view.director.shot.kind,Math.round(s.t*100),Math.round(s.f[1].x*100),s.f[1].st];
+          }),expected);
+        }
+        console.log('Cinematic sync OK',kind);
+      }
+    }
     for(const t of tabs)await t.waitForFunction(n=>room.peers().some(p=>p.presence.mms?.n===n),info[0],{timeout:5000});
     // Fast-forward result transitions, independently test full combat in modes.mjs.
     await h.evaluate(()=>{
       const s=app.session,m=s.match;
-      m.wins[0]=m.needed-1;m.endRound(0,'KO');
+      if(m.phase==='fight'){m.wins[0]=m.needed-1;m.endRound(0,'KO');}
       for(let i=0;i<700&&!m.done;i++)s.simStep();
       s.o.onEnd(s.result());
     });

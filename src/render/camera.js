@@ -15,7 +15,7 @@ export class Director {
     this.pos = new THREE.Vector3(0, 7, 16); this.look = new THREE.Vector3(0, 1, 0);
     this.az = 0; this.dist = 14; this.elev = 0.38; this.baseFov = 42; this.fov = 42;
     this.trauma = 0; this.punch = 0; this.t = 0;
-    this.shot = null; this.shotT = 0; this.lastUltShot = -99;
+    this.shot = null; this.shotT = 0;
     this.timeScale = 1; this.slowT = 0; this.slowTo = 1;
     this.featured = -1; this.introOrder = [];
     this.auto = true; this.free = null;
@@ -40,8 +40,7 @@ export class Director {
   setAspect(a) { this.aspect = a; }
   portrait() { return this.aspect < 0.9; }
 
-  // In the player camera, shake and zoom punches are softened and slow motion is kept for the
-  // round-ending knockout only, so the fight stays readable and the controls never slow down.
+  // Reduce shake for active players. Session handles the shared slow-motion cues.
   addTrauma(k) { this.trauma = Math.min(1, this.trauma + k * (this.playerCam ? 0.4 : 1)); }
   zoomPunch(k) { this.punch = Math.min(6, this.punch + k * (this.playerCam ? 0.3 : 1)); }
   slowMo(scale, dur, force) { if ((this.playerCam || this.follow >= 0) && !force) return; this.slowTo = scale; this.slowT = dur; }
@@ -60,9 +59,9 @@ export class Director {
       case 'introStart': this.startIntro(e.dur, ctx); break;
       case 'roundStart': { const flow = this.shot?.carry; this.shot = null; this.featured = -1; if (flow) this.ramp = 0; else this.snapNext = true; break; }
       case 'hit': {
-        const k = e.ult ? 0.35 : e.heavy ? 0.3 : e.crit ? 0.25 : Math.min(0.18, e.dmg / 400);
+        const k = e.ult ? 0.85 : e.heavy ? 0.68 : e.crit ? 0.25 : Math.min(0.18, e.dmg / 400);
         this.addTrauma(k);
-        if (e.heavy || e.crit || e.ult) this.zoomPunch(e.ult ? 3 : 2);
+        if (e.heavy || e.crit || e.ult) this.zoomPunch(e.ult ? 6 : 4);
         break;
       }
       case 'parry': this.addTrauma(0.15); this.zoomPunch(1.5); this.slowMo(0.35, 0.35); break;
@@ -73,26 +72,9 @@ export class Director {
       case 'coverDestroyed': this.addTrauma(0.2); break;
       case 'land': if (e.hard) this.addTrauma(0.15); break;
       case 'transform': this.addTrauma(0.4); break;
-      case 'cast':
-        if ((!this.playerCam || this.follow >= 0) && e.ult && ctx.phase === 'fight' && this.t - this.lastUltShot > 4 && !this.shot) {
-          this.lastUltShot = this.t;
-          this.cut({ kind: 'ult', side: e.side, dur: Math.min(1.6, (e.castTime || 0.6) + 0.35), side0: Math.random() < 0.5 ? 1 : -1 });
-          this.slowMo(0.6, (e.castTime || 0.6) * 0.8);
-        }
-        break;
-      case 'transformStart':
-        if (!this.playerCam && ctx.phase === 'fight' && !this.shot) this.cut({ kind: 'ult', side: e.side, dur: 1.1, side0: 1 });
-        break;
-      case 'ko': {
-        this.addTrauma(0.6); this.zoomPunch(4);
-        if (ctx.isRoundEndingKo(e)) { this.cut({ kind: 'ko', side: e.side, by: e.by, dur: 2.6, a0: this.az }); this.slowMo(0.25, 1.4, true); }
-        else this.slowMo(0.45, 0.5);
-        break;
-      }
-      case 'roundEnd':
-        if (e.winners && e.winners.length) this.pendingVictory = { at: this.t + (this.shot && this.shot.kind === 'ko' ? 1.4 : 0.9), sides: e.winners, final: e.final };
-        break;
-      case 'matchEnd': this.pendingVictory = { at: this.t + 0.4, sides: e.winners, final: true }; break;
+      case 'ko': this.addTrauma(.8); this.zoomPunch(5); break;
+      case 'clash': this.addTrauma(.5); this.zoomPunch(3); break;
+      case 'perfectDodge': this.zoomPunch(3); break;
       default: break;
     }
   }
@@ -111,10 +93,18 @@ export class Director {
     if (this.stopT > 0) { this.stopT -= dt; this.timeScale = 0.03; if (this.stopT <= 0) this.timeScale = this.slowT > 0 ? this.slowTo : 1; }
     else if (this.slowT > 0) { this.slowT -= dt; this.timeScale = smooth(this.timeScale, this.slowTo, 20, dt); }
     else this.timeScale = smooth(this.timeScale, 1, 6, dt);
-    if (this.pendingVictory && this.t >= this.pendingVictory.at) { const v = this.pendingVictory; this.pendingVictory = null; this.cut({ kind: 'victory', sides: v.sides, dur: 99, final: v.final }); }
     const want = { pos: V(), look: V(), fov: this.baseFov, rate: 3.2 };
+    const cue = snap?.cine;
+    if (cue) {
+      if (this.shot?.start !== cue.start || this.shot.kind !== cue.kind) this.snapNext = true;
+      this.shot = cue;
+      this.shotT = cue.age;
+    } else if (this.shot?.start != null) {
+      this.shot = null;
+      this.snapNext = true;
+    }
     let shot = this.shot;
-    if (shot) { this.shotT += dt; if (this.shotT > shot.dur) { this.shot = shot = null; } }
+    if (shot && !cue) { this.shotT += dt; if (this.shotT > shot.dur) { this.shot = shot = null; } }
     if (snap && (snap.mp === 'countdown' || snap.mp === 'fight') && shot && (shot.kind === 'victory' || shot.kind === 'intro')) this.shot = shot = null;
     this.featured = -1;
     if (this.free) this.freeCam(want);
@@ -294,7 +284,7 @@ export class Director {
 
   // The frame player input is read in: fixed in the player camera, otherwise the live camera.
   controlFrame() {
-    if (this.follow >= 0 && this.swing > 0.01 && !this.shot) return { pos: { x: Math.sin(this.yaw), z: Math.cos(this.yaw) }, look: { x: 0, z: 0 } }; // forward still means towards the opponent
+    if (this.follow >= 0 && ((this.swing > 0.01 && !this.shot) || this.shot?.start != null)) return { pos: { x: Math.sin(this.yaw), z: Math.cos(this.yaw) }, look: { x: 0, z: 0 } }; // forward still means towards the opponent
     if (this.follow >= 0 || !this.playerCam) return { pos: this.pos, look: this.look };
     return { pos: { x: Math.sin(this.fixedAz), z: Math.cos(this.fixedAz) }, look: { x: 0, z: 0 } };
   }
@@ -339,16 +329,30 @@ export class Director {
       // from the side-front, so the target in front of the caster stays out of the lens
       const yaw = f.face + shot.side0 * (1.15 - k * 0.2);
       const dist = 2.2 * h + 1.2 - k * 0.6;
-      want.pos.set(f.x + Math.sin(yaw) * dist, 0.5 * h + k * 0.25, f.z + Math.cos(yaw) * dist);
-      want.look.set(f.x, 1.25 * h, f.z); want.fov = 38; want.rate = 7;
+      want.pos.set(f.x + Math.sin(yaw) * dist, f.y + 0.5 * h + k * 0.25, f.z + Math.cos(yaw) * dist);
+      want.look.set(f.x, f.y + 1.25 * h, f.z); want.fov = 38; want.rate = 7;
       return;
     }
-    if (shot.kind === 'ko') {
+    if (shot.kind === 'evade' || shot.kind === 'clash') {
+      const f = F[shot.side], a = F[shot.a], b = F[shot.b];
+      const x = f?.x ?? shot.x, z = f?.z ?? shot.z;
+      const angle = (f?.face ?? (a && b ? Math.atan2(a.x-b.x,a.z-b.z) : 0)) + 1.3 + k*.45;
+      const r = a && b ? Math.max(5,Math.hypot(a.x-b.x,a.z-b.z)*.85) : 5;
+      want.look.set(x, (f?.y || 0)+1, z);
+      want.pos.set(x+Math.sin(angle)*r, 1.6+r*.16, z+Math.cos(angle)*r);
+      want.fov = 48-7*Math.sin(Math.PI*k); want.rate = 12;
+      return;
+    }
+    if (shot.kind === 'replay' || shot.kind === 'ko') {
       const f = F[shot.side]; if (!f) return;
-      const a = shot.a0 + 0.9 - k * 1.1;
-      want.pos.set(f.x + Math.sin(a) * 5.5, 1.6 + k * 1.2, f.z + Math.cos(a) * 5.5);
-      want.look.set(f.x, Math.max(0.5, f.y + 0.6), f.z); want.fov = 40; want.rate = 5;
-      if (this.shotT < 0.02) this.snapNext = true;
+      const replay = shot.kind === 'replay', attacker = F[shot.by];
+      const dx = (attacker?.x ?? f.x)-f.x, dz = (attacker?.z ?? f.z)-f.z;
+      const weight = replay ? Math.min(.5,2/Math.max(.01,Math.hypot(dx,dz))) : .13;
+      const angle = shot.a0 + (replay ? Math.PI-.5+k*.8 : .65-k*1.1);
+      const r = (replay ? 7-k*1.8 : 4.1+k*1.5) * (this.portrait()?1.4:1);
+      want.look.set(f.x+dx*weight,Math.max(.7,f.y+.75),f.z+dz*weight);
+      want.pos.set(want.look.x+Math.sin(angle)*r,1.15+k*1.6+f.y,want.look.z+Math.cos(angle)*r);
+      want.fov = replay ? 44 : 37; want.rate = 10;
       return;
     }
     if (shot.kind === 'victory') {
@@ -359,7 +363,8 @@ export class Director {
       c.multiplyScalar(1 / s.length); face /= s.length;
       const h = Math.max(...s.map((i) => ctx.heightOf(i) * (F[i].sc || 1)));
       const a = face + 0.3 + Math.sin(this.shotT * 0.3) * 0.35;
-      const dist = (s.length > 1 ? 4.5 + s.length * 0.8 : 3.6) * Math.max(1, h) * (this.portrait() ? 1.25 : 1);
+      const spread = Math.max(...s.map(i => Math.hypot(F[i].x-c.x,F[i].z-c.z)));
+      const dist = (s.length > 1 ? Math.max(5,spread*2.3+3) : 4.2-.8*Math.min(1,this.shotT/4)) * Math.max(1, h) * (this.portrait() ? 1.25 : 1);
       want.pos.set(c.x + Math.sin(a) * dist, 0.9 * h + 0.2, c.z + Math.cos(a) * dist);
       want.look.set(c.x, 1.05 * h, c.z); want.fov = 38; want.rate = 2.5;
       if (this.shotT < 0.02) this.snapNext = true;

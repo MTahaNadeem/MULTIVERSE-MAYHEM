@@ -1,3 +1,15 @@
+# Multiverse Mayhem 1.7
+
+- Added shared camera cuts, zoom and slow motion for ultimate casts, perfect dodges, projectile collisions and beam clashes. Attack trails follow move timing. Heavy attacks add stronger shake and ground shockwaves.
+- A round-ending KO triggers a slow-motion finish, a second angle on the final hit and a victory sequence. The host streams one historical frame per snapshot during playback. The live simulation and score continue forwards.
+- Each player needs the same standalone HTML version. The room namespace separates v1.7 from older builds.
+
+## Verification for 1.7
+
+- Run `node tests/cinema.mjs` to check an actual heavy knockout, packed replay frames before and after impact, single scoring, timeout, reset and cinematic rates.
+- The five-client test below compares the guest shot, match clock, position and fighter state with the host for ultimate, dodge, clash, KO, replay and victory. It injects the first three events and sets up a low-health target for the heavy strike. Set `SHOTS=/tmp` to capture the six host shots.
+- Regression suites cover 153 duels, 30 team matches, 23 private-mode bouts, 12 deterministic replays, 108 ability casts and 22 breakable objects. Five physical laptops on separate internet connections remain untested. Particle placement and camera shake are local effects.
+
 # Multiverse Mayhem 1.6
 
 The private-room format picker includes ten mode categories. Team Battle has both rotating 2v2 and 2v3. See README for seating, victory conditions, automatic tag substitutions and the tournament bracket.
@@ -22,8 +34,8 @@ The private-room format picker includes ten mode categories. Team Battle has bot
 | 1.4 | Menu and roster redesign | Complete |
 | 1.5 | Destructible environments | Complete |
 | 1.6 | Private multiplayer modes | Five local clients tested |
-| 1.7 | Cinematic combat and finishers | Next |
-| 1.8 | Progression and customization | Pending |
+| 1.7 | Cinematic combat and finishers | Five local clients tested |
+| 1.8 | Progression and customization | Next |
 | 1.9 | Performance optimization | Pending |
 | 2.0 | Polished private release | Pending |
 
