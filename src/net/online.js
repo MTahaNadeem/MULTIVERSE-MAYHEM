@@ -102,7 +102,7 @@ function fitHostSlots(net) {
   c.slots = teams.map((t, i) => ({ team: t, id: old[i]?.id || (free.shift() || roomRoster()[i % roomRoster().length]).id, who: old[i]?.who || 'a', difficulty: F.boss && i === teams.length - 1 ? 'hard' : old[i]?.difficulty || 'normal' }));
   if (F.boss) c.slots[c.slots.length - 1].who = 'a';
 }
-const playersOf = (net) => net.room.peers().filter((p) => !p.isMe && p.kind !== 'agent' && p.presence?.mmp && typeof p.presence.mmp === 'object').map((p) => ({ peer: p.peer, card:card(p.presence.mmp.card), name: cleanName(p.presence.mmp.name), pick: fighter(p.presence.mmp.pick)?.id || null, guest: p.guest }));
+const playersOf = (net) => net.room.peers().filter((p) => !p.isMe && p.kind !== 'agent' && p.presence?.mmp && typeof p.presence.mmp === 'object').map((p) => ({ peer: p.peer, card:card(p.presence.mmp.card), name: cleanName(p.presence.mmp.name), pick: fighter(p.presence.mmp.pick)?.id || null, guest: p.guest, offline: p.offline }));
 
 function assign(net) {
   const ps = playersOf(net), live = new Set(ps.map((p) => p.peer)), F = FORMATS[net.cfg.format];
@@ -157,9 +157,10 @@ function hostLobby(app) {
   };
   app.show(h('div', { class: 'screen' },
     h('div', { class: 'top' }, h('button', { class: 'btn ghost small', onclick: () => { leaveNet(app); onlineScreen(app); } }, '← Leave'), h('h2', {}, 'Hosting'),connectionBadge(net), h('div', { class: 'grow' })),
-    h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Invite code   ·   '+(ps.length+1)+' / 5 online'), h('h2', { class: 'winner', style: { letterSpacing: '6px' } }, net.code.toUpperCase().match(/.{4}/g).join(' ')),
+    h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Invite code   ·   '+(ps.filter(p=>!p.offline).length+1)+' / 5 online'), h('h2', { class: 'winner', style: { letterSpacing: '6px' } }, net.code.toUpperCase().match(/.{4}/g).join(' ')),
       h('button',{class:'btn small',onclick:async()=>{try{await navigator.clipboard.writeText(net.code.toUpperCase());toast('Room code copied')}catch{toast('Select the code above to copy it.')}}},'Copy code'),
-      h('p', { class: 'sub' }, ps.length ? `In the room: you, ${ps.map((p) => p.name).join(', ')}` : 'Waiting for players… They open this game, choose Private multiplayer and enter the code.')),
+      h('p', { class: 'sub' }, ps.length ? `In the room: you, ${ps.map((p) => p.name+(p.offline?' (reconnecting)':'')).join(', ')}` : 'Waiting for players… They open this game, choose Private multiplayer and enter the code.'),
+      net.room.offlineCount()?h('button',{class:'btn small',onclick:()=>net.room.releaseOffline()},'Release offline seats'):null),
     h('div', { class: 'panel' }, h('p',{class:'label'},'Arena'),chips(ARENAS.filter(a=>a.ready).map(a=>[a.id,a.name]),c.arena,v=>{c.arena=v;publishMeta(net);app.audio.ui('switch')}),h('p', { class: 'label',style:{marginTop:'16px'} }, 'Format'),
       chips(ONLINE_FORMATS.map((k) => [k, FORMATS[k].label]), c.format, (v) => { c.format = v; fitHostSlots(net); rerender(); }),
       F.help?h('p',{class:'sub'},F.help):null,
@@ -180,6 +181,7 @@ function hostLobby(app) {
 
 function startHostMatch(app) {
   const net = app.net, c = net.cfg, F = FORMATS[c.format], hc = F.handicap ? F.handicap(c.heroes) : {};
+  if(net.room.offlineCount()){toast('Wait for reconnecting friends or release their seats.');return}
   if (playersOf(net).some(p=>!c.slots.some(s=>s.who===p.peer))) { toast('Choose a larger format to seat every friend.'); return; }
   const devs = c.slots.filter((s) => s.who.startsWith('h:')).map((s) => s.who);
   if (new Set(devs).size !== devs.length) { toast('Each of your local players needs their own controls.'); return; }

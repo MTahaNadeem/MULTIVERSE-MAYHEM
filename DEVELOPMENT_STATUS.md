@@ -2,19 +2,30 @@
 
 Use the same **Multiverse-Mayhem-2.0.html** on all five laptops. Export the previous career first, then import it in the new file. See the [room checklist](README.md#private-room-checklist).
 
-- Private rooms retry a stalled initial handshake up to three times within 30 seconds. Back cancels a pending join. Reconnection after joining has its own 30-second deadline.
+- Private rooms retry a stalled initial handshake up to three times within 30 seconds. Back cancels a pending join. Reconnection after joining has its own 30-second deadline. Dropped lobby connections keep their assignments, and the host can release offline seats.
 - The entry screen groups invite codes as you type. The lobby shows round-trip time and flags high latency.
 - Career writes use an immediate local copy plus an IndexedDB checkpoint with strict durability. The saved checkmark follows transaction completion. Startup compares revisions and restores missing or damaged data. If storage fails, export before closing.
 - Browser storage remains local. Closing before confirmation, deleting site data and losing the browser profile can still lose progress. The host must stay connected.
 
+[Private room screenshot](docs/room-2.0.jpg)
+
 ## Verification for 2.0
 
-The browser career test deleted the primary copy after two victories and closed Chromium immediately after confirmation. Restart restored the career from the database. Profile changes, wardrobe, transfer and all career tabs passed.
+The final packaged room run passed with five browser clients. The first guest recovered from a forced initial stall. A lobby disconnect preserved the slot. All tested series completed, including the switch from Cup to Frost Peak. All guests received match 23. Keyboard input, six cinematic cues, reward protection, missed terrain changes, stale input rejection and offline seat release passed.
+
+Earlier runs stalled between matches. Logging revealed that disconnected lobby users immediately lost their seats. With seat retention enabled, the local relay still experienced unplanned drops, but all four guests rejoined automatically. The underlying transport interruptions remain unexplained. Do a sustained five-laptop internet playtest before assuming smooth remote performance. Keep the host active.
+
+The browser career test deleted the primary copy after two victories and closed Chromium immediately after confirmation. Restart restored the career from the database. Profile changes, wardrobe, transfer and all career tabs passed. A separate storage test covered migration, 20 rapid edits, a corrupt primary copy, local quota errors and unavailable database transactions.
+
+The isolated WebRTC test delivered 300 of 300 synthetic snapshots to each of four guests and returned the last input from each. The room rejected a sixth participant. Under concurrent load some intermediate states were coalesced. The test checks the exact ordered sequence placed on each link, at least 90% of generated snapshots and the final state. It distinguishes network deliveries from whichever latest state happened to be visible to a periodic poll.
+
+All 18 packaged models loaded, the menu and arena selector worked, and destruction and reset passed in four arenas. Network tests use local signaling and a local TURN server. Software rendering does not measure FPS on five physical laptops.
 
 The simulation suites passed 153 packaged duels, 30 team matches, 23 mode bouts, 12 deterministic replays, 108 ability casts and 22 breakable objects. The retry suite covered cancellation, full rooms, unavailable hosts and stopping after three attempts.
 
-Run `node tests/connection.mjs`, `node tests/budget.mjs` and `node tests/career.mjs` for focused checks. For browser tests install Playwright, peer and node-turn. Supply the Chromium executable in CHROME. Use a local HTTP server on port 8951 for the two network scripts and run them separately.
+Run `node tests/connection.mjs`, `node tests/budget.mjs` and `node tests/career.mjs` for focused checks. For browser tests install Playwright, peer and node-turn. Supply the Chromium executable in CHROME. Use a local HTTP server on port 8951 for the storage and network scripts and run them separately.
 
+- `node tests/checkpoint.cjs` checks migration and storage failures.
 - `FULL=1 MODES=1 node tests/five-player.cjs` exercises the packaged game and forces a stalled first handshake. It manually advances matches and accelerates endings.
 - `node tests/room-traffic.cjs` streams 300 synthetic states through a local TURN relay to four guest endpoints, with simultaneous inputs and a sixth-player rejection check.
 - `node tests/career-browser.cjs`, `node tests/menu.cjs`, `node tests/terrain.cjs` and `node tests/performance.cjs` exercise the standalone file.
@@ -36,7 +47,8 @@ Run `node tests/connection.mjs`, `node tests/budget.mjs` and `node tests/career.
 | 1.7 | Cinematic combat and finishers | Five local clients tested |
 | 1.8 | Progression and customization | Five local clients and save recovery tested |
 | 1.9 | Performance optimization | Five local clients tested, laptop testing pending |
-| 2.0 | Polished private release | In verification |
+| 2.0 | Polished private release | Five local clients passed with reconnects |
+| Next | Five-laptop internet playtest | Pending |
 
 # Multiverse Mayhem 1.9
 

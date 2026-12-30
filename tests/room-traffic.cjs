@@ -23,11 +23,21 @@ const Turn=require('node-turn'),assert=require('node:assert/strict');
       const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
       // Count actual deliveries separately from sampled states. Each guest keeps
       // the newest snapshot, so two arriving between polls appear as one.
-      const delivered=guests.map(()=>new Set());
+      const delivered=guests.map(()=>[]),sent=guests.map(()=>[]);
+      // A congested link deliberately coalesces obsolete snapshots. Record
+      // exactly which sequence numbers the host actually put on each link.
+      peers.slice(1,5).forEach((peer,i)=>{
+        const outgoing=peers[0].connections[peer.id].find(c=>c.open);
+        const send=outgoing.send.bind(outgoing);
+        outgoing.send=packet=>{
+          if(packet.mms)sent[i].push(packet.mms.q);
+          return send(packet);
+        };
+      });
       // Observe the incoming PeerJS messages on these local test connections.
       peers.slice(1,5).forEach((peer,i)=>{
         const link=Object.values(peer.connections).flat().find(c=>c.open);
-        link.on('data',packet=>{if(packet.mms)delivered[i].add(packet.mms.q)});
+        link.on('data',packet=>{if(packet.mms)delivered[i].push(packet.mms.q)});
       });
       const payload='x'.repeat(3600),received=[0,0,0,0],last=[0,0,0,0];
       for(let q=1;q<=300;q++){
@@ -43,11 +53,15 @@ const Turn=require('node-turn'),assert=require('node:assert/strict');
       const inputs=host.peers().filter(p=>!p.isMe).map(p=>p.presence.mmi?.q);
       const snapshots=guests.map(g=>g.peers().find(p=>!p.isMe).presence.mms?.q);
       await Promise.all([...guests,host].map(r=>r.leave()));
-      return {rejected,inputs,snapshots,delivered:delivered.map(s=>s.size),sampled:received};
+      return {rejected,inputs,snapshots,sent,delivered,sampled:received};
     });
-    console.log(result);
+    console.log({...result,sent:result.sent.map(a=>a.length),delivered:result.delivered.map(a=>a.length)});
     assert(result.rejected);
     for(const list of [result.inputs,result.snapshots])assert.deepEqual(list,[300,300,300,300]);
-    assert.deepEqual(result.delivered,[300,300,300,300]);
+    assert.deepEqual(result.delivered,result.sent);
+    for(const ids of result.delivered){
+      assert(ids.length>=270,'More than 10% of states coalesced');
+      assert(ids.every((n,i)=>n>(ids[i-1]||0)),'Stale state');
+    }
   }finally{await b.close()}
 })().then(()=>process.exit(0)).catch(e=>{console.error(e);process.exit(1)});
