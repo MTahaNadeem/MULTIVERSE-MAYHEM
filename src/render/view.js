@@ -1,3 +1,4 @@
+import {dress} from './wardrobe.js';
 // The 3D battle view: renderer and post-processing, the arena, skinned cel-shaded fighters,
 // effects and the camera director. It only reads snapshots and events, so it can draw a live
 // match, a replay or a match streamed from another player's browser.
@@ -199,6 +200,7 @@ export class BattleView {
       if (fv) { this.waiting[i] = null; fv.i = i; fv.size = size; fv.first = true; } else fv = this.pool.take(def, size, i);
       if (!fv) return false;
       this.scene.add(fv.root);
+      dress(fv,this.info.looks?.[i]);
       this.fighters[i] = fv;
       return true;
     };

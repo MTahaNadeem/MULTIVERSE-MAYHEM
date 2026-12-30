@@ -1,3 +1,5 @@
+import { career,level,icons } from '../game/career.js';
+import { careerScreen } from './career.js';
 // Title, main menu, mode lists and arena choice. They are words over the living valley: every
 // screen only moves the camera and changes what is written.
 import { h } from './dom.js';
@@ -37,7 +39,7 @@ export function titleScreen(app) {
 export function mainMenu(app, first = app.menuAt || 0) {
   app.menuWorld(); const stage = app.view.stage; stage.fill = 0.34;
   const at = (i, fn) => () => { app.menuAt = i; fn(); };
-  const home=list(app, { cls:'home', first, foot: h('p', { class: 'fine' }, `18 FIGHTERS    /    4 ARENAS    /    v1.7`), items: [
+  const home=list(app, { cls:'home', first, foot: h('p', { class: 'fine' }, `18 FIGHTERS    /    4 ARENAS    /    v1.8`), items: [
     ['Play', 'Fight alone or with a team against the computer.', 'play', at(0, () => playMenu(app))],
     ['Private multiplayer', 'Create or join a five-player room with an invite code.', 'online', at(1, () => import('../net/online.js').then((m) => m.onlineScreen(app)))],
     ['Local multiplayer', 'Two to four players on this computer.', 'local', at(2, () => localMenu(app))],
@@ -50,6 +52,8 @@ export function mainMenu(app, first = app.menuAt || 0) {
     ['Exit to title', 'Back to the start.', 'exit', at(0, () => titleScreen(app))],
   ] });
   const fighter=app.heroDef();
+  const profile=career();
+  home.append(h('button',{class:'career-link',onclick:()=>careerScreen(app)},h('small',{},'Career   /   Lv '+level(profile.xp)),icons[profile.avatar]+'  '+(profile.name||app.settings.nick||'Player')));
   home.append(h('button',{class:'featured',type:'button',onclick:at(3,()=>app.browse()),'aria-label':'Change fighter'},
     h('small',{},'Selected fighter'),h('strong',{},fighter.name),h('span',{},fighter.style)));
   app.audio.scene?.('menu');

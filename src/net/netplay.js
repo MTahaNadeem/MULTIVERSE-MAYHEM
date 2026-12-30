@@ -78,7 +78,7 @@ export class ClientSession {
   // info: { defs, teams, sizes, arena, names, ids, teamCount, controls, devices, bestOf, playerLabels, heights, seed }
   constructor({ view, audio, info, hudSettings, matchNo }) {
     this.view = view; this.audio = audio; this.info = info; this.matchNo = matchNo;
-    view.attach({ defs: info.defs, teams: info.teams, sizes: info.sizes, arena: info.arena });
+    view.attach({ looks:info.looks, defs: info.defs, teams: info.teams, sizes: info.sizes, arena: info.arena });
     this.hud = new HUD(info, hudSettings);
     this.dialogue = new DialogueDirector({ ids: info.ids, teams: info.teams, seed: info.seed });
     this.lastId = 0; this.lastQ = 0; this.gotAt = 0; this.interval = 50; this.time = 0; this.snap = null; this.introT = 0;

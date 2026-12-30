@@ -1,9 +1,10 @@
+import { card } from '../game/career.js';
 // A star of WebRTC data channels. Only the host runs physics. Signaling sees
 // a derived peer ID, while the invite itself travels inside the data channel.
 export const invite = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), n => 'abcdefghijkmnpqrstuvwxyz23456789'[n & 31]).join('');
 export async function directRoom(name, hosting, options = {}) {
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(name)));
-  const target = 'valley17-' + Array.from(hash.slice(0,16), n=>n.toString(16).padStart(2,'0')).join('');
+  const target = 'valley18-' + Array.from(hash.slice(0,16), n=>n.toString(16).padStart(2,'0')).join('');
   const id = hosting ? target : 'p-' + invite();
   const peer = new Peer(id, options);
   const users = new Map(), links = new Map(), listeners = new Set();
@@ -118,7 +119,7 @@ export async function directRoom(name, hosting, options = {}) {
         const other=users.get(c.peer)?.presence;
         if(!other)return;
         if(hosting){
-          if(packet.mmp){other.mmp={name:String(packet.mmp.name||'').slice(0,22),pick:String(packet.mmp.pick||'').slice(0,32)};notify()}
+          if(packet.mmp){other.mmp={card:card(packet.mmp.card),name:String(packet.mmp.name||'').slice(0,22),pick:String(packet.mmp.pick||'').slice(0,32)};notify()}
           if('mmi' in packet){other.mmi=packet.mmi;users.get(c.peer).inputAt=performance.now()}
         }else{
           if(packet.mmh){other.mmh=packet.mmh;notify()}

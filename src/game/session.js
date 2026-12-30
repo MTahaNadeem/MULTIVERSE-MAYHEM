@@ -39,7 +39,7 @@ export class Session {
     m.slots.forEach((s, i) => {
       if (s.control === 'human' || s.control === 'remote') m.setController(i, new HumanController(m.fighters[i], m.world, () => this.inputFor(i)));
     });
-    const info = { defs: m.sourceDefs, teams: m.settings.teams, sizes: m.slots.map((s) => s.handicap?.size ?? 1), arena: m.arena };
+    const info = { looks:this.settings.looks, defs: m.sourceDefs, teams: m.settings.teams, sizes: m.slots.map((s) => s.handicap?.size ?? 1), arena: m.arena };
     this.view.attach(info);
     this.view.director.playerCam = !!o.playerCam;
     this.view.director.follow = o.follow ?? -1;

@@ -1,3 +1,38 @@
+# Multiverse Mayhem 1.8
+
+- Career profiles and avatars, XP and levels, individual fighter mastery, unlockable gear and colours, selectable victory poses, achievement badges, recent results and statistics, room leaderboards, streaks and ranks, and local autosaves with JSON transfer.
+- Private series use one host result, with per-participant totals and duplicate protection. Cosmetics follow active seats across series changes. All players need the 1.8 build.
+- Saves are local and editable. Teams share the match outcome. Guest recovery depends on the host staying connected. Testing across separate physical laptops and external networks is still outstanding.
+
+## Verification for 1.8
+
+The five-client room suite passed all formats, reward receipts, loadouts, five leaderboard rows, cinematic cues, keyboard input, reconnect without duplicate XP and offline seat removal. Chromium also restored two wins after a browser restart and completed JSON export and import. Run these browser suites sequentially on memory-limited machines. Concurrent runs exhausted the test environment.
+
+Simulation checks passed for 153 duels, 30 team matches, 23 mode bouts, 12 deterministic replays, 108 casts and 22 breakable objects. The quick suite also passed.
+
+- Run `node tests/career.mjs` for rewards, duplicate and spectator checks, mastery, unlock thresholds, badge conditions, ranking, save validation and storage fallback.
+- Run `CHROME=/path/to/chromium node tests/career-browser.cjs` with Playwright to exercise the packaged build, local results, equipment, a persistent browser restart and save transfer.
+- Run the five-client command below to check the room, result receipt, mastery, loadouts, leaderboard, timing, inputs and reconnects. The automation advances bout endings and checks the separate fight simulation suites independently.
+
+## Roadmap
+
+| Version | Milestone | Status |
+|---|---|---|
+| 0.6 | Basic fighting engine | Complete |
+| 0.7 | Green Valley | Complete |
+| 0.9 | Character integration | Complete |
+| 1.0 | Roster and private rooms | Complete |
+| 1.1 | Arenas and sound | Complete |
+| 1.2 | Connection recovery | Locally tested |
+| 1.3 | Fighting styles and powers | Shared base clips |
+| 1.4 | Menu and roster redesign | Complete |
+| 1.5 | Destructible environments | Complete |
+| 1.6 | Private multiplayer modes | Five local clients tested |
+| 1.7 | Cinematic combat and finishers | Five local clients tested |
+| 1.8 | Progression and customization | Five local clients and save recovery tested |
+| 1.9 | Performance optimization | Next |
+| 2.0 | Polished private release | Pending |
+
 # Multiverse Mayhem 1.7
 
 - Added shared camera cuts, zoom and slow motion for ultimate casts, perfect dodges, projectile collisions and beam clashes. Attack trails follow move timing. Heavy attacks add stronger shake and ground shockwaves.
@@ -19,25 +54,6 @@ The private-room format picker includes ten mode categories. Team Battle has bot
 - `node tests/modes.mjs` completed 23 simulated bouts. Targeted checks covered hill scoring, shrinking borders, clean-hit elimination, raid phases, health carryover, survival defeat, rotating partners and tournament advancement.
 - With the standalone file in the repository root, a local HTTP server on port 8951 and Chromium, Playwright, peer and node-turn installed, run `FULL=1 MODES=1 CHROME=/path/to/chromium node tests/five-player.cjs`. Five browser clients on a local relay checked format selection, snapshots, guest HUD, custom rules and automatic progress through the series. The network test advances bout endings artificially. The separate simulation suite plays out combat.
 - Regression checks passed for 153 duels, 30 team matches, 12 deterministic replays, 108 casts, 22 breakables and guest recovery. Five physical laptops on different networks remain untested.
-
-## Roadmap
-
-| Version | Milestone | Status |
-|---|---|---|
-| 0.6 | Basic fighting engine | Complete |
-| 0.7 | Green Valley | Complete |
-| 0.9 | Character integration | Complete |
-| 1.0 | Roster and private rooms | Complete |
-| 1.1 | Arenas and sound | Complete |
-| 1.2 | Connection recovery | Locally tested |
-| 1.3 | Fighting styles and powers | Shared base clips |
-| 1.4 | Menu and roster redesign | Complete |
-| 1.5 | Destructible environments | Complete |
-| 1.6 | Private multiplayer modes | Five local clients tested |
-| 1.7 | Cinematic combat and finishers | Five local clients tested |
-| 1.8 | Progression and customization | Next |
-| 1.9 | Performance optimization | Pending |
-| 2.0 | Polished private release | Pending |
 
 # Multiverse Mayhem 1.5
 

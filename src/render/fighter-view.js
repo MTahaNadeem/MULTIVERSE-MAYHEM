@@ -1,3 +1,4 @@
+import {fit,undress} from './wardrobe.js';
 import {PowerMarks} from './fighting-styles.js';
 // One fighter on screen: the character model, its animator and a soft contact shadow. Built-in
 // characters and imported models both go through here, in matches, replays, cinematics and the
@@ -38,6 +39,7 @@ export class FighterView {
   }
   // Back to a neutral state, so a cached fighter can be used again (menus, next match).
   reset(size = 1, i = this.i) {
+    undress(this);
     this.i = i; this.size = size; this.first = true; this.vx = this.vz = this.speed = 0; this.overlay = null; this.setWisp(0);
     this.setForm(false); this.opacity = 1; this.lastOp = undefined; this.root.position.set(0, 0, 0);
     for (const l of this.looks) { l.ch.setOpacity(1); l.ch.flash = 0; l.anim.rest(); }
@@ -81,10 +83,12 @@ export class FighterView {
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     const accF = ax * s + az * c, accS = ax * c - az * s;
     const info = { speed, rel, accF, accS, target, phaseFight: ctx.phase === 'fight' || ctx.phase === 'countdown' };
+    if(f.st==="victory" && this.loadout?.pose)f={...f,st:["victory","taunt","block","intro"][this.loadout.pose]};
     this.anim.update(f, dt, info);
     this.marks.update(f,this.def,dt);
     this.overlay?.(ch, this.anim, dt); // menu gestures on top of the fight animation
     ch.follow?.(f, dt, info); // imported models copy the pose onto their own skeleton
+    fit(this,sc,f.inv);
     ch.applyFrameUniforms(dt, camDist);
     // contact shadow shrinks and fades with height
     const h = Math.max(0, f.y);
@@ -96,5 +100,5 @@ export class FighterView {
     this.opacity += (want - this.opacity) * Math.min(1, dt * 6);
     if (Math.abs(this.opacity - (this.lastOp ?? 1)) > 0.01) { ch.setOpacity(this.opacity); this.lastOp = this.opacity; }
   }
-  dispose() { this.marks.dispose(); for (const l of this.looks) l.ch.dispose(); this.blob.geometry.dispose(); this.blob.material.dispose(); }
+  dispose() { undress(this); this.marks.dispose(); for (const l of this.looks) l.ch.dispose(); this.blob.geometry.dispose(); this.blob.material.dispose(); }
 }
