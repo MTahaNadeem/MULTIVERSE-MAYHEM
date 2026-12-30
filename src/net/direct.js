@@ -4,7 +4,7 @@ import { card } from '../game/career.js';
 export const invite = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), n => 'abcdefghijkmnpqrstuvwxyz23456789'[n & 31]).join('');
 export async function directRoom(name, hosting, options = {}) {
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(name)));
-  const target = 'valley18-' + Array.from(hash.slice(0,16), n=>n.toString(16).padStart(2,'0')).join('');
+  const target = 'valley19-' + Array.from(hash.slice(0,16), n=>n.toString(16).padStart(2,'0')).join('');
   const id = hosting ? target : 'p-' + invite();
   const peer = new Peer(id, options);
   const users = new Map(), links = new Map(), listeners = new Set();
@@ -20,7 +20,7 @@ export async function directRoom(name, hosting, options = {}) {
   const notify=()=>listeners.forEach(fn=>fn());
   const send=(c,data)=>{
     if(!c.open) return;
-    if(data.mms && (c.dataChannel?.bufferedAmount>90000 || c.bufferSize>2)) return;
+    if(data.mms && (c.dataChannel?.bufferedAmount>24000 || c.bufferSize>2)) return;
     try { c.send(data); } catch { c.close(); }
   };
   const room={
@@ -113,7 +113,9 @@ export async function directRoom(name, hosting, options = {}) {
         if(links.get(c.peer)!==c)return;
         if(Number.isFinite(packet.ping)){send(c,{pong:packet.ping});return}
         if(Number.isFinite(packet.pong)){
-          if(!hosting)room.onPing?.(Math.round(performance.now()-packet.pong));
+          c.rtt=Math.max(0,Math.round(performance.now()-packet.pong));
+          room.rtt=Math.max(...Array.from(links.values(),link=>link.rtt||0));
+          room.onPing?.(room.rtt);
           return;
         }
         const other=users.get(c.peer)?.presence;

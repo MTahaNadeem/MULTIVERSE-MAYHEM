@@ -264,6 +264,13 @@ function clientUpdate(app, net) {
   net.hostPeer = hp.peer;
   const meta = readMeta(hp);
   net.meta = meta;
+  if(meta.st==='lobby'){
+    const lineup=meta.cfg.ids.join('|');
+    if(net.warming!==lineup){
+      net.warming=lineup;
+      app.view.preload(meta.cfg.ids.map(fighter)).catch(e=>toast(e.message));
+    }
+  }
   if(meta.receipt)reward(net,meta.receipt,myPeer(net.room));
   if (meta.st === 'play' && meta.n !== net.n) startClientMatch(app, net, meta);
   else if (meta.st === 'lobby' && net.client) { stopClientMatch(app, net); clientLobby(app); }

@@ -4,7 +4,7 @@ import { h, select, field, toast, saveFile } from '../ui/dom.js';
 import { store } from '../game/store.js';
 import { FIGHTERS, ROSTER_SLOTS } from '../data/fighters.js';
 import { sanitizeFighter } from '../data/custom.js';
-import { slots, issues, packaged, parseFiles, saveSlot, removeSlot, disposeSource, allowed, analyse, suggestHitbox, report, exportPackage, readPackageZip } from './files.js';
+import { ensureModel, slots, issues, packaged, parseFiles, saveSlot, removeSlot, disposeSource, allowed, analyse, suggestHitbox, report, exportPackage, readPackageZip } from './files.js';
 import { ACTIONS, morphNames } from './retarget.js';
 import { ROLE_GROUPS, roleLabel } from './skeleton.js';
 import { Preview, MOTIONS } from './preview.js';
@@ -171,7 +171,9 @@ export function studio(app, notice = '') {
     await preview.show(draft, def(), false);
   }
   async function openTarget() {
-    ++token; busy = false; say();
+    const request=++token; busy=true; say();
+    try{await ensureModel(id)}finally{if(token===request)busy=false}
+    if(token!==request)return;
     const slot = slots.get(id), wait = requested.find((p) => p.id === id);
     if (slot) { await display(slot); say(slot.file + (slot.packaged ? '  ·  From assets/characters' : slot.saved ? '  ·  Saved in this browser' : '  ·  This session only')); }
     else if (issues.has(id)) { dropDraft(); drawSetup(); title.textContent = 'Repair model'; name.value = ''; refresh(); say(issues.get(id), true); }

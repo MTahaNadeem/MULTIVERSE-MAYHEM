@@ -247,7 +247,7 @@ export function report(a) {
 }
 
 export function disposeSource(asset) {
-  if (!asset) return;
+  if (!asset?.scene) return;
   asset.scene.traverse((o) => {
     if (!o.isMesh) return;
     o.geometry.dispose(); o.skeleton?.dispose();
@@ -337,13 +337,30 @@ export async function restore(progress, clean = (d) => d) {
       if (!json.import?.files?.length) continue;
       if (json.fighter) { const d = clean({ ...json.fighter, id }); if (d) packaged.set(id, d); }
       if (slots.has(id)) continue; // a model saved in this browser wins
-      progress('Loading ' + (json.name || id) + '…');
-      try {
-        const asset = await openPackage(json, async (n) => { const res = await fetch(new URL(n, dir)); if (!res.ok) throw Error('Missing file assets/characters/' + id + '/' + n); return res.arrayBuffer(); });
-        slots.set(id, { ...asset, saved: false, packaged: true });
-      } catch (e) { issues.set(id, e.message); }
+      // Menus, hitboxes and room setup use the manifest. Parse the mesh on first use.
+      const slot={...json.import,label:json.import.label||json.name,packaged:true,saved:false};
+      slot.load=()=>openPackage(json,async n=>{
+        const res=await fetch(new URL(n,dir));
+        if(!res.ok)throw Error('Missing file assets/characters/'+id+'/'+n);
+        return res.arrayBuffer();
+      });
+      slots.set(id,slot);
     }
   } catch (e) { console.warn('character packages', e); }
   if (issues.size) notice = 'Some models could not load. Open Fighter Studio to repair them.';
   return notice;
+}
+
+
+// Preserve the slot identity used by portrait and fighter caches. Multiple callers
+// (lobby, preview, match) share a single in-flight decode per model.
+export async function ensureModel(id){
+  const slot=slots.get(id);
+  if(!slot?.load)return slot;
+  if(!slot.pending)slot.pending=slot.load().then(asset=>{
+    Object.assign(slot,asset);
+    delete slot.load;delete slot.pending;
+    return slot;
+  }).catch(error=>{delete slot.pending;throw error});
+  return slot.pending;
 }

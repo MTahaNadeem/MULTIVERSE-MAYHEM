@@ -1,6 +1,8 @@
-# Multiverse Mayhem 1.8
+# Multiverse Mayhem 1.9
 
-Download **Multiverse-Mayhem-1.8.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Use Low graphics on slower hardware.
+Download **Multiverse-Mayhem-1.9.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Start with **Automatic** in Settings. Existing graphics preferences are preserved. Automatic adjusts resolution and grass density to your frame rate cap, up to a target of 60 fps. Try **Laptop** on slower machines and restart after changing presets to apply canvas anti-aliasing. Press **F3** to see frame times, draw calls, resolution and connection latency. Guests see their round trip to the host. Hosts see the highest guest ping once heartbeat samples arrive.
+
+All five players must use v1.9. Export your career from v1.8 before moving to the new file, then import it in v1.9.
 
 ## Career and customization
 
@@ -25,7 +27,7 @@ The leaderboard compares the current room's players by saved rating, then wins a
 
 ## Cinematic combat
 
-Everyone in the room needs **1.8**. Ultimates, perfect dodges, projectile collisions and beam clashes trigger short camera cuts with slowed action. Movement stays relative to your normal follow direction during the cut. Normal attacks leave short trails, and heavy hits trigger a zoom, ground shockwave and camera shake. Use the shake setting to reduce motion.
+Everyone in the room needs **1.9**. Ultimates, perfect dodges, projectile collisions and beam clashes trigger short camera cuts with slowed action. Movement stays relative to your normal follow direction during the cut. Normal attacks leave short trails, and heavy hits trigger a zoom, ground shockwave and camera shake. Use the shake setting to reduce motion.
 
 A round-ending knockout automatically plays in slow motion, followed by a 2.2-second replay from a second angle and a victory shot. The gold bar marks progress through the replay. No additional input is needed. Objective and timer wins go directly to the winners.
 
@@ -44,7 +46,7 @@ Hit the trees and rocks inside the fighting ring with melee strikes, projectiles
 
 Heavy hits and wall slams leave branching cracks. Hard landings, jump slams and blasts create raised crater rims. These marks leave movement level. All arenas retain up to 24 impact sites. Each round starts with fresh cover and ground.
 
-The host sends the damage state with every match snapshot. A guest who reconnects can recover missed destruction. All players must run v1.8.
+The host sends the damage state with every match snapshot. A guest who reconnects can recover missed destruction. All players must run v1.9.
 
 ## Menu and previews
 
@@ -108,7 +110,7 @@ Choose **Private multiplayer**. The host picks the arena and format, then checks
 4. Wait for **5 / 5 online** and check the assigned players. Choose a format from the table below, **5-way free-for-all**, or **Co-op vs boss** with **5 heroes**. Unoccupied slots are computer controlled.
 5. The host clicks **Start match**. Keep that laptop plugged in, awake and on the game tab. The host runs the simulation and sends everyone the match state.
 
-Anyone with the invite can join a lobby until the four guest connections fill. Joining during a match is disabled. Use v1.8 on every laptop. Older builds use a different room protocol. Guests see round-trip latency in milliseconds during play. If the connection drops, keep the tab open. The host holds the seat for 30 seconds during the fight while the guest retries automatically. The fighter stands still and the match continues. Reloading loses the recovery ticket. If recovery fails, rejoin between games with the same code while the host stays in the room. Leaving as host closes the room. If a code fails, check the network, try another host or switch networks. Browser firewalls, NAT and relay availability can affect connectivity.
+Anyone with the invite can join a lobby until the four guest connections fill. Joining during a match is disabled. Use v1.9 on every laptop. Older builds use a different room protocol. Guests see round-trip latency in milliseconds during play. If the connection drops, keep the tab open. The host holds the seat for 30 seconds during the fight while the guest retries automatically. The fighter stands still and the match continues. Reloading loses the recovery ticket. If recovery fails, rejoin between games with the same code while the host stays in the room. Leaving as host closes the room. If a code fails, check the network, try another host or switch networks. Browser firewalls, NAT and relay availability can affect connectivity.
 
 The online mode uses PeerJS 1.5.5 and WebRTC. The browser contacts the PeerJS cloud for signaling when you create or join a room. ICE uses the library's configured STUN and TURN services. Network peers can learn network addresses. Game assets are loaded locally. No account, paid server or public game deployment is needed. Offline play and same-laptop multiplayer work without a connection.
 
@@ -130,6 +132,6 @@ Change bindings in Settings on laptops without a numpad. Local multiplayer suppo
 
 Extract the source ZIP. On Windows with Python 3, double-click Play-local.cmd. Alternatively run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory and open http://127.0.0.1:8080/. Close the terminal to stop serving.
 
-To rebuild the HTML, install Node.js and run `npm install --no-save esbuild@0.25.12`, then `node tools/standalone.cjs Multiverse-Mayhem-1.8.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
+To rebuild the HTML, install Node.js and run `npm install`, then `node tools/standalone.cjs Multiverse-Mayhem-1.9.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
 
 Run `node tests/run-sims.mjs --quick --packaged` for the 153 roster pairings and `npm run test:quick` for the team and replay suite. The local network test uses Playwright, peer, and node-turn as optional test dependencies. Serve this folder on 127.0.0.1 port 8951 and run `node tests/five-player.cjs` alongside the built HTML. It uses local signaling and a temporary loopback relay.

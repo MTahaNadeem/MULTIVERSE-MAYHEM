@@ -3,7 +3,7 @@
 // be built or compiled at the moment a match starts.
 import { FighterView, makeModel } from './fighter-view.js';
 import { preloadSpec, preloadStandard } from './character.js';
-import { slots as modelSlots, issues as modelIssues } from '../models/files.js';
+import { ensureModel, slots as modelSlots, issues as modelIssues } from '../models/files.js';
 
 const ids = new WeakMap(); let next = 1;
 const uid = (o) => { if (!ids.has(o)) ids.set(o, next++); return ids.get(o); };
@@ -16,7 +16,7 @@ export class FighterPool {
   // Load the files a fighter needs (nothing is built yet).
   async load(def) {
     if (modelIssues.has(def.id)) throw Error('Open Fighter Studio to repair the model for ' + def.name);
-    if (modelSlots.has(def.id)) { await preloadStandard(); return null; }
+    if (modelSlots.has(def.id)) { await Promise.all([ensureModel(def.id),preloadStandard()]); return null; }
     const spec = await this.view.specFor(def); await preloadSpec(spec); return spec;
   }
   has(def) { const k = this.key(def); return this.free.some((f) => f.poolKey === k); }

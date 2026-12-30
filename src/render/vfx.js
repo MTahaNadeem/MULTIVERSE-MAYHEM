@@ -13,7 +13,7 @@ export function tagColor(tags, fallback = '#ffffff') { for (const t of tags || [
 // ---- GPU point particles ------------------------------------------------------------------
 class Particles {
   constructor(n, blending, map) {
-    this.n = n; this.i = 0;
+    this.n = n; this.i = this.count = 0;
     this.pos = new Float32Array(n * 3); this.col = new Float32Array(n * 3); this.size = new Float32Array(n); this.alpha = new Float32Array(n);
     this.vel = new Float32Array(n * 3); this.life = new Float32Array(n); this.max = new Float32Array(n).fill(1);
     this.grav = new Float32Array(n); this.drag = new Float32Array(n); this.s0 = new Float32Array(n); this.grow = new Float32Array(n);
@@ -33,10 +33,10 @@ class Particles {
             #include <colorspace_fragment>
           }`,
     });
-    this.points = new THREE.Points(g, this.mat); this.points.frustumCulled = false;
+    this.points = new THREE.Points(g, this.mat); this.points.frustumCulled = this.points.visible = false;
   }
   spawn(x, y, z, vx, vy, vz, color, size, life, grav = 0, drag = 1, grow = 0) {
-    const i = this.i; this.i = (i + 1) % this.n;
+    const i = this.count < this.n ? this.count++ : this.i++ % this.n;
     this.pos[i * 3] = x; this.pos[i * 3 + 1] = y; this.pos[i * 3 + 2] = z;
     this.vel[i * 3] = vx; this.vel[i * 3 + 1] = vy; this.vel[i * 3 + 2] = vz;
     this.col[i * 3] = color.r; this.col[i * 3 + 1] = color.g; this.col[i * 3 + 2] = color.b;
@@ -45,9 +45,18 @@ class Particles {
   }
   update(dt) {
     const p = this.pos, v = this.vel;
-    for (let i = 0; i < this.n; i++) {
-      if (this.life[i] <= 0) { if (this.alpha[i] !== 0) { this.alpha[i] = 0; this.size[i] = 0; } continue; }
-      this.life[i] -= dt;
+    if (!this.count) return;
+    for (let i = 0; i < this.count; i++) {
+      if ((this.life[i] -= dt) <= 0) {
+        // Keep the active vertices contiguous so idle slots cost no GPU bandwidth.
+        const last = --this.count;
+        if (last !== i) {
+          for (const a of [p, v, this.col]) a.copyWithin(i*3, last*3, last*3+3);
+          for (const a of [this.life,this.max,this.grav,this.drag,this.s0,this.grow]) a[i] = a[last];
+        }
+        i--;
+        continue;
+      }
       const k = Math.max(0, this.life[i] / this.max[i]);
       const dr = Math.exp(-this.drag[i] * dt);
       v[i * 3] *= dr; v[i * 3 + 2] *= dr; v[i * 3 + 1] = v[i * 3 + 1] * dr - this.grav[i] * dt;
@@ -56,8 +65,13 @@ class Particles {
       this.alpha[i] = Math.min(1, k * 2.2);
       this.size[i] = this.s0[i] * (1 + this.grow[i] * (1 - k));
     }
-    const a = this.points.geometry.attributes;
-    a.position.needsUpdate = a.color.needsUpdate = a.size.needsUpdate = a.alpha.needsUpdate = true;
+    this.points.visible = this.count > 0;
+    this.points.geometry.setDrawRange(0, this.count);
+    if (this.count) for (const a of Object.values(this.points.geometry.attributes)) {
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, this.count * a.itemSize);
+      a.needsUpdate = true;
+    }
   }
 }
 
@@ -86,7 +100,7 @@ export class VFX {
     scene.add(this.glow.points); scene.add(this.smoke.points);
     this.rings = new Pool(scene, 24, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial(addBlend({ map: ringTex(), color: 0xffffff, side: THREE.DoubleSide }))); m.rotation.x = -Math.PI / 2; return m; });
     this.flashes = new Pool(scene, 24, () => new THREE.Sprite(new THREE.SpriteMaterial(addBlend({ map: flareTex(), color: 0xffffff }))));
-    this.lights = []; for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffffff, 0, 16, 2); scene.add(l); this.lights.push({ l, t: 0, life: 1, peak: 0 }); }
+    this.lights = []; for (let i = 0; i < (quality.pixelRatio < 1 ? 1 : quality.softShadows ? 4 : 2); i++) { const l = new THREE.PointLight(0xffffff, 0, 16, 2); scene.add(l); this.lights.push({ l, t: 0, life: 1, peak: 0 }); }
     this.li = 0;
     this.debris = new Pool(scene, 40, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x5a5f6a, roughness: 0.8 })); m.castShadow = true; m.userData.v = new THREE.Vector3(); m.userData.w = new THREE.Vector3(); return m; });
     this.doors = []; this.bolts = [];
@@ -486,7 +500,7 @@ export class VFX {
     for (const p of [this.rings, this.flashes, this.debris]) for (const m of p.items) m.visible = false;
     for (const L of this.lights) L.l.intensity = 0;
     for (const b of this.bolts) this.scene.remove(b);
-    this.bolts = []; this.floaters = []; this.glow.life.fill(0); this.smoke.life.fill(0);
+    this.bolts = []; this.floaters = []; for (const p of [this.glow,this.smoke]) { p.count = p.i = 0; p.points.visible = false; }
   }
   isCached(m) { for (const v of this.matCache.values()) if (v === m) return true; return false; }
 

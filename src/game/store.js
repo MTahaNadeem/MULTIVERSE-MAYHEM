@@ -9,7 +9,7 @@ function load(k, fallback) { try { const v = localStorage.getItem(KEY + k); retu
 function save(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); return true; } catch { return false; } }
 
 export const DEFAULT_SETTINGS = {
-  quality: 'high', lang: 'en', damageNumbers: true, shake: 1, camera: 'steady', watermark: '@your_channel',
+  quality: 'auto', lang: 'en', damageNumbers: true, shake: 1, camera: 'steady', watermark: '@your_channel',
   volume: { master: 0.8, music: 0.6, env: 0.7, voice: 0.7, sfx: 0.9, ui: 0.7 }, attract: true, speed: 1,
 };
 

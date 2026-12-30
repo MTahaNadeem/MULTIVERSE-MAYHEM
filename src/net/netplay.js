@@ -38,7 +38,9 @@ export class NetHost {
   // publish the newest state (called every rendered frame; the platform coalesces)
   send(session) {
     const now = performance.now();
-    if (now - this.lastSend < 33) return;
+    const step = 1000 / 30;
+    if (this.lastSend && now < this.nextSend - 1) return;
+    this.nextSend = this.lastSend && now < this.nextSend + step ? this.nextSend + step : now + step;
     this.lastSend = now;
     const m = session.match;
     const snap = packSnap(session.display?.cine && session.display.t === m.time ? session.display : m.snapshot());

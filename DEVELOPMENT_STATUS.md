@@ -1,18 +1,17 @@
-# Multiverse Mayhem 1.8
+# Multiverse Mayhem 1.9
 
-- Career profiles and avatars, XP and levels, individual fighter mastery, unlockable gear and colours, selectable victory poses, achievement badges, recent results and statistics, room leaderboards, streaks and ranks, and local autosaves with JSON transfer.
-- Private series use one host result, with per-participant totals and duplicate protection. Cosmetics follow active seats across series changes. All players need the 1.8 build.
-- Saves are local and editable. Teams share the match outcome. Guest recovery depends on the host staying connected. Testing across separate physical laptops and external networks is still outstanding.
-
-## Verification for 1.8
-
-The five-client room suite passed all formats, reward receipts, loadouts, five leaderboard rows, cinematic cues, keyboard input, reconnect without duplicate XP and offline seat removal. Chromium also restored two wins after a browser restart and completed JSON export and import. Run these browser suites sequentially on memory-limited machines. Concurrent runs exhausted the test environment.
-
-Simulation checks passed for 153 duels, 30 team matches, 23 mode bouts, 12 deterministic replays, 108 casts and 22 breakable objects. The quick suite also passed.
-
-- Run `node tests/career.mjs` for rewards, duplicate and spectator checks, mastery, unlock thresholds, badge conditions, ranking, save validation and storage fallback.
-- Run `CHROME=/path/to/chromium node tests/career-browser.cjs` with Playwright to exercise the packaged build, local results, equipment, a persistent browser restart and save transfer.
-- Run the five-client command below to check the room, result receipt, mastery, loadouts, leaderboard, timing, inputs and reconnects. The automation advances bout endings and checks the separate fight simulation suites independently.
+| Performance goal | Implementation |
+|---|---|
+| Faster startup | Read manifests first and load fighters on demand |
+| RAM and GPU use | Smaller sky buffers and three idle rigs on Low and Laptop |
+| Frame stability | Reduce foliage, terrain and shadow work on lower settings |
+| Adaptive graphics | Scale resolution and grass with cooldowns and gradual recovery |
+| Character models | Verify compressed vertices byte for byte and omit unused animation tracks |
+| Multiplayer latency | Send guest input before rendering, pace host snapshots and limit queued state |
+| Shaders and particles | Limit point lights and upload only live particles |
+| Smaller game | Compact embedded models and increase compression |
+| Older laptops | Add Laptop preset with reduced canvas and HUD resolution |
+| Monitoring | F3 shows rendering counters, scale and room ping |
 
 ## Roadmap
 
@@ -30,8 +29,24 @@ Simulation checks passed for 153 duels, 30 team matches, 23 mode bouts, 12 deter
 | 1.6 | Private multiplayer modes | Five local clients tested |
 | 1.7 | Cinematic combat and finishers | Five local clients tested |
 | 1.8 | Progression and customization | Five local clients and save recovery tested |
-| 1.9 | Performance optimization | Next |
-| 2.0 | Polished private release | Pending |
+| 1.9 | Performance optimization | Implemented, verification underway |
+| 2.0 | Polished private release | Next |
+
+# Multiverse Mayhem 1.8
+
+- Career profiles and avatars, XP and levels, individual fighter mastery, unlockable gear and colours, selectable victory poses, achievement badges, recent results and statistics, room leaderboards, streaks and ranks, and local autosaves with JSON transfer.
+- Private series use one host result, with per-participant totals and duplicate protection. Cosmetics follow active seats across series changes. All players need the 1.8 build.
+- Saves are local and editable. Teams share the match outcome. Guest recovery depends on the host staying connected. Testing across separate physical laptops and external networks is still outstanding.
+
+## Verification for 1.8
+
+The five-client room suite passed all formats, reward receipts, loadouts, five leaderboard rows, cinematic cues, keyboard input, reconnect without duplicate XP and offline seat removal. Chromium also restored two wins after a browser restart and completed JSON export and import. Run these browser suites sequentially on memory-limited machines. Concurrent runs exhausted the test environment.
+
+Simulation checks passed for 153 duels, 30 team matches, 23 mode bouts, 12 deterministic replays, 108 casts and 22 breakable objects. The quick suite also passed.
+
+- Run `node tests/career.mjs` for rewards, duplicate and spectator checks, mastery, unlock thresholds, badge conditions, ranking, save validation and storage fallback.
+- Run `CHROME=/path/to/chromium node tests/career-browser.cjs` with Playwright to exercise the packaged build, local results, equipment, a persistent browser restart and save transfer.
+- Run the five-client command below to check the room, result receipt, mastery, loadouts, leaderboard, timing, inputs and reconnects. The automation advances bout endings and checks the separate fight simulation suites independently.
 
 # Multiverse Mayhem 1.7
 

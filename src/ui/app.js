@@ -71,7 +71,7 @@ export class App {
     setInterval(() => {
       if (!this.settings.showPerf) return;
       const st = this.view.stats, v = this.view, c = v.renderer.getContext();
-      el.textContent = `${Math.round(st.fps)} fps · worst ${Math.round(st.worst)} ms · CPU ${st.ms.toFixed(1)} ms · GPU ${v.gpuExt ? st.gpu.toFixed(1) + ' ms' : 'n/a'}\n${v.q.label} · ${c.drawingBufferWidth}×${c.drawingBufferHeight} · ${v.renderer.info.render.calls} draws · ${this.gpuName}`;
+      el.textContent = `${Math.round(st.fps)} fps · worst ${Math.round(st.worst)} ms · CPU ${st.ms.toFixed(1)} ms · GPU ${v.gpuExt ? st.gpu.toFixed(1) + ' ms' : 'n/a'}\n${v.q.label} · ${Math.round(v.auto.scale*100)}% · ${c.drawingBufferWidth}×${c.drawingBufferHeight} · ${v.renderer.info.render.calls} draws · ${this.gpuName}\n${this.net ? (this.net.role === "host" ? "Highest ping" : "Host ping") + " · " + (this.net.room.rtt ?? "…") + " ms" : "Offline"}`;
     }, 500);
   }
 
@@ -96,7 +96,7 @@ export class App {
 
   resize() {
     if (this.mode === 'reel') return;
-    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, this.view.q.pixelRatio < 1 ? 1 : 2);
     this.view.resize(w, h);
     this.hudCanvas.width = Math.round(w * dpr); this.hudCanvas.height = Math.round(h * dpr);
     this.hudDpr = dpr; this.W = w; this.H = h;
@@ -109,11 +109,12 @@ export class App {
       const gap = 1000 / cap; if (t < (this.due || 0) - 1.2 && this.due - t <= gap * 2) { requestAnimationFrame((t2) => this.frame(t2)); return; }
       this.due = Math.max((this.due || 0) + gap, t); // counted from when the picture was due, so the average is right on any screen
     }
-    const dt = Math.min(0.05, Math.max(0, (t - this.then) / 1000)); this.then = t;
+    const elapsed = (t - this.then) / 1000, dt = Math.min(0.05, Math.max(0, elapsed)); this.then = t;
     this.nav.tick(dt);
     const inp = this.input.poll();
     const g = this.g;
     try {
+      if (this.net?.role === 'client') this.net.tick(dt, inp);
       if (this.recorder) { this.recorder.tick(dt); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.hudCanvas.width, this.hudCanvas.height); }
       else if (this.session) {
         if (this.mode === 'live' && this.input.anyPause(inp) && !this.pauseSeen) this.togglePause();
@@ -123,10 +124,10 @@ export class App {
         // the match may have finished inside tick(), which puts the results up and lets go of the session
         if (this.session) this.session.drawHud(g, this.W, this.H, { hideHud: this.mode === 'attract' }); else g.clearRect(0, 0, this.W, this.H);
       } else if (this.mode !== 'studio') { this.view.frame(dt); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.hudCanvas.width, this.hudCanvas.height); }
-      if (this.net?.tick) this.net.tick(dt, inp);
+      if (this.net?.role !== 'client' && this.net?.tick) this.net.tick(dt, inp);
       if (this.screenTick) this.screenTick(dt);
       this.audio.update(dt, this.view.camera.position, this.session ? this.view.director.look : this.view.stage?.cam.target || this.view.camera.position);
-      if (this.settings.quality === 'auto') this.view.adapt(dt);
+      if (this.settings.quality === 'auto' && !document.hidden && !this.recorder) this.view.adapt(elapsed, cap);
     } catch (e) { console.error(e); this.fatal(e); }
     requestAnimationFrame((t2) => this.frame(t2));
   }
