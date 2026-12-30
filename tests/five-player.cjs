@@ -4,7 +4,10 @@ const {PeerServer}=require('peer'),{chromium}=require('playwright'),assert=requi
 const run=async i=>{
 let p=await b.newPage({viewport:{width:800,height:500}});p.setDefaultTimeout(150000);p.on('pageerror',e=>console.log('error',e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});p.on('request',r=>{if(/^http/.test(r.url()))console.log('external',r.url())})
 await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));let a;Object.defineProperty(window,'__app',{configurable:true,get:()=>a,set:x=>{a=x;window.step=a.frame.bind(a);a.frame=()=>{};window.app=a}})})
-await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-1.7.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.addInitScript(i=>localStorage.setItem('mm.career.1',JSON.stringify({
+ v:1,xp:800,avatar:i,color:i,pose:i%4,gear:2,heroes:{},history:[],seen:[]
+})),i);
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-1.8.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
 await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}};app.settings.nick='Hero'+i;document.querySelectorAll('.nav')[1].click()},i);
 await p.waitForSelector('.room-entry');console.log('UI ready',i);return p}
 let h=await run(0),g=await run(1);
@@ -108,6 +111,13 @@ for(const [format,rule] of Object.entries(PRIVATE)){
       }
     }
     for(const t of tabs)await t.waitForFunction(n=>room.peers().some(p=>p.presence.mms?.n===n),info[0],{timeout:5000});
+    if(format==='custom'){
+      for(const p of [h,g,...extra]){
+        const looks=await p.evaluate(()=>app.view.info.looks.map(c=>[c.avatar,c.gear,c.color,c.pose]));
+        assert.deepEqual(looks,await h.evaluate(()=>app.view.info.looks.map(c=>[c.avatar,c.gear,c.color,c.pose])));
+        if(full)assert.deepEqual(looks.map(c=>c[0]).sort(),[0,1,2,3,4]);
+      }
+    }
     // Fast-forward result transitions, independently test full combat in modes.mjs.
     await h.evaluate(()=>{
       const s=app.session,m=s.match;
@@ -118,8 +128,23 @@ for(const [format,rule] of Object.entries(PRIVATE)){
     assert(++count<=5);
   }while(await h.evaluate(()=>app.net.view==='play'));
   await g.waitForFunction(()=>app.net.view==='lobby'&&app.net.meta.cfg.result,null,{timeout:10000});
+  const receipt=await h.evaluate(()=>app.net.receipt);
+  for(const p of [h,g,...extra]){
+    const who=p===h?'h:kbA':await p.evaluate(()=>app.net.room.peers().find(x=>x.isMe).peer);
+    const row=receipt.rows.find(r=>r.who===who);
+    if(!row)continue;
+    await p.waitForFunction(key=>JSON.parse(localStorage.getItem('mm.career.1')).seen.includes(key),receipt.key,{timeout:10000});
+    const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('mm.career.1')));
+    assert.equal(data.history[0].won,row.won);
+    assert.equal(data.history[0].id,row.id);
+    assert.equal(data.games,data.history.length);
+    assert.equal(data.games,new Set(data.seen).size);
+    assert(data.heroes[row.id]>=100);
+    if(format==='custom')assert.equal(await p.locator('.standings>div').count(),5);
+  }
   console.log(format,count,'bouts OK');
 }
+await g.evaluate(()=>window.beforeReconnect=localStorage.getItem('mm.career.1'));
 await h.evaluate(()=>[...document.querySelectorAll('.chip')].find(b=>b.textContent==='5-way free-for-all').click());
 }
 await h.evaluate(()=>[...document.querySelectorAll('.chip')].find(b=>b.textContent==='Frost Peak').click());await g.waitForFunction(()=>app.net.meta.cfg.arena==='summit');
@@ -154,6 +179,7 @@ assert.equal(await h.evaluate(()=>app.net.room.peers().length),5);
 await g.evaluate(()=>app.net.room.presence({mmi:{match:0,h:16384,pc:[2]}}));
 await h.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mmi?.match===0));
 assert.deepEqual(await h.evaluate(()=>app.net.host.inputFor(1)),{mx:0,mz:0,held:0,pressed:0});
+if(process.env.MODES)assert(await g.evaluate(()=>window.beforeReconnect===localStorage.getItem('mm.career.1')));
 console.log("Reconnected, seat retained, stale controls rejected")
 await g.evaluate(()=>Object.values(testPeer.connections).flat().find(c=>c.open).close());
 await h.waitForFunction(()=>app.net.room.peers().some(p=>p.presence.mmi===null));

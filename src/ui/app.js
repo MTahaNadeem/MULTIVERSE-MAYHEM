@@ -1,3 +1,4 @@
+import {career,card,record,collect} from '../game/career.js';
 // The game shell: render loop, the background match behind the menus, and the main screens
 // (home, battle setup, fighter picker, fight, pause, results, replay, settings).
 import { studio } from '../models/studio.js';
@@ -324,6 +325,7 @@ export class App {
     const cam = this.settings.camera;
     const follow = humans.length === 1 && cam !== 'cinematic' && cam !== 'overhead' ? humans[0] : -1;
     const n = cfg.slots.length;
+    if(!cfg.remote)cfg.settings.looks=cfg.slots.map((_,i)=>i===humans[0]?card(career()):null);
     this.session = new Session({
       slots: cfg.slots, settings: { introTime: 2.9 + n * (n > 2 ? 1.1 : 1.6), ...cfg.settings }, view: this.view, audio: this.audio, devices: cfg.devices,
       hudSettings: this.hudSettings(), remoteInput: cfg.remoteInput, onSimEvent: cfg.onSimEvent, playerLabels: cfg.playerLabels,
@@ -392,6 +394,14 @@ export class App {
   }
 
   onMatchEnd(result, cfg) {
+    const side=cfg.devices.findIndex(Boolean);
+    if(!cfg.remote && side>=0 && !cfg.settings.training && result.summary.winner>=0){
+      const rows=[];
+      collect(rows,cfg.slots.map((s,i)=>({who:i===side?'local':'a',id:s.def.id})),result.summary);
+      rows[0].won=result.summary.teams[side]===result.summary.winner;
+      result.reward=record({key:crypto.randomUUID(),mode:'Local',rows},'local');
+      if(!result.reward?.saved)toast('Progress in memory only. Export your save.');
+    }
     store.recordMatch({ ...result.summary, kos: result.summary.kos });
     result.at = Date.now();
     this.results.unshift(result); this.results = this.results.slice(0, 8);
@@ -415,6 +425,7 @@ export class App {
     this.show(h('div', { class: 'screen' },
       h('div', { class: 'panel' },
         h('p', { class: 'label' }, `${MODES[s.settings.mode]} · best of ${s.settings.bestOf} · ${fmtTime(s.duration)} · seed ${s.settings.seed}`),
+        result.reward?h('p',{class:'label'},'+'+result.reward.xp+' XP   /   '+result.reward.id+' mastery'):null,
         h('h2', { class: 'winner' }, `${win} ${plural ? 'win' : 'wins'}`),
         h('p', { class: 'score', style: { font: '700 26px var(--ui)', margin: '6px 0 0' } }, teams.map((t, i) => `${t} ${s.wins[i]}`).join('  ·  ')),
         h('div', { style: { marginTop: '10px' } }, s.rounds.map((r) => h('div', { class: 'muted' }, `Round ${r.round}: ${r.winner >= 0 ? teams[r.winner] : 'Draw'} · ${r.method.toLowerCase()} · ${fmtTime(r.time)}${r.comeback ? ' · comeback' : ''}`)))),

@@ -1,3 +1,5 @@
+import {career,card,collect,record,save} from '../game/career.js';
+import {standings} from '../ui/career.js';
 // Online screens: host a game (you run the match) or join one with a room code. Up to eight
 // fighters; any slot can be you (keyboard or gamepad), another player online, or the AI.
 // Everything other peers send is untrusted: names are shown as text, fighter ids and numbers
@@ -55,7 +57,7 @@ export async function onlineScreen(app) {
     if(join.disabled)return;
     const key=host?invite():code.value.toLowerCase().replace(/[-\s]/g,'');
     if(!/^[a-z2-9]{12}$/.test(key)){status.textContent='Enter the 12 characters from your host.';return}
-    const name=cleanName(nick.value);app.settings.nick=name;store.saveSettings(app.settings);
+    const name=cleanName(nick.value);app.settings.nick=name;save({...career(),name});store.saveSettings(app.settings);
     create.disabled=join.disabled=true;status.textContent=host?'Creating your room…':'Connecting to the host…';
     try{
       const room=await directRoom('mm-'+key,host);
@@ -86,7 +88,7 @@ function fitHostSlots(net) {
   c.slots = teams.map((t, i) => ({ team: t, id: old[i]?.id || (free.shift() || roomRoster()[i % roomRoster().length]).id, who: old[i]?.who || 'a', difficulty: F.boss && i === teams.length - 1 ? 'hard' : old[i]?.difficulty || 'normal' }));
   if (F.boss) c.slots[c.slots.length - 1].who = 'a';
 }
-const playersOf = (net) => net.room.peers().filter((p) => !p.isMe && p.kind !== 'agent' && p.presence?.mmp && typeof p.presence.mmp === 'object').map((p) => ({ peer: p.peer, name: cleanName(p.presence.mmp.name), pick: fighter(p.presence.mmp.pick)?.id || null, guest: p.guest }));
+const playersOf = (net) => net.room.peers().filter((p) => !p.isMe && p.kind !== 'agent' && p.presence?.mmp && typeof p.presence.mmp === 'object').map((p) => ({ peer: p.peer, card:card(p.presence.mmp.card), name: cleanName(p.presence.mmp.name), pick: fighter(p.presence.mmp.pick)?.id || null, guest: p.guest }));
 
 function assign(net) {
   const ps = playersOf(net), live = new Set(ps.map((p) => p.peer)), F = FORMATS[net.cfg.format];
@@ -101,9 +103,20 @@ function assign(net) {
 }
 const lobbySig = (net) => JSON.stringify([playersOf(net), net.cfg]);
 
+function board(net){
+  return [{name:net.nick,...card(career())},...playersOf(net).map(p=>({name:p.name,...p.card}))];
+}
+function reward(net,receipt,who){
+  const r=record(receipt,who);
+  if(!r)return;
+  net.earned='+'+r.xp+' XP  ·  '+(r.won?'Win':'Loss')+(r.delta?'  ·  '+(r.delta>0?'+':'')+r.delta+' rating':'');
+  toast(r.saved?net.earned:'Progress in memory only. Export your save.',4000);
+  if(net.role==='client')net.room.presence({mmp:{name:net.nick,pick:net.pick,card:card(career())}});
+}
+
 function metaFor(net, st, extra = {}) {
   const c = net.cfg, F = FORMATS[c.format], hc = F.handicap ? F.handicap(c.heroes) : {};
-  return { v: 1, name: net.nick, st, n: net.matchNo, cfg: { format:c.format,custom:c.format==='custom'?[c.health,c.damage,c.seconds]:null, result:net.lastResult||'', arena:c.arena, mode: c.mode, bestOf: ['pairs','last','waves','tag','cup','raid'].includes(c.format)?1:c.bestOf, ids: c.slots.map((s) => s.id), teams: c.slots.map((s) => s.team), who: c.slots.map((s) => (s.who.startsWith('h:') ? 'h' : s.who)), labels: c.slots.map(s=>playersOf(net).find(p=>p.peer===s.who)?.name || ''), hc: c.slots.map((s, i) => hc[i] || null), ...extra } };
+  return { v: 1, board:board(net), receipt:net.receipt, name: net.nick, st, n: net.matchNo, cfg: { format:c.format,custom:c.format==='custom'?[c.health,c.damage,c.seconds]:null, result:net.lastResult||'', arena:c.arena, mode: c.mode, bestOf: ['pairs','last','waves','tag','cup','raid'].includes(c.format)?1:c.bestOf, ids: c.slots.map((s) => s.id), teams: c.slots.map((s) => s.team), who: c.slots.map((s) => (s.who.startsWith('h:') ? 'h' : s.who)), labels: c.slots.map(s=>playersOf(net).find(p=>p.peer===s.who)?.name || ''), hc: c.slots.map((s, i) => hc[i] || null), ...extra } };
 }
 // Sent only when it changes: presence reaches newcomers by itself, and the room's send budget
 // (about 40 a second for presence and events together) is needed for the match snapshots.
@@ -144,6 +157,8 @@ function hostLobby(app) {
     h('div', { class: 'panel row', style: { gap: '24px' } },
       h('div', {}, h('p', { class: 'label' }, 'Mode'), chips(Object.entries(MODES), c.mode, (v) => { c.mode = v; publishMeta(net); })),
       ['pairs','last','waves','tag','cup','raid'].includes(c.format)?null:h('div', {}, h('p', { class: 'label' }, 'Rounds'), chips([[1, 'Best of 1'], [3, 'Best of 3'], [5, 'Best of 5']], c.bestOf, (v) => { c.bestOf = v; publishMeta(net); }))),
+    net.earned?h('p',{class:'label'},net.earned):null,
+    standings(board(net)),
     net.lastResult ? h('p', { class: 'sub' }, 'Last match: ' + net.lastResult) : null,
     h('div', { class: 'row' }, h('button', { class: 'btn hot', onclick: () => startHostMatch(app) }, 'Start match')),
   ));
@@ -157,11 +172,14 @@ function startHostMatch(app) {
   const names = Object.fromEntries(playersOf(net).map(p=>[p.peer,p.name]));
   const label=s=>s.who.startsWith('h:')?(s.who==='h:kbA'?net.nick:deviceLabel(s.who.slice(2))):
     s.who==='a'?fighter(s.id).name:names[s.who]||'Guest';
+  const owner=devs[0], rows=[], key=invite()+invite();
+  const looks=new Map(playersOf(net).map(p=>[p.peer,p.card]));
+  if(owner)looks.set(owner,card(career()));
   const tournament=series(c,shuffle(roomRoster().map(d=>d.id)));
   const back=()=>{
     if(app.net!==net)return;
     net.host?.stop();net.host=null;net.metaExtra=null;app.endSession();app.mode='menu';
-    net.room.releaseOffline();net.view='lobby';app.menuWorld();assign(net);publishMeta(net,'lobby');hostLobby(app);
+    net.view='lobby';app.menuWorld();assign(net);publishMeta(net,'lobby');hostLobby(app);
   };
   function begin(){
     if(app.net!==net)return;
@@ -174,19 +192,24 @@ function startHostMatch(app) {
     const mods=lineup.map((s,i)=>s.handicap||hc[i]||null);
     net.host=new NetHost(net.room,remote,++net.matchNo);
     net.view='play';
-    net.metaExtra={seed,labels,bestOf,hc:mods,ids:lineup.map(s=>s.id),teams:lineup.map(s=>s.team),
+    net.metaExtra={looks:lineup.map(s=>looks.get(s.who)||null),seed,labels,bestOf,hc:mods,ids:lineup.map(s=>s.id),teams:lineup.map(s=>s.team),
       who:lineup.map(s=>s.who.startsWith('h:')?'h':s.who)};
     publishMeta(net,'play',net.metaExtra);
     app.startMatch({
       slots:lineup.map((s,i)=>({def:fighter(s.id),team:s.team,control:s.who==='a'?'ai':remote[i]?'remote':'human',difficulty:s.difficulty,handicap:mods[i]})),
-      settings:{arena:c.arena,mode:c.mode,bestOf,seed,rule:c.format,banner:caption,roundTime,startHP},
+      settings:{looks:net.metaExtra.looks,arena:c.arena,mode:c.mode,bestOf,seed,rule:c.format,banner:caption,roundTime,startHP},
       devices:lineup.map(s=>s.who.startsWith('h:')?s.who.slice(2):null),
       remote:true,playerLabels:labels,
       remoteInput:side=>net.host.inputFor(side),onSimEvent:e=>net.host?.onSimEvent(e),
       onEnd:result=>{
+        collect(rows,lineup,result.summary);
         const hp=app.session.match.fighters.map(f=>f.hp/f.maxHp);
         const winners=tournament.finish(result.summary.winner,hp);
         if(!winners){queueMicrotask(begin);return}
+        net.receipt={key,mode:F.label,ranked:rows.some(r=>r.who.startsWith('p-')) && rows.length>1,
+          rows:rows.map(r=>({...r,won:winners.some(w=>w.who===r.who)}))};
+        if(owner)reward(net,net.receipt,owner);
+        publishMeta(net,'play',net.metaExtra);
         net.lastResult=F.label+' · '+winners.map(label).join(' & ')+' won';
         if(PRIVATE[c.format])queueMicrotask(back);
         else app.resultsScreen(result,back);
@@ -199,7 +222,7 @@ function startHostMatch(app) {
 // ---- player -------------------------------------------------------------------------------
 function joinGame(app, room, code, nick) {
   const net = app.net = { role: 'client', room, code, nick, pick: shuffle(roomRoster())[0].id, device: 'kbA', n: 0, hostPeer: null, view: 'lobby', sig: '' };
-  room.presence({ mmp: { name: nick, pick: net.pick } }).catch(() => {});
+  room.presence({ mmp: { card:card(career()), name: nick, pick: net.pick } }).catch(() => {});
   net.unsub = room.onPeers(() => { if (app.net === net) clientUpdate(app, net); });
   net.tick = (dt, inp) => {
     if (!net.client) return;
@@ -221,8 +244,10 @@ function readMeta(p) {
   if ((new Set(c.teams).size < 2 && !(m.st==='lobby'&&c.format==='waves')) || !Array.isArray(c.who) || c.who.length !== n) return null;
   const hc = (Array.isArray(c.hc) ? c.hc : []).map((x) => (x && typeof x === 'object' ? { hp: clampN(x.hp, 0.5, 6, 1), power: clampN(x.power, 0.5, 2, 1), size: clampN(x.size, 0.8, 1.5, 1) } : null));
   return {
+    board:Array.isArray(m.board)?m.board.slice(0,5).map(p=>({name:cleanName(p?.name),...card(p)})):[],
+    receipt:m.receipt,
     name: cleanName(m.name), st: m.st === 'play' ? 'play' : 'lobby', n: Number.isInteger(m.n) ? m.n : 0,
-    cfg: { format:Object.hasOwn(FORMATS,c.format)?c.format:'ffa5', result:String(c.result||'').slice(0,180),
+    cfg: { looks:c.ids.map((_,i)=>card(c.looks?.[i])),format:Object.hasOwn(FORMATS,c.format)?c.format:'ffa5', result:String(c.result||'').slice(0,180),
       custom:Array.isArray(c.custom)&&c.custom.length===3&&c.custom.every(Number.isFinite)?c.custom:null,
       arena:ARENAS.find(a=>a.ready&&a.id===c.arena)?.id||'valley',mode: MODES[c.mode] ? c.mode : 'balanced', bestOf: [1, 3, 5].includes(c.bestOf) ? c.bestOf : 3, ids: c.ids, teams: c.teams, who: c.who.map((w) => (typeof w === 'string' ? w : 'a')), hc, seed: Number.isInteger(c.seed) ? c.seed : 1, labels: Array.isArray(c.labels) ? c.labels.map((l) => (typeof l === 'string' ? l.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 10) : '')) : [] },
   };
@@ -239,6 +264,7 @@ function clientUpdate(app, net) {
   net.hostPeer = hp.peer;
   const meta = readMeta(hp);
   net.meta = meta;
+  if(meta.receipt)reward(net,meta.receipt,myPeer(net.room));
   if (meta.st === 'play' && meta.n !== net.n) startClientMatch(app, net, meta);
   else if (meta.st === 'lobby' && net.client) { stopClientMatch(app, net); clientLobby(app); }
   else if (net.view === 'lobby') { const sig = JSON.stringify([meta, net.pick, net.device]); if (sig !== net.sig) clientLobby(app); }
@@ -250,7 +276,7 @@ function clientLobby(app) {
   const meta = net.meta, me = myPeer(net.room);
   net.sig = JSON.stringify([meta, net.pick, net.device]);
   const names = Object.fromEntries(net.room.peers().map((p) => [p.peer, p.isMe ? 'You' : cleanName(p.presence?.mmp?.name)]));
-  const setPick = (id) => { net.pick = id; net.room.presence({ mmp: { name: net.nick, pick: id } }).catch(() => {}); clientLobby(app); };
+  const setPick = (id) => { net.pick = id; net.room.presence({ mmp: { card:card(career()), name: net.nick, pick: id } }).catch(() => {}); clientLobby(app); };
   app.show(h('div', { class: 'screen' },
     h('div', { class: 'top' }, h('button', { class: 'btn ghost small', onclick: () => { leaveNet(app); onlineScreen(app); } }, '← Leave'), h('h2', {}, 'Room ' + net.code.toUpperCase())),
     h('div', { class: 'panel' }, meta ? h('div', {},
@@ -264,6 +290,8 @@ function clientLobby(app) {
         h('span', { class: 'muted' }, meta.cfg.who[i] === 'a' ? 'AI' : meta.cfg.who[i] === 'h' ? meta.name + ' (host)' : meta.cfg.who[i] === me ? 'You' : meta.cfg.labels?.[i] || names[meta.cfg.who[i]] || 'Player')))),
       h('p', { class: 'sub' }, meta.cfg.who.includes(me) ? 'You are in. Waiting for the host to start…' : 'No free slot for you yet: the host can give you one, or you will watch.'))
       : h('p', { class: 'sub' }, 'Looking for the host… If nothing shows up, check the code.')),
+    net.earned?h('p',{class:'label'},net.earned):null,
+    meta?standings(meta.board):null,
     h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Your controls'),
       chips(LOCAL_DEVICES.map(([d, l]) => [d, l]), net.device, (v) => { net.device = v; }), h('p', { class: 'sub', style: { marginTop: '8px' } }, app.input.help(net.device, false))),
     h('h3', {}, 'Your fighter'),
@@ -278,7 +306,7 @@ function startClientMatch(app, net, meta) {
   const c = meta.cfg, me = myPeer(net.room), mine = c.who.indexOf(me);
   const defs = c.ids.map(fighter), sizes = c.hc.map((x) => x?.size ?? 1);
   const info = {
-    defs, teams: c.teams, sizes, arena: ARENAS.find(a=>a.id===c.arena)||ARENAS[0], names: defs.map((d) => d.name), ids: c.ids, teamCount: new Set(c.teams).size, bestOf: c.bestOf, seed: c.seed,
+    looks:c.looks, defs, teams: c.teams, sizes, arena: ARENAS.find(a=>a.id===c.arena)||ARENAS[0], names: defs.map((d) => d.name), ids: c.ids, teamCount: new Set(c.teams).size, bestOf: c.bestOf, seed: c.seed,
     controls: c.who.map((w, i) => (i === mine ? 'human' : w === 'a' ? 'ai' : 'remote')), devices: c.who.map((w, i) => (i === mine ? net.device : null)),
     playerLabels: c.who.map((w, i) => (i === mine ? 'YOU' : c.labels[i] || '')), heights: defs.map((d, i) => (d.look?.height ?? 1) * sizes[i]),
   };

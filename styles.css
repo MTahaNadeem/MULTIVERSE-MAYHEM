@@ -233,3 +233,16 @@ input[type=text], input[type=number], input[type=search], select, textarea { bac
   .sel:not(.versus) .sel-skills,.sel:not(.versus) .sel-form:not([hidden]){display:grid}
   .sel-skills li .try-skill b{font-size:13px}
 }
+
+.career-link{position:absolute;right:var(--pad);top:6vh;display:grid;text-align:right;background:#101818cc;border-right:3px solid var(--gold);padding:12px 20px;gap:5px;font:600 20px var(--ui)}
+.career-link small{font-size:14px;letter-spacing:.09em;color:var(--gold);text-transform:uppercase}
+.career-link:hover,.career-link:focus-visible{background:#322d21}
+.career .panel,.standings{display:grid;gap:12px;background:linear-gradient(120deg,#151c1bf2,#1c231ee0);border:1px solid #efd49438;border-radius:6px}
+.career .panel>.btn{justify-self:start}
+.career-track{height:6px;background:#ffffff24;border-radius:4px;overflow:hidden}
+.career-track div{height:100%;background:linear-gradient(90deg,#c79148,#ffe0a5)}
+.career-stats,.career-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.career-stats strong{font:400 32px var(--big)}
+.standings>div{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;border-top:1px solid #fff2;padding-top:7px;overflow-wrap:anywhere}
+.standings>div:first-of-type{color:#ffda92}
+@media(max-width:620px){.career-link{top:3vh;max-width:43%;font-size:16px;padding:7px}.career-stats{grid-template-columns:1fr 1fr}}

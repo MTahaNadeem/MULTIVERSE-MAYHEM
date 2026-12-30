@@ -1,10 +1,31 @@
-# Multiverse Mayhem 1.7
+# Multiverse Mayhem 1.8
 
-Download **Multiverse-Mayhem-1.7.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Use Low graphics on slower hardware.
+Download **Multiverse-Mayhem-1.8.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Use Low graphics on slower hardware.
 
-## Cinematic combat in v1.7
+## Career and customization
 
-Everyone in the room needs **1.7**. Ultimates, perfect dodges, projectile collisions and beam clashes trigger short camera cuts with slowed action. Movement stays relative to your normal follow direction during the cut. Normal attacks leave short trails, and heavy hits trigger a zoom, ground shockwave and camera shake. Use the shake setting to reduce motion.
+Open **Career** at the top right of the home screen. Save a name and avatar, then use **Locker** to equip a colour, outfit and victory pose for all your fighters. Changes appear in your next match. **Mastery**, **Badges** and **History** show fighter progress, achievements and the last 50 results. Stats include win rate, best streak, knockouts, damage and best combo.
+
+| Reward | How to earn it |
+|---|---|
+| Match XP | 100 per completed match, 75 more for winning and 10 per KO up to five |
+| Career level | Every 250 XP |
+| Fighter mastery | Every 150 XP with that fighter |
+| Brawler wraps and Guard pose | 100 total XP |
+| Jade colour | 250 total XP |
+| Champion armour and Entrance pose | 500 total XP |
+| Royal gold colour | 750 total XP |
+| Private rating | 25 for a win, lose up to 10 for a loss. Bronze, Silver, Gold, Platinum and Diamond start at 0, 100, 200, 300 and 400. |
+
+One profile per browser. The first local player earns rewards on a shared laptop. Training, AI viewing, replays and quitting early do not award XP. Multi-bout private formats award one result per participating player at the end of the series, combining their stats across bouts. Players who only spectate receive no result. Team wins count for participants even if they were knocked out.
+
+The leaderboard compares the current room's players by saved rating, then wins and XP. It uses locally saved profiles and trusts the host to report results. Friends see your avatar, loadout, level, XP, rating, wins and room results. Your full save stays local. Keep the host open until everyone receives the result.
+
+**Keep your save** by reopening the same file in the same browser profile. Local storage can be tied to the file path. Before renaming the game, clearing browser data, changing browsers or updating to a new file, choose **Career → Export save**. Use **Import save** in the new copy to restore the JSON backup. Import replaces the current career after confirmation. There is no cloud account or automatic cross-device sync. Careers start in v1.8.
+
+## Cinematic combat
+
+Everyone in the room needs **1.8**. Ultimates, perfect dodges, projectile collisions and beam clashes trigger short camera cuts with slowed action. Movement stays relative to your normal follow direction during the cut. Normal attacks leave short trails, and heavy hits trigger a zoom, ground shockwave and camera shake. Use the shake setting to reduce motion.
 
 A round-ending knockout automatically plays in slow motion, followed by a 2.2-second replay from a second angle and a victory shot. The gold bar marks progress through the replay. No additional input is needed. Objective and timer wins go directly to the winners.
 
@@ -23,7 +44,7 @@ Hit the trees and rocks inside the fighting ring with melee strikes, projectiles
 
 Heavy hits and wall slams leave branching cracks. Hard landings, jump slams and blasts create raised crater rims. These marks leave movement level. All arenas retain up to 24 impact sites. Each round starts with fresh cover and ground.
 
-The host sends the damage state with every match snapshot. A guest who reconnects can recover missed destruction. All players must run v1.7.
+The host sends the damage state with every match snapshot. A guest who reconnects can recover missed destruction. All players must run v1.8.
 
 ## Menu and previews
 
@@ -87,7 +108,7 @@ Choose **Private multiplayer**. The host picks the arena and format, then checks
 4. Wait for **5 / 5 online** and check the assigned players. Choose a format from the table below, **5-way free-for-all**, or **Co-op vs boss** with **5 heroes**. Unoccupied slots are computer controlled.
 5. The host clicks **Start match**. Keep that laptop plugged in, awake and on the game tab. The host runs the simulation and sends everyone the match state.
 
-Anyone with the invite can join a lobby until the four guest connections fill. Joining during a match is disabled. Use v1.7 on every laptop. Older builds use a different room protocol. Guests see round-trip latency in milliseconds during play. If the connection drops, keep the tab open. The host holds the seat for 30 seconds during the fight while the guest retries automatically. The fighter stands still and the match continues. Reloading loses the recovery ticket. If recovery fails, rejoin between games with the same code while the host stays in the room. Leaving as host closes the room. If a code fails, check the network, try another host or switch networks. Browser firewalls, NAT and relay availability can affect connectivity.
+Anyone with the invite can join a lobby until the four guest connections fill. Joining during a match is disabled. Use v1.8 on every laptop. Older builds use a different room protocol. Guests see round-trip latency in milliseconds during play. If the connection drops, keep the tab open. The host holds the seat for 30 seconds during the fight while the guest retries automatically. The fighter stands still and the match continues. Reloading loses the recovery ticket. If recovery fails, rejoin between games with the same code while the host stays in the room. Leaving as host closes the room. If a code fails, check the network, try another host or switch networks. Browser firewalls, NAT and relay availability can affect connectivity.
 
 The online mode uses PeerJS 1.5.5 and WebRTC. The browser contacts the PeerJS cloud for signaling when you create or join a room. ICE uses the library's configured STUN and TURN services. Network peers can learn network addresses. Game assets are loaded locally. No account, paid server or public game deployment is needed. Offline play and same-laptop multiplayer work without a connection.
 
@@ -109,6 +130,6 @@ Change bindings in Settings on laptops without a numpad. Local multiplayer suppo
 
 Extract the source ZIP. On Windows with Python 3, double-click Play-local.cmd. Alternatively run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory and open http://127.0.0.1:8080/. Close the terminal to stop serving.
 
-To rebuild the HTML, install Node.js and run `npm install --no-save esbuild@0.25.12`, then `node tools/standalone.cjs Multiverse-Mayhem-1.7.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
+To rebuild the HTML, install Node.js and run `npm install --no-save esbuild@0.25.12`, then `node tools/standalone.cjs Multiverse-Mayhem-1.8.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
 
 Run `node tests/run-sims.mjs --quick --packaged` for the 153 roster pairings and `npm run test:quick` for the team and replay suite. The local network test uses Playwright, peer, and node-turn as optional test dependencies. Serve this folder on 127.0.0.1 port 8951 and run `node tests/five-player.cjs` alongside the built HTML. It uses local signaling and a temporary loopback relay.
