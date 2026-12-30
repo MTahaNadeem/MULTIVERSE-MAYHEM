@@ -65,6 +65,22 @@ const Turn=require('node-turn'),assert=require('node:assert/strict');
       return {rows,rejected,inputs,snapshots,sent,delivered,sampled:received};
     });
     console.log({...result,sent:result.sent.map(a=>a.length),delivered:result.delivered.map(a=>a.length)});
+    if(process.env.SHOT){
+      await page.addStyleTag({url:'/vendor/fonts/offline.css'});
+      await page.addStyleTag({url:'/styles.css'});
+      await page.evaluate(async()=>{
+        document.body.style.background='#14221e';
+        const main=document.createElement('main');
+        main.className='screen';
+        document.body.append(main);
+        const title=document.createElement('h2');
+        title.textContent='Hosting · Local test';
+        main.append(title,document.querySelector('details'));
+        await document.fonts.ready;
+      });
+      await page.waitForTimeout(800);
+      await page.screenshot({path:process.env.SHOT});
+    }
     const download=page.waitForEvent('download');
     await page.getByText('Export report').click();
     const file=await (await download).path();
