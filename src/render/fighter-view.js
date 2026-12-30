@@ -15,6 +15,7 @@ const wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI)
 // Returns null while files are still loading.
 export function makeModel(def, spec, withForm = true) {
   const asset = slots.get(def.id);
+  if (asset?.load) return null;
   if (!asset) { const ch = spec && buildCharacterSync(spec); return ch ? { base: ch } : null; }
   return makeImported(asset, def, withForm);
 }

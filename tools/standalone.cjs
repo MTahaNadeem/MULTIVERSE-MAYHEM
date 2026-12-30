@@ -9,13 +9,17 @@ function visit(dir) {
 }
 const assets={};
 const mime={glb:'model/gltf-binary',gltf:'model/gltf+json',json:'application/json',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',bin:'application/octet-stream'};
+const {compact,ready}=require('./compact.cjs');
+async function pack(){
+await ready;
 for(const f of visit('assets')) {
  const ext=f.split('.').pop().toLowerCase();
  if(!mime[ext])continue;
- const buf=fs.readFileSync(path.resolve(root,f));
- const gz=z.gzipSync(buf,{level:5});
+ const buf=compact(f,fs.readFileSync(path.resolve(root,f)));
+ const gz=z.gzipSync(buf,{level:9});
  const smaller=gz.length<buf.length*.95;
  assets[f]=[mime[ext],smaller,(smaller?gz:buf).toString('base64')];
+}
 }
 const plugin={
  name:'private-assets',
@@ -33,8 +37,10 @@ export function localAsset(url){
  const stored=globalThis.__localGameData[key];
  if(!stored)throw Error('Bundled file missing '+key);
  const [mime,gzip,b64]=stored;
- const s64=atob(b64), bytes=new Uint8Array(s64.length);
- for(let i=0;i<s64.length;i++) bytes[i]=s64.charCodeAt(i);
+ let bytes;
+ if(Uint8Array.fromBase64) bytes=Uint8Array.fromBase64(b64);
+ else {const s64=atob(b64); bytes=new Uint8Array(s64.length);
+ for(let i=0;i<s64.length;i++) bytes[i]=s64.charCodeAt(i);}
  const blob=new Blob([gzip ? gunzipSync(bytes) : bytes],{type:mime});
  const v=URL.createObjectURL(blob); urls.set(key,v);
  delete globalThis.__localGameData[key];return v;
@@ -54,6 +60,7 @@ const loader = new GLTFLoader(assetManager);`)
  }
 };
 (async()=>{
+ await pack();
  const bundle=await es.build({entryPoints:[root+'/src/main.js'],write:false,bundle:true,minify:true,format:'iife',legalComments:'inline',target:'es2022',plugins:[plugin],alias:{'three/addons':path.resolve(root,'vendor/three/addons'),'three':path.resolve(root,'vendor/three/three.module.min.js')}});
  const js=bundle.outputFiles[0].text;
  let doc=read('index.html').replace('<script src="vendor/peerjs/peerjs.min.js"></script>',()=>'<script>'+read('vendor/peerjs/peerjs.min.js').split('//# sourceMappingURL=')[0]+'\n</script>');

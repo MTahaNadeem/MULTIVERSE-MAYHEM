@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'), assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path'),os=require('node:os');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mm-career-'));
-const url='file://'+path.resolve('Multiverse-Mayhem-1.8.html')+'#menu';
+const url='file://'+path.resolve('Multiverse-Mayhem-1.9.html')+'#menu';
 const errors=[];
 let browser;
 async function boot(){
@@ -49,6 +49,9 @@ const read=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mm.career.1')));
   await p.locator('.career-link').evaluate(b=>b.click());await click(p,'Locker');await click(p,'Brawler wraps');
   assert.deepEqual(await fight(),[2,1,6,true]);
   const expected=await read(p);assert.equal(expected.games,2);
+  // Let Chromium flush its asynchronous localStorage writes before process shutdown.
+  await p.close();
+  await new Promise(resolve=>setTimeout(resolve,2500));
   await browser.close();
   const q=await boot();
   if(process.env.SHOTS)await q.evaluate(()=>{for(let i=0;i<60;i++)app.view.stage.update(.05);app.view.frame(.04)});

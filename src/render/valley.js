@@ -341,7 +341,7 @@ export class Valley {
   buildSky(renderer) {
     this.sky = makeSky(this.sunDir); this.sky.scale.setScalar(10);
     this.skyScene = new THREE.Scene(); this.skyScene.add(this.sky);
-    this.skyRT = new THREE.WebGLCubeRenderTarget(this.q.pixelRatio > 1 ? 512 : 384, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    this.skyRT = new THREE.WebGLCubeRenderTarget(this.q.pixelRatio > 1 ? 512 : this.q.pixelRatio < 1 ? 192 : 384, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
     this.cubeCam = new THREE.CubeCamera(0.1, 100, this.skyRT);
     this.skyFace = 0; this.skyTick = 0;
     if (renderer) this.cubeCam.update(renderer, this.skyScene);
@@ -618,7 +618,7 @@ export class Valley {
     const under = [['Bush_Common', 50, R + 1.5, 48, 0.55, 0.9], ['Bush_Common_Flowers', 34, R + 1, 42, 0.55, 0.85], ['Fern_1', 70, R + 1, 48, 0.18, 0.28],
       ['Flower_3_Group', 120, 3, 50, 0.2, 0.3], ['Flower_4_Group', 120, 3, 50, 0.18, 0.28], ['Grass_Common_Tall', 320, R - 1, 60, 0.32, 0.5], ['Grass_Wispy_Tall', 240, R, 60, 0.32, 0.5],
       ['Clover_1', 160, 2, 40, 0.22, 0.32], ['Mushroom_Common', 40, R + 2, 40, 0.5, 0.8], ['Plant_1_Big', 36, R + 2, 45, 0.22, 0.32]];
-    for (const [n, count, r0, r1, s0, s1] of under) for (let i = 0; i < count; i++) {
+    for (const [n, count, r0, r1, s0, s1] of under) for (let i = 0; i < count * Math.min(1, this.q.farProps * 1.8); i++) {
       const a = rand() * 6.28, r = r0 + rand() * (r1 - r0), x = Math.sin(a) * r, z = Math.cos(a) * r;
       if (!free(x, z, -2) || heightAt(x, z, R) > 10) continue;
       add(n, x, z, s0 + rand() * (s1 - s0), rand() * 6.28, 0);

@@ -1,3 +1,4 @@
+import {FrameBudget, preset} from './performance.js';
 import {dress} from './wardrobe.js';
 // The 3D battle view: renderer and post-processing, the arena, skinned cel-shaded fighters,
 // effects and the camera director. It only reads snapshots and events, so it can draw a live
@@ -40,8 +41,8 @@ function blobTexture() {
 
 export class BattleView {
   constructor(canvas, qualityKey = 'high') {
-    this.canvas = canvas; this.qualityKey = qualityKey; this.q = QUALITY[qualityKey] || QUALITY.high;
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false, stencil: false });
+    this.canvas = canvas; this.qualityKey = qualityKey; this.q = QUALITY[preset(qualityKey, navigator)] || QUALITY.high; this.auto = new FrameBudget();
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.q.pixelRatio >= 1, powerPreference: 'high-performance', preserveDrawingBuffer: false, stencil: false });
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = this.q.shadows > 0; r.shadowMap.type = this.q.softShadows ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     this.scene = new THREE.Scene();
@@ -54,7 +55,7 @@ export class BattleView {
     this.stats = { frames: 0, t: 0, fps: 0, ms: 0, gpu: 0, worst: 0, worstAcc: 0 };
     // GPU time per frame, measured with a timer query where the browser offers one
     this.gpuExt = r.getContext().getExtension('EXT_disjoint_timer_query_webgl2'); this.gpuQ = []; this.measureGpu = false;
-    this.pool = new FighterPool(this); this.shift = 0; this.shiftY = 0;
+    this.pool = new FighterPool(this, this.q.pixelRatio < 1 ? 3 : 9); this.projected = new THREE.Vector3(); this.shift = 0; this.shiftY = 0;
     this.setupPost();
   }
 
@@ -118,7 +119,7 @@ export class BattleView {
     let done = 0;
     await Promise.all(uniq.map(async (d) => {
       if (modelIssues.has(d.id)) throw Error('Open Fighter Studio to repair the model for ' + d.name);
-      if (modelSlots.has(d.id)) { await preloadStandard(); onProgress?.(++done / uniq.length); return; }
+      if (modelSlots.has(d.id)) { await this.pool.load(d); onProgress?.(++done / uniq.length); return; }
       const spec = await this.specFor(d);
       await preloadSpec(spec);
       onProgress?.(++done / uniq.length);
@@ -132,6 +133,7 @@ export class BattleView {
     if (this.arena && this.arena.def.id === arena.id) return;
     this.dropWorld();
     this.arena = new Valley(this.scene, arena, this.q, this.renderer);
+    this.trimGrass();
     this.env = this.arena.makeEnvironment(this.renderer);
     this.scene.environment = this.env;
     this.vfx = new VFX(this.scene, this.q);
@@ -205,7 +207,7 @@ export class BattleView {
       return true;
     };
     if (modelSlots.has(def.id)) {
-      if (!make(null)) preloadStandard().then(() => make(null)).catch((e) => console.warn('imported model failed', def.id, e));
+      if (!make(null)) this.pool.load(def).then(() => make(null)).catch((e) => console.warn('imported model failed', def.id, e));
       return;
     }
     const spec = this.specs.get(this.specKey(def));
@@ -276,7 +278,7 @@ export class BattleView {
 
   resize(w, h, pixelRatio) {
     this.size = { w, h };
-    const pr = pixelRatio ?? Math.min(window.devicePixelRatio || 1, this.q.pixelRatio);
+    const pr = pixelRatio ?? Math.min(window.devicePixelRatio || 1, this.q.pixelRatio) * this.auto.scale;
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h, false);
     if (this.composer) { this.composer.setPixelRatio(pr); this.composer.setSize(w, h); }
@@ -390,7 +392,7 @@ export class BattleView {
 
   // Project a world point to canvas pixels (CSS size). Returns null when behind the camera.
   project(x, y, z, out = {}) {
-    const v = new THREE.Vector3(x, y, z).project(this.camera);
+    const v = this.projected.set(x, y, z).project(this.camera);
     if (v.z > 1) return null;
     out.x = (v.x * 0.5 + 0.5) * this.size.w; out.y = (-v.y * 0.5 + 0.5) * this.size.h;
     return out;
@@ -398,7 +400,8 @@ export class BattleView {
 
   setQuality(key) {
     // Quality changes rebuild the renderer-level settings; the caller re-attaches the match.
-    this.qualityKey = key; this.q = QUALITY[key] || QUALITY.high;
+    this.qualityKey = key; this.q = QUALITY[preset(key, navigator)] || QUALITY.high; this.auto = new FrameBudget();
+    this.pool.max = this.q.pixelRatio < 1 ? 3 : 9;
     this.renderer.shadowMap.enabled = this.q.shadows > 0;
     this.renderer.shadowMap.type = this.q.softShadows ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     this.setupPost();
@@ -413,12 +416,15 @@ export class BattleView {
     const seen = new Set(); this.scene.traverse((o) => { for (const m of [o.material].flat()) if (m) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) if (m[k]?.image && !seen.has(m[k])) { seen.add(m[k]); r.initTexture(m[k]); } });
   }
   // Automatic quality: nudge the resolution to hold the frame rate. Small steps, with rests between them.
-  adapt(dt) {
-    const A = this.auto || (this.auto = { scale: 1, t: 0, n: 0, rest: 3 }), q = Math.min(window.devicePixelRatio || 1, this.q.pixelRatio);
-    A.rest -= dt; if (dt >= 0.05 || A.rest > 0) { A.t = A.n = 0; return; } A.t += dt; A.n++; if (A.n < 45) return;
-    const ms = (A.t / A.n) * 1000; A.t = A.n = 0; A.best = Math.min(A.best ?? 16.7, Math.max(ms, 8.3)); const goal = 16.9;
-    let to = A.scale; if (ms > goal * 1.08) to = Math.max(0.55, A.scale - (ms > goal * 1.4 ? 0.1 : 0.05)); else if (ms < goal * 1.01 && A.scale < 1) { A.good = (A.good || 0) + 1; if (A.good > 6) { to = Math.min(1, A.scale + 0.025); A.good = 0; } }
-    if (to !== A.scale) { A.scale = to; A.rest = 1.2; this.resize(this.size.w, this.size.h, q * to); }
+  adapt(dt, cap) {
+    if (!this.auto.sample(dt, cap)) return;
+    this.resize(this.size.w, this.size.h);
+    this.trimGrass();
+  }
+  trimGrass() {
+    for (const mesh of this.arena?.grass?.children || []) {
+      mesh.count = Math.ceil(mesh.instanceMatrix.count * this.auto.scale ** 2);
+    }
   }
 
   dispose() { this.dropWorld(); this.renderer.dispose(); }
