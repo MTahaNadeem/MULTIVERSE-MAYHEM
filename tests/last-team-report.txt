@@ -1,5 +1,5 @@
 MULTIVERSE MAYHEM multi-fighter simulation report
-matches: 30 in 6.4 s; with issues: 0; deterministic 4-way replay: yes
+matches: 30 in 16.6 s; with issues: 0; deterministic 4-way replay: yes
 
 [2v2] 6 matches, 6 finished, 0 with issues
   rounds 13: avg 25.5 s, min 18.7 s, max 35.6 s; endings KO 13
@@ -16,11 +16,11 @@ matches: 30 in 6.4 s; with issues: 0; deterministic 4-way replay: yes
   win rate by fighter (balanced only): sasuke 100%, homelander 100%, superman 100%, naruto 100%, shinchan 100%, deadpool 0%, gojo 0%, goku 0%, kratos 0%, iron-man 0%, ben-10 0%
 
 [ffa4] 6 matches, 6 finished, 0 with issues
-  rounds 16: avg 29.6 s, min 22.2 s, max 39.0 s; endings KO 16
-  avg match 102.1 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 6.3
-  per match: hit 254.0, ko 8.0, block 7.3, parry 6.8, dodge 9.3, ultimate 9.5, beamClash 0.2, interaction 2.7, pickup 0.0
-  win rate by fighter: batman 100%, kratos 67%, homelander 67%, gojo 33%, deadpool 0%, sasuke 0%, goku 0%, spider-man 0%, superman 0%, iron-man 0%, ben-10 0%, naruto 0%, shinchan 0%
-  win rate by fighter (balanced only): batman 100%, kratos 67%, homelander 67%, gojo 33%, deadpool 0%, sasuke 0%, goku 0%, spider-man 0%, superman 0%, iron-man 0%, ben-10 0%, naruto 0%, shinchan 0%
+  rounds 15: avg 28.8 s, min 22.2 s, max 34.6 s; endings KO 15
+  avg match 94.1 s; friendly-fire hits 0; watchdog 0; fighters with zero hits 0; highlights avg 5.8
+  per match: hit 235.8, ko 7.5, block 7.0, parry 6.7, dodge 7.8, ultimate 8.7, beamClash 0.2, interaction 2.0, pickup 0.0
+  win rate by fighter: batman 100%, homelander 67%, goku 50%, gojo 33%, kratos 33%, deadpool 0%, sasuke 0%, spider-man 0%, superman 0%, iron-man 0%, ben-10 0%, naruto 0%, shinchan 0%
+  win rate by fighter (balanced only): batman 100%, homelander 67%, goku 50%, gojo 33%, kratos 33%, deadpool 0%, sasuke 0%, spider-man 0%, superman 0%, iron-man 0%, ben-10 0%, naruto 0%, shinchan 0%
 
 [2v1] 6 matches, 6 finished, 0 with issues
   rounds 15: avg 33.0 s, min 16.2 s, max 44.6 s; endings KO 15

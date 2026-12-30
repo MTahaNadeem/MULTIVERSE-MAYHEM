@@ -73,3 +73,31 @@ for(let i=0;i<70000&&!room.done;i++){
 }
 assert(room.done && stops>0 && cuts>0 && peak<48000);
 console.log('Five-way combat',counts,'peak sampled bytes',peak,'non-final eliminations',stops);
+
+// Opposing rays on the same tick must pair before the first damage check.
+for (const def of FIGHTERS.filter(d => ['goku','superman','homelander'].includes(d.id))) {
+  const duel = new Match(def,def,{seed:42,introTime:0,arena:'grass'});
+  duel.controllers.fill(null);
+  const director = new Cinema();
+  for(let i=0;i<220;i++)duel.step(1/60);
+  for(const [i,f] of duel.fighters.entries()){
+    f.energy=f.ult=100;
+    Object.assign(f.pos,{x:0,z:i?4:-4});
+    f.facing=i?Math.PI:0;
+    assert(f.startCast(f.abilities.findIndex(ab=>ab.mech==='beam')));
+  }
+  let shown=false;
+  for(let i=0;i<300;i++){
+    const n=duel.eventLog.length;
+    duel.step(1/60);
+    const snap=director.capture(duel.snapshot(),duel.eventLog.slice(n));
+    if(snap.cine?.kind==='clash'){
+      assert.equal(unpackSnap(packSnap(snap)).b.length,2);
+      shown=true;
+    }
+  }
+  assert(shown,def.id);
+  assert.equal(duel.eventLog.filter(e=>e.type==='beamClashEnd').length,1);
+  assert.equal(duel.world.beams.length,0);
+  console.log(def.id,'simultaneous beams resolved');
+}

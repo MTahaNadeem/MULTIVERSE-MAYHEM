@@ -359,6 +359,10 @@ export class World {
   // ---- beams ------------------------------------------------------------------------------
   spawnBeam(f, ab, action, ult) {
     const b = { uid: this.uid('b'), owner: f, action, t: 0, dur: ab.duration, range: ab.range, r: ab.radius, dps: ab.damage / ab.duration, tags: ab.tags, color: ab.color, tick: 0, len: 0, ox: 0, oy: 0, oz: 0, dx: 0, dz: 1, clash: null, ult, dead: false };
+    // Both rays need valid geometry before either can hit on the spawn tick.
+    const d = fwd(f.facing);
+    b.dx = d.x; b.dz = d.z;
+    b.ox = f.pos.x + d.x*.55*f.scale(); b.oz = f.pos.z + d.z*.55*f.scale();
     this.beams.push(b);
     this.emit('beamStart', { side: f.side, uid: b.uid, color: b.color, ult });
   }
@@ -370,6 +374,10 @@ export class World {
       b.t += dt * f.ts;
       if (b.t >= b.dur && !b.clash) { b.dead = true; continue; }
       const opp = this.targetOf(f);
+      if (b.clash) {
+        const other = b.clash.a === b ? b.clash.b : b.clash.a;
+        if (other.dead || other.owner.action !== other.action) b.clash = null;
+      }
       if (!b.clash) f.facing = turnToward(f.facing, angleTo(f.pos, opp.pos), 0.9 * dt);
       const d = fwd(f.facing), sc = f.scale();
       b.ox = f.pos.x + d.x * 0.55 * sc; b.oz = f.pos.z + d.z * 0.55 * sc; b.oy = f.pos.y + 1.25 * sc;
@@ -381,13 +389,17 @@ export class World {
         if (t >= 0 && t * len < len) { len = t * len; hitCover = c; }
       }
       if (hitCover) this.damageCover(hitCover, b.dps * dt * 0.8);
-      const many = this.fighters.length > 2;
-      const ob = this.beams.find((x) => x !== b && !x.dead && x.owner.team !== f.team &&
-        (!many || Math.abs((x.ox - b.ox) * d.z - (x.oz - b.oz) * d.x) < b.r + x.r + 1.2));
-      if (ob && !b.clash && !ob.clash && b.dx * ob.dx + b.dz * ob.dz < -0.82) {
+      const ob = !b.clash && this.beams.find(x => {
+        if (x === b || x.dead || x.clash || x.owner.team === f.team || x.owner.action !== x.action) return false;
+        const dx = x.ox-b.ox, dz = x.oz-b.oz, along = dx*d.x+dz*d.z;
+        return along > 0 && along <= len+x.range && b.dx*x.dx+b.dz*x.dz < -.82 &&
+          Math.abs(dx*d.z-dz*d.x) < b.r+x.r+1.2 && !this.coverBetween(f.pos,x.owner.pos);
+      });
+      if (ob) {
         const rival = ob.owner;
         const c = { t: 0, dur: 1.8, a: b, b: ob, pa: this.clashPower(f), pb: this.clashPower(rival), pos: 0.5 };
         b.clash = ob.clash = c;
+        for (const ray of [b, ob]) ray.action.channel = ray.action.t2 + c.dur + .1;
         this.emit('beamClash', { a: f.side, b: rival.side, x: (b.ox + ob.ox) / 2, z: (b.oz + ob.oz) / 2 });
         this.emit('interaction', { rule: 'beam-clash', side: f.side });
       }
@@ -436,6 +448,7 @@ export class World {
     const win = c.pa >= c.pb ? c.a : c.b, lose = win === c.a ? c.b : c.a;
     lose.dead = true; win.clash = null; lose.clash = null;
     win.t = Math.max(0, win.dur - 0.45);
+    win.action.channel = win.action.t2 + .45;
     const lf = lose.owner, wf = win.owner;
     this.emit('beamClashEnd', { winner: wf.side, loser: lf.side, x: lf.pos.x, z: lf.pos.z });
     applyHit(this, wf, lf, { kind: 'beam', dmg: win.dps * win.dur * 0.7, kb: 10, stun: 0.7, knockdown: true, unblockable: true, tags: win.tags, ult: win.ult, dir: norm(lf.pos.x - wf.pos.x, lf.pos.z - wf.pos.z) });

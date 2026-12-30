@@ -6,7 +6,7 @@
 
 ## Verification for 1.7
 
-- Run `node tests/cinema.mjs` to check an actual heavy knockout, packed replay frames before and after impact, single scoring, timeout, reset and cinematic rates.
+- Run `node tests/cinema.mjs` to check an actual heavy knockout, packed replay frames before and after impact, single scoring, timeout, reset and cinematic rates. The suite also checks five-way combat with skipped packets and simultaneous beams for all three beam fighters.
 - The five-client test below compares the guest shot, match clock, position and fighter state with the host for ultimate, dodge, clash, KO, replay and victory. It injects the first three events and sets up a low-health target for the heavy strike. Set `SHOTS=/tmp` to capture the six host shots.
 - Regression suites cover 153 duels, 30 team matches, 23 private-mode bouts, 12 deterministic replays, 108 ability casts and 22 breakable objects. Five physical laptops on separate internet connections remain untested. Particle placement and camera shake are local effects.
 
