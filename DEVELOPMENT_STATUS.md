@@ -1,3 +1,43 @@
+# Multiverse Mayhem 2.0 | Private room release
+
+Use the same **Multiverse-Mayhem-2.0.html** on all five laptops. Export the previous career first, then import it in the new file. See the [room checklist](README.md#private-room-checklist).
+
+- Private rooms retry a stalled initial handshake up to three times within 30 seconds. Back cancels a pending join. Reconnection after joining has its own 30-second deadline.
+- The entry screen groups invite codes as you type. The lobby shows round-trip time and flags high latency.
+- Career writes use an immediate local copy plus an IndexedDB checkpoint with strict durability. The saved checkmark follows transaction completion. Startup compares revisions and restores missing or damaged data. If storage fails, export before closing.
+- Browser storage remains local. Closing before confirmation, deleting site data and losing the browser profile can still lose progress. The host must stay connected.
+
+## Verification for 2.0
+
+The browser career test deleted the primary copy after two victories and closed Chromium immediately after confirmation. Restart restored the career from the database. Profile changes, wardrobe, transfer and all career tabs passed.
+
+The simulation suites passed 153 packaged duels, 30 team matches, 23 mode bouts, 12 deterministic replays, 108 ability casts and 22 breakable objects. The retry suite covered cancellation, full rooms, unavailable hosts and stopping after three attempts.
+
+Run `node tests/connection.mjs`, `node tests/budget.mjs` and `node tests/career.mjs` for focused checks. For browser tests install Playwright, peer and node-turn. Supply the Chromium executable in CHROME. Use a local HTTP server on port 8951 for the two network scripts and run them separately.
+
+- `FULL=1 MODES=1 node tests/five-player.cjs` exercises the packaged game and forces a stalled first handshake. It manually advances matches and accelerates endings.
+- `node tests/room-traffic.cjs` streams 300 synthetic states through a local TURN relay to four guest endpoints, with simultaneous inputs and a sixth-player rejection check.
+- `node tests/career-browser.cjs`, `node tests/menu.cjs`, `node tests/terrain.cjs` and `node tests/performance.cjs` exercise the standalone file.
+
+## Roadmap
+
+| Version | Milestone | Status |
+|---|---|---|
+| 0.6 | Basic fighting engine | Complete |
+| 0.7 | Green Valley | Complete |
+| 0.9 | Character integration | Complete |
+| 1.0 | Roster and private rooms | Complete |
+| 1.1 | Arenas and sound | Complete |
+| 1.2 | Connection recovery | Locally tested |
+| 1.3 | Fighting styles and powers | Shared base clips |
+| 1.4 | Menu and roster redesign | Complete |
+| 1.5 | Destructible environments | Complete |
+| 1.6 | Private multiplayer modes | Five local clients tested |
+| 1.7 | Cinematic combat and finishers | Five local clients tested |
+| 1.8 | Progression and customization | Five local clients and save recovery tested |
+| 1.9 | Performance optimization | Five local clients tested, laptop testing pending |
+| 2.0 | Polished private release | In verification |
+
 # Multiverse Mayhem 1.9
 
 | Performance goal | Implementation |
@@ -35,25 +75,6 @@ The first five-browser test timed out joining an extra guest. With extra diagnos
 The career test lost its save on immediate browser shutdown. Closing the tab and allowing 2.5 seconds before shutting down Chromium passed restart, equipment, two local victories and JSON export/import. Immediate shutdown remains a risk. Export your save before switching files.
 
 [Five-fighter benchmark capture](docs/performance-1.9.jpg)
-
-## Roadmap
-
-| Version | Milestone | Status |
-|---|---|---|
-| 0.6 | Basic fighting engine | Complete |
-| 0.7 | Green Valley | Complete |
-| 0.9 | Character integration | Complete |
-| 1.0 | Roster and private rooms | Complete |
-| 1.1 | Arenas and sound | Complete |
-| 1.2 | Connection recovery | Locally tested |
-| 1.3 | Fighting styles and powers | Shared base clips |
-| 1.4 | Menu and roster redesign | Complete |
-| 1.5 | Destructible environments | Complete |
-| 1.6 | Private multiplayer modes | Five local clients tested |
-| 1.7 | Cinematic combat and finishers | Five local clients tested |
-| 1.8 | Progression and customization | Five local clients and save recovery tested |
-| 1.9 | Performance optimization | Five local clients tested, laptop testing pending |
-| 2.0 | Polished private release | Next |
 
 # Multiverse Mayhem 1.8
 

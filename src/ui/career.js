@@ -18,7 +18,7 @@ export function careerScreen(app,tab='Profile'){
   const persist=next=>{
     const ok=save(next);
     app.settings.nick=career().name;store.saveSettings(app.settings);
-    refresh();toast(ok?'Career saved':'Storage unavailable. Export your save before leaving.');
+    refresh();if(!ok)toast('Storage unavailable. Export your save before leaving.');
   };
   const tabs=['Profile','Locker','Mastery','Badges','History'];
   const content=[];
@@ -42,7 +42,7 @@ export function careerScreen(app,tab='Profile'){
       ['Matches',p.games],['Wins',p.wins],['Win rate',Math.round(100*p.wins/(p.games||1))+'%'],['Streak',p.streak],['Best streak',p.best],['Knockouts',p.kos],['Best combo',p.combo],['Damage',p.damage.toLocaleString()]
     ].map(([k,v])=>panel(label(k),h('strong',{},v)))),
     panel(field('Display name',input),label('Avatar'),avatars,button('Save profile',()=>persist({...p,name:title(input.value)||'Player',avatar:chosen}),'hot')),
-    panel(label('Save data'),caption('Auto-saved in this browser. Export before moving or updating the game, then import in the new copy.'),
+    panel(label('Save data'),caption('Wait for the saved checkmark before closing. Export before changing devices or updating the game.'),
       h('div',{class:'row'},button('Export save',()=>{
         const url=URL.createObjectURL(new Blob([JSON.stringify(p)],{type:'application/json'}));
         h('a',{href:url,download:'Mayhem-career.json'}).click();setTimeout(()=>URL.revokeObjectURL(url),2000);
