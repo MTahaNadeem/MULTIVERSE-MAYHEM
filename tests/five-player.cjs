@@ -20,10 +20,16 @@ await g.waitForFunction(()=>app.net?.meta);console.log('guest ready')
 let tabs=[];
 for(const p of extra){
   await p.evaluate(code=>{document.querySelector('.join-line input').value=code;document.querySelector('.join-line button').click()},code);
-  await p.waitForFunction(()=>app.net?.meta);
+  await p.waitForFunction(()=>app.net?.meta || document.querySelector('.join-line button')?.disabled===false,null,{timeout:30000,polling:150});
+  assert(await p.evaluate(()=>!!app.net?.meta),await p.locator('body').innerText().then(t=>t.slice(-200)));
+  console.log('Guest ready',extra.indexOf(p)+2);
 }
 if(!full)for(let i=2;i<5;i++){let p=await b.newPage();tabs.push(p);await p.goto('http://127.0.0.1:8951/tests/net.html');await p.evaluate(async({i,code})=>{let {directRoom}=await import('../src/net/direct.js');window.room=await directRoom('mm-'+code,false,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});await room.presence({mmp:{name:'P'+i,pick:['','','thor','naruto','spider-man'][i]}})},{i,code})}
 await h.waitForFunction(()=>app.net.cfg.slots.every(s=>s.who!=='a'));console.log('all seated');
+for(const page of [h,g,...extra]){
+  await page.waitForFunction(()=>Number.isFinite(app.net.room.rtt),null,{timeout:12000});
+  console.log('Local ping',await page.evaluate(()=>app.net.room.rtt));
+}
 if(process.env.MODES){
 const {PRIVATE}=await import('../src/net/modes.js');
 for(const [format,rule] of Object.entries(PRIVATE)){
@@ -150,7 +156,9 @@ await h.evaluate(()=>[...document.querySelectorAll('.chip')].find(b=>b.textConte
 await h.evaluate(()=>[...document.querySelectorAll('.chip')].find(b=>b.textContent==='Frost Peak').click());await g.waitForFunction(()=>app.net.meta.cfg.arena==='summit');
 await h.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Start match').click());await h.waitForFunction(()=>app.mode==='live');await g.waitForFunction(()=>app.mode==='online')
 await h.evaluate(()=>{let s=app.session;for(let i=0;i<655;i++){let ev=s.simStep();s.push(s.match.snapshot(),ev)}app.net.tick()});
-await g.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mms));console.log(await g.evaluate(()=>{app.net.tick(.03,{kbA:{x:1,y:0,held:49152,pressed:0,lx:0,ly:0}});app.view.director.update(.03,app.session.snap,app.view.ctx);app.session.drawHud(app.g,app.W,app.H);return [app.session.snap.f.length,app.view.fighters.map(f=>f.ch.asset.label),app.view.director.follow]}))
+await g.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mms));
+await g.waitForFunction(()=>app.view.fighters.filter(Boolean).length===5);
+console.log(await g.evaluate(()=>{app.net.tick(.03,{kbA:{x:1,y:0,held:49152,pressed:0,lx:0,ly:0}});app.view.director.update(.03,app.session.snap,app.view.ctx);app.session.drawHud(app.g,app.W,app.H);return [app.session.snap.f.length,app.view.fighters.map(f=>f.ch.asset.label),app.view.director.follow]}))
 await h.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mmi));await h.evaluate(()=>app.net.host.inputFor(1));await g.keyboard.down('w');await g.keyboard.down('Space');await g.keyboard.down('Numpad4');await g.evaluate(()=>app.net.tick(.02,app.input.poll()));
 await h.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mmi?.h & 16384),null,{timeout:5000});const input=await h.evaluate(()=>app.net.host.inputFor(1));console.log('keyboard',input);assert(input.pressed&16384);assert(input.pressed&1);assert(Math.hypot(input.mx,input.mz)>.8);assert.equal(await g.evaluate(()=>app.session.snap.f.length),5); assert.equal(await g.evaluate(()=>app.view.arena.field.id),"summit");await g.evaluate(()=>{window.oldLink=Object.values(testPeer.connections).flat().find(c=>c.open);oldLink.close()});
 await h.waitForFunction(()=>!app.net.host.inputFor(1).held);

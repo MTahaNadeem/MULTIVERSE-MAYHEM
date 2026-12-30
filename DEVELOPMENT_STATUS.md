@@ -13,6 +13,29 @@
 | Older laptops | Add Laptop preset with reduced canvas and HUD resolution |
 | Monitoring | F3 shows rendering counters, scale and room ping |
 
+## Verification for 1.9
+
+One local Chromium run per version, with the same five fighters, Low preset, 800 × 500 viewport and software WebGL. The benchmark forces a pixel readback per frame. Its first two frames warm up the renderer. The screenshot shows a paused test frame. This is a workload comparison, not a laptop FPS prediction.
+
+| Measure | v1.8 | v1.9 |
+|---|---:|---:|
+| Standalone bytes | 73,482,977 | 68,919,826 |
+| Menu ready | 25.47 s | 16.79 s |
+| Approximate JS heap at menu | 254 MB | 188 MB |
+| Last frame draw calls | 295 | 267 |
+| Last frame triangles | 1,718,929 | 1,071,076 |
+| Median of five warm readbacks | 8,248 ms | 7,480 ms |
+
+Run `node tests/budget.mjs` to check automatic scaling and recovery. With Playwright available, run `CHROME=/path/to/chromium node tests/performance.cjs` to measure the standalone file, check the performance display and exercise all 18 packaged rigs. Supply a different HTML path as the first argument to compare versions.
+
+The simulation suites passed 153 packaged duels, 30 team matches, 23 mode bouts, 12 deterministic replays, 108 casts and 22 breakable objects. Physical laptop and external network testing remains open.
+
+The first five-browser test timed out joining an extra guest. With extra diagnostics, the full rerun passed all formats, five ping readings, six cinematic cues, input, progression, terrain recovery, reconnection and offline seat removal. The original timeout is unresolved. The suite uses a local relay and accelerated round endings. It does not measure five simultaneous hardware frame rates.
+
+The career test lost its save on immediate browser shutdown. Closing the tab and allowing 2.5 seconds before shutting down Chromium passed restart, equipment, two local victories and JSON export/import. Immediate shutdown remains a risk. Export your save before switching files.
+
+[Five-fighter benchmark capture](docs/performance-1.9.jpg)
+
 ## Roadmap
 
 | Version | Milestone | Status |
@@ -29,7 +52,7 @@
 | 1.6 | Private multiplayer modes | Five local clients tested |
 | 1.7 | Cinematic combat and finishers | Five local clients tested |
 | 1.8 | Progression and customization | Five local clients and save recovery tested |
-| 1.9 | Performance optimization | Implemented, verification underway |
+| 1.9 | Performance optimization | Five local clients tested, laptop testing pending |
 | 2.0 | Polished private release | Next |
 
 # Multiverse Mayhem 1.8
