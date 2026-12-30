@@ -23,7 +23,7 @@ const read=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mm.career.1')));
 (async()=>{
   const p=await boot();
   await p.locator('.career-link').evaluate(b=>b.click());
-  await p.locator('.career input[maxlength]').fill('Taha');
+  await p.locator('.career input[maxlength]').fill('Player One');
   await click(p,'♛');await click(p,'Save profile');
   assert.equal((await read(p)).avatar,1);
   await click(p,'Locker');
@@ -51,6 +51,7 @@ const read=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mm.career.1')));
   const expected=await read(p);assert.equal(expected.games,2);
   await browser.close();
   const q=await boot();
+  if(process.env.SHOTS)await q.evaluate(()=>{for(let i=0;i<60;i++)app.view.stage.update(.05);app.view.frame(.04)});
   assert.deepEqual(await read(q),expected);
   await q.locator('.career-link').evaluate(b=>b.click());
   const download=q.waitForEvent('download');
@@ -60,10 +61,10 @@ const read=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mm.career.1')));
   await q.locator('.career input[maxlength]').fill('Other');await click(q,'Save profile');
   q.once('dialog',d=>d.accept());
   await q.locator('.career input[type=file]').setInputFiles(file);
-  await q.waitForFunction(()=>JSON.parse(localStorage.getItem('mm.career.1')).name==='Taha');
+  await q.waitForFunction(()=>JSON.parse(localStorage.getItem('mm.career.1')).name==='Player One');
   for(const tab of ['Profile','Locker','Mastery','Badges','History']){
-    await click(q,tab);
-    if(process.env.SHOTS)await q.screenshot({path:path.join(process.env.SHOTS,tab+'.jpg')});
+    await click(q,tab);if(process.env.SHOTS)await q.waitForTimeout(800);
+    if(process.env.SHOTS)await q.screenshot({animations:'disabled',path:path.join(process.env.SHOTS,tab+'.jpg')});
   }
   assert.deepEqual(await read(q),expected);
   assert.deepEqual(errors,[]);

@@ -6,6 +6,10 @@
 
 ## Verification for 1.8
 
+The five-client room suite passed all formats, reward receipts, loadouts, five leaderboard rows, cinematic cues, keyboard input, reconnect without duplicate XP and offline seat removal. Chromium also restored two wins after a browser restart and completed JSON export and import. Run these browser suites sequentially on memory-limited machines. Concurrent runs exhausted the test environment.
+
+Simulation checks passed for 153 duels, 30 team matches, 23 mode bouts, 12 deterministic replays, 108 casts and 22 breakable objects. The quick suite also passed.
+
 - Run `node tests/career.mjs` for rewards, duplicate and spectator checks, mastery, unlock thresholds, badge conditions, ranking, save validation and storage fallback.
 - Run `CHROME=/path/to/chromium node tests/career-browser.cjs` with Playwright to exercise the packaged build, local results, equipment, a persistent browser restart and save transfer.
 - Run the five-client command below to check the room, result receipt, mastery, loadouts, leaderboard, timing, inputs and reconnects. The automation advances bout endings and checks the separate fight simulation suites independently.
@@ -25,7 +29,7 @@
 | 1.5 | Destructible environments | Complete |
 | 1.6 | Private multiplayer modes | Five local clients tested |
 | 1.7 | Cinematic combat and finishers | Five local clients tested |
-| 1.8 | Progression and customization | In testing |
+| 1.8 | Progression and customization | Five local clients and save recovery tested |
 | 1.9 | Performance optimization | Next |
 | 2.0 | Polished private release | Pending |
 
