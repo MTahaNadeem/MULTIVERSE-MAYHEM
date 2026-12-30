@@ -1,3 +1,4 @@
+import {playtest} from './playtest.js';
 import {career,card,collect,record,save} from '../game/career.js';
 import {standings} from '../ui/career.js';
 // Online screens: host a game (you run the match) or join one with a room code. Up to eight
@@ -84,7 +85,7 @@ function connectionBadge(net) {
     Number.isFinite(net.room.rtt)?net.room.rtt+' ms':net.role==='host'?'Room open':'Connected');
 }
 function hostGame(app, room, code, nick) {
-  const net = app.net = { role: 'host', room, code, nick, matchNo: 0, view: 'lobby', sig: '', cfg: { arena:app.settings.field||'valley', format: 'ffa5', health:1,damage:1,seconds:90, heroes: 5, mode: 'balanced', bestOf: 3, slots: [] } };
+  const net = app.net = { role: 'host', report:playtest(room,true), room, code, nick, matchNo: 0, view: 'lobby', sig: '', cfg: { arena:app.settings.field||'valley', format: 'ffa5', health:1,damage:1,seconds:90, heroes: 5, mode: 'balanced', bestOf: 3, slots: [] } };
   fitHostSlots(net);
   net.cfg.slots[0].who = 'h:kbA';
   // Only the lobby reacts to the room: during a match the slots are fixed, and players' input
@@ -173,6 +174,7 @@ function hostLobby(app) {
       h('div', {}, h('p', { class: 'label' }, 'Mode'), chips(Object.entries(MODES), c.mode, (v) => { c.mode = v; publishMeta(net); })),
       ['pairs','last','waves','tag','cup','raid'].includes(c.format)?null:h('div', {}, h('p', { class: 'label' }, 'Rounds'), chips([[1, 'Best of 1'], [3, 'Best of 3'], [5, 'Best of 5']], c.bestOf, (v) => { c.bestOf = v; publishMeta(net); }))),
     net.earned?h('p',{class:'label'},net.earned):null,
+    net.report.panel(),
     standings(board(net)),
     net.lastResult ? h('p', { class: 'sub' }, 'Last match: ' + net.lastResult) : null,
     h('div', { class: 'row' }, h('button', { class: 'btn hot', onclick: () => startHostMatch(app) }, 'Start match')),
@@ -237,7 +239,7 @@ function startHostMatch(app) {
 
 // ---- player -------------------------------------------------------------------------------
 function joinGame(app, room, code, nick) {
-  const net = app.net = { role: 'client', room, code, nick, pick: shuffle(roomRoster())[0].id, device: 'kbA', n: 0, hostPeer: null, view: 'lobby', sig: '' };
+  const net = app.net = { role: 'client', report:playtest(room,false), room, code, nick, pick: shuffle(roomRoster())[0].id, device: 'kbA', n: 0, hostPeer: null, view: 'lobby', sig: '' };
   room.presence({ mmp: { card:card(career()), name: nick, pick: net.pick } }).catch(() => {});
   net.unsub = room.onPeers(() => { if (app.net === net) clientUpdate(app, net); });
   net.tick = (dt, inp) => {

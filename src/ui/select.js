@@ -158,6 +158,7 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
   stage.fill = 0.4; stage.frameShot('select', 0.9);
   const want = seats[0].pick?.id || app.last?.[0]?.id; at = Math.max(0, roster.findIndex((d) => d.id === want)); costume = seats[0].pick?.costume || 0;
   go(at, 1, { quiet: false });
+  app.audio.announce("select");
   app.select = { root, go, confirm, transform, orbit, roster, get at() { return at; }, get shown() { return shown; }, get busy() { return !!wait; }, get versus() { return versus; }, picks, get seat() { return seat; } }; // for tests
   if (issues.size) toast(`${issues.size} saved model${issues.size > 1 ? 's' : ''} could not be loaded. Open Fighter Studio to repair.`, 5000);
 }

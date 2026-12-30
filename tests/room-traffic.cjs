@@ -10,6 +10,7 @@ const Turn=require('node-turn'),assert=require('node:assert/strict');
     const page=await b.newPage();
     await page.goto('http://127.0.0.1:8951/tests/net.html');
     const result=await page.evaluate(async()=>{
+      const {playtest}=await import('../src/net/playtest.js');
       const {directRoom,invite}=await import('../src/net/direct.js');
       const options={host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{
         iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}};
@@ -19,6 +20,7 @@ const Turn=require('node-turn'),assert=require('node:assert/strict');
       };
       const code=invite(),host=await directRoom(code,true,options);
       const guests=await Promise.all(Array.from({length:4},()=>directRoom(code,false,options)));
+      const report=playtest(host,true),clients=guests.map(g=>playtest(g,false));
       const rejected=await directRoom(code,false,options).then(()=>false,e=>e.message.includes('Room full'));
       const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
       // Count actual deliveries separately from sampled states. Each guest keeps
@@ -41,6 +43,8 @@ const Turn=require('node-turn'),assert=require('node:assert/strict');
       });
       const payload='x'.repeat(3600),received=[0,0,0,0],last=[0,0,0,0];
       for(let q=1;q<=300;q++){
+        report.frame(1/30);
+        clients.forEach((client,i)=>client.frame(1/(30+i)));
         await host.presence({mms:{q,payload}});
         guests.forEach((g,i)=>{
           g.presence({mmi:{match:1,q,mx:Math.sin(q+i),mz:Math.cos(q+i)}});
@@ -52,10 +56,23 @@ const Turn=require('node-turn'),assert=require('node:assert/strict');
       await wait(500);
       const inputs=host.peers().filter(p=>!p.isMe).map(p=>p.presence.mmi?.q);
       const snapshots=guests.map(g=>g.peers().find(p=>!p.isMe).presence.mms?.q);
+      // Exercise the same report panel and export action the host sees.
+      const panel=report.panel();document.body.append(panel);panel.open=true;
+      await wait(150);
+      const rows=report.rows();
+      if(panel.querySelectorAll('tbody tr').length!==5)throw Error('Report rows missing');
       await Promise.all([...guests,host].map(r=>r.leave()));
-      return {rejected,inputs,snapshots,sent,delivered,sampled:received};
+      return {rows,rejected,inputs,snapshots,sent,delivered,sampled:received};
     });
     console.log({...result,sent:result.sent.map(a=>a.length),delivered:result.delivered.map(a=>a.length)});
+    const download=page.waitForEvent('download');
+    await page.getByText('Export report').click();
+    const file=await (await download).path();
+    const report=JSON.parse(require('node:fs').readFileSync(file,'utf8'));
+    assert.deepEqual(report.players,result.rows);
+    assert.equal(report.players.length,5);
+    assert(report.players.every(p=>p.samples>=8 && p.pingMs!==null));
+    assert.deepEqual(report.players.map(p=>p.fps).sort(),[30,30,31,32,33]);
     assert(result.rejected);
     for(const list of [result.inputs,result.snapshots])assert.deepEqual(list,[300,300,300,300]);
     assert.deepEqual(result.delivered,result.sent);

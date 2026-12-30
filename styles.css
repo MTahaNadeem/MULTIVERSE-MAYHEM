@@ -258,3 +258,10 @@ input[type=text], input[type=number], input[type=search], select, textarea { bac
 @keyframes roomPulse{to{opacity:.24}}
 @media(prefers-reduced-motion:reduce){.room-entry[aria-busy] [role=status]:before{animation:none}}
 @media(max-height:650px){.room-screen{padding-block:12px}.room-entry{gap:8px;padding:14px 22px}.room-entry input{padding:8px}.room-entry .join-line{padding-top:8px}.room-entry small{font-size:12px}.room-entry h2{font-size:34px}}
+.playtest summary{cursor:pointer;color:var(--gold);font:600 20px var(--ui)}
+.test-table{overflow-x:auto}
+.test-table table{width:100%;text-align:right;border-collapse:collapse;font:500 16px var(--ui);font-variant-numeric:tabular-nums}
+.test-table :is(td,th){padding:8px 6px;border-bottom:1px solid #ffffff24;white-space:nowrap}
+.test-table th{color:var(--gold)}
+.test-table tr>:first-child{text-align:left}
+.playtest .btn{margin-top:12px}
