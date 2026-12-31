@@ -119,12 +119,13 @@ export class App {
       else if (this.session) {
         if (this.mode === 'live' && this.input.anyPause(inp) && !this.pauseSeen) this.togglePause();
         this.pauseSeen = false;
-        this.session.tick(dt, inp);
+        if(this.net && (this.mode==='live'||this.mode==='online'))this.net.report?.frame(elapsed);
+        this.session.tick(this.net?Math.min(.1,Math.max(0,elapsed)):dt, inp);
         g.setTransform(this.hudDpr, 0, 0, this.hudDpr, 0, 0);
         // the match may have finished inside tick(), which puts the results up and lets go of the session
         if (this.session) this.session.drawHud(g, this.W, this.H, { hideHud: this.mode === 'attract' }); else g.clearRect(0, 0, this.W, this.H);
       } else if (this.mode !== 'studio') { this.view.frame(dt); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.hudCanvas.width, this.hudCanvas.height); }
-      if (this.net?.role !== 'client' && this.net?.tick) this.net.tick(dt, inp);
+      if (this.net?.role === 'host' && !this.session) this.net.tick(dt, inp);
       if (this.screenTick) this.screenTick(dt);
       this.audio.update(dt, this.view.camera.position, this.session ? this.view.director.look : this.view.stage?.cam.target || this.view.camera.position);
       if (this.settings.quality === 'auto' && !document.hidden && !this.recorder) this.view.adapt(elapsed, cap);
@@ -329,7 +330,7 @@ export class App {
     if(!cfg.remote)cfg.settings.looks=cfg.slots.map((_,i)=>i===humans[0]?card(career()):null);
     this.session = new Session({
       slots: cfg.slots, settings: { introTime: 2.9 + n * (n > 2 ? 1.1 : 1.6), ...cfg.settings }, view: this.view, audio: this.audio, devices: cfg.devices,
-      hudSettings: this.hudSettings(), remoteInput: cfg.remoteInput, onSimEvent: cfg.onSimEvent, playerLabels: cfg.playerLabels,
+      hudSettings: this.hudSettings(), beforeDraw: cfg.remote ? ()=>this.net?.tick() : null, remoteInput: cfg.remoteInput, onSimEvent: cfg.onSimEvent, playerLabels: cfg.playerLabels,
       playerCam: humans.length > 0 && cam !== 'cinematic', follow, followDev: follow >= 0 ? cfg.devices[follow] : null,
       onEnd: (r) => this.onMatchEnd(r, cfg),
     });
@@ -517,7 +518,7 @@ export class App {
         h('div', {}, h('p', { class: 'label' }, 'Mouse / stick sensitivity'), chips([[0.5, 'Low'], [1, 'Normal'], [1.6, 'High'], [2.4, 'Very high']], S.mouseSens ?? 1, (v) => { S.mouseSens = v; save(); })),
         h('div', {}, h('p', { class: 'label' }, 'Field of view'), chips([[48, 'Narrow'], [55, 'Normal'], [64, 'Wide'], [72, 'Very wide']], S.fov ?? 55, (v) => { S.fov = v; save(); })),
         h('div', {}, h('p', { class: 'label' }, 'Camera shake'), chips([[0, 'Off'], [0.5, 'Low'], [1, 'Full']], S.shake, (v) => { S.shake = v; save(); })),),
-      h('div', { class: 'panel grid' }, vol('master', 'Master'), CHANNELS.map(([k, l]) => vol(k, l))),
+      h('div', { class: 'panel grid' }, vol('master', 'Master'), CHANNELS.map(([k, l]) => vol(k, l)), h('button',{class:'btn',onclick:()=>this.audio.announce('ready')},'Test announcer')),
       h('div', { class: 'panel' }, h('h3', {}, 'Controls'),
         h('p', {}, h('b', {}, 'Keyboard: '), this.input.help('kbA', false)), h('p', {}, h('b', {}, 'Xbox controller: '), this.input.help('pad')),
         h('p', { class: 'sub' }, 'Esc pauses. With one player the camera follows from behind; with several on one screen it shows everyone.')),

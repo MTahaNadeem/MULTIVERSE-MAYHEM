@@ -104,6 +104,7 @@ export class ClientSession {
       if (this.audio) { this.audio.onEvent(e, (x, z) => this.pan(x, z)); if (e.type === 'explosion' && e.sub === 'lightning') this.audio.thunder(); }
     }
     if (this.audio) this.audio.syncBeams(snap);
+    this.audio?.dialogue?.(this.dialogue.lines,snap.t);
   }
   pan(x, z) { const p = this.view.project(x, 1, z); return p ? Math.max(-0.8, Math.min(0.8, (p.x / this.view.size.w) * 2 - 1)) : 0; }
   tick(dt) {
