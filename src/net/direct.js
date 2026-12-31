@@ -2,10 +2,11 @@ import { card } from '../game/career.js';
 // A star of WebRTC data channels. Only the host runs physics. Signaling sees
 // a derived peer ID, while the invite itself travels inside the data channel.
 export const invite = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), n => 'abcdefghijkmnpqrstuvwxyz23456789'[n & 31]).join('');
-export async function directRoom(name, hosting, options = {}) {
+export async function directRoom(name, hosting, options = {}, {signal,progress} = {}) {
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(name)));
-  const target = 'valley19-' + Array.from(hash.slice(0,16), n=>n.toString(16).padStart(2,'0')).join('');
+  const target = 'valley20-' + Array.from(hash.slice(0,16), n=>n.toString(16).padStart(2,'0')).join('');
   const id = hosting ? target : 'p-' + invite();
+  if(signal?.aborted)throw Error("Cancelled");
   const peer = new Peer(id, options);
   const users = new Map(), links = new Map(), listeners = new Set();
   const me = {peer:id, isMe:true, sameTab:true, presence:{}};
@@ -13,17 +14,37 @@ export async function directRoom(name, hosting, options = {}) {
   let closed=false, joined=false, timer, heartbeat, retry, deadline=0, ticket, dialing=false;
   const seats=new Map();
   const grace=30000;
+  let attempts=0, pending, recoveryTimer;
+  const cancel=()=>fail('Cancelled');
+  function fail(msg){
+    if(closed)return;
+    if(!joined)rejectJoin(Error(msg));
+    else room.onClose?.(msg);
+    room.leave();
+  }
+  let rejectJoin;
   function release(key){
     clearTimeout(seats.get(key)?.expiry);
     seats.delete(key);users.delete(key);notify();
   }
   const notify=()=>listeners.forEach(fn=>fn());
   const send=(c,data)=>{
-    if(!c.open) return;
-    if(data.mms && (c.dataChannel?.bufferedAmount>24000 || c.bufferSize>2)) return;
+    if(closed||!c.open)return;
+    // A busy link gets just the latest state as soon as it drains. Never let
+    // queued frames delay control traffic or leak into the next bout.
+    if('mms' in data){
+      clearTimeout(c.flushState);
+      if(data.mms && (c.dataChannel?.bufferedAmount>24000 || c.bufferSize>2)){
+        c.flushState=setTimeout(()=>{
+          if(links.get(c.peer)===c && me.presence.mms===data.mms)send(c,data);
+        },16);
+        return;
+      }
+    }
     try { c.send(data); } catch { c.close(); }
   };
   const room={
+    offlineCount(){return hosting?seats.size-links.size:0},
     releaseOffline(){
       for(const key of seats.keys())if(!links.has(key))release(key);
     },
@@ -35,52 +56,66 @@ export async function directRoom(name, hosting, options = {}) {
       links.forEach(c=>send(c,patch));
     },
     async leave(){if(closed)return;closed=true;clearTimeout(timer);clearInterval(heartbeat);clearTimeout(retry);
+      signal?.removeEventListener("abort",cancel);clearTimeout(recoveryTimer);pending?.retire();
       seats.forEach(s=>clearTimeout(s.expiry));seats.clear();listeners.clear();links.clear();peer.destroy()}
   };
   return new Promise((resolve,reject)=>{
-    function fail(msg){
-      if(closed)return;
-      if(!joined)reject(Error(msg));
-      else room.onClose?.(msg);
-      room.leave();
-    }
+    rejectJoin=reject;
+    signal?.addEventListener('abort',cancel,{once:true});
     function ready(){
-      joined=true;clearTimeout(timer);
+      joined=true;clearTimeout(timer);signal?.removeEventListener('abort',cancel);
       heartbeat=setInterval(()=>{
         for(const c of links.values()){
-          if(performance.now()-c.lastSeen>9000){c.retire();continue}
+          // A single long rendering task can delay both timers and incoming
+          // messages. Probe again before closing a potentially healthy link.
+          if(performance.now()-c.lastSeen>9000){
+            if(c.probedAt===c.lastSeen){c.retire();continue}
+            c.probedAt=c.lastSeen;
+          }
           send(c,{ping:performance.now()});
         }
       },2000);
       resolve(room);
     }
     function retryGuest(){
-      if(closed||hosting||!joined||retry||links.size)return;
+      if(closed||hosting||retry||links.size)return;
+      if(!joined){
+        if(attempts>=3)return fail('Could not reach the host after 3 attempts. Check the code and network, then try again.');
+        progress?.('Retrying connection · Attempt '+(attempts+1)+' of 3');
+        retry=setTimeout(()=>{retry=null;dial()},600*Math.max(1,attempts));
+        return;
+      }
       if(!deadline){
         deadline=performance.now()+grace;
+        recoveryTimer=setTimeout(()=>fail('Reconnection expired. Rejoin from the lobby.'),grace);
         room.onStatus?.('Connection lost. Reconnecting for up to 30 seconds…');
       }
       if(performance.now()>=deadline)return fail('Could not reconnect. Rejoin from the lobby.');
-      retry=setTimeout(()=>{retry=null;dial()},1200);
+      retry=setTimeout(()=>{retry=null;dial()},500);
     }
     function dial(){
       if(closed||dialing||links.size)return;
       if(peer.disconnected)return retryGuest();
-      dialing=true;
+      dialing=true;attempts++;
       try{wire(peer.connect(target,{serialization:'json',reliable:true}))}
       catch{dialing=false;retryGuest()}
     }
-    timer=setTimeout(()=>fail('No connection. Check the code, firewall or try a different network.'),22000);
+    timer=setTimeout(()=>fail('No connection. Check the code, firewall or try a different network.'),30000);
     peer.on('error',e=>{
-      if(!joined&&e.type==='peer-unavailable')fail('Room not found. Check the invite and whether the host is online.');
+      if(closed)return;
+      if(!hosting && !peer.destroyed && ['peer-unavailable','webrtc','network','socket-error'].includes(e.type)){
+        if(pending)pending.retire();
+        else retryGuest();
+      }
       else if(!joined || peer.destroyed)fail('Room service unavailable. Check your connection and retry.');
     });
     peer.on('disconnected',()=>{if(!closed&&!peer.destroyed)setTimeout(()=>{if(!closed&&peer.disconnected&&!peer.destroyed)peer.reconnect()},1400)});
     const wire=c=>{
       let accepted=false, retired=false;
       c.retire=()=>{drop();c.close()};
-      const expires=setTimeout(()=>{if(!accepted)c.retire()},joined?4500:15000);
-      c.on('open',()=>{if(!hosting)send(c,{invite:name,ticket})});
+      if(!hosting)pending=c;
+      const expires=setTimeout(()=>{if(!accepted)c.retire()},hosting?15000:joined?6000:8000);
+      c.on('open',()=>{if(!hosting&&!closed&&!retired)send(c,{invite:name,ticket})});
       c.on('data',packet=>{
         if(!packet||typeof packet!=='object'||closed||retired)return;
         c.lastSeen=performance.now();
@@ -100,9 +135,15 @@ export async function directRoom(name, hosting, options = {}) {
               room.onStatus?.('Player reconnected.');
             }else seats.set(c.peer,{ticket:invite()+invite()});
           }else if(!packet.welcome){fail(packet.error||'Could not enter the room.');return}
-          clearTimeout(expires);accepted=true;links.set(c.peer,c);users.set(c.peer,{peer:c.peer,presence:{}});
-          if(hosting){send(c,{welcome:true,ticket:seats.get(c.peer).ticket,mmh:me.presence.mmh});return}
-          dialing=false;ticket=packet.ticket;
+          clearTimeout(expires);accepted=true;links.set(c.peer,c);
+          if(!hosting||!users.has(c.peer))users.set(c.peer,{peer:c.peer,presence:{}});
+          users.get(c.peer).offline=false;
+          if(hosting){
+            send(c,{welcome:true,ticket:seats.get(c.peer).ticket,mmh:me.presence.mmh});
+            if(me.presence.mms?.n===me.presence.mmh?.n && me.presence.mms)send(c,{mms:me.presence.mms});
+            return;
+          }
+          pending=null;dialing=false;ticket=packet.ticket;clearTimeout(recoveryTimer);
           if(!joined)ready();
           else {
             deadline=0;
@@ -129,12 +170,12 @@ export async function directRoom(name, hosting, options = {}) {
         }
       });
       function drop(){
-        clearTimeout(expires);
+        clearTimeout(expires);clearTimeout(c.flushState);
         if(retired||closed)return;
         retired=true;
         if(!hosting){
-          dialing=false;
-          if(!joined)return fail('Connection to the host closed.');
+          pending=null;dialing=false;
+          if(!joined)return retryGuest();
           links.delete(target);
           users.get(target).presence.mms=null;
           return retryGuest();
@@ -143,13 +184,16 @@ export async function directRoom(name, hosting, options = {}) {
         links.delete(c.peer);
         const user=users.get(c.peer);
         user.presence.mmi=null;
-        if(me.presence.mmh?.st!=='play')return release(c.peer);
+        // A connection can drop between the results and the next bout.
+        // Keep the same identity and assignment until the ticket expires.
+        user.offline=true;
+        notify();
         room.onStatus?.('Player disconnected. Holding their seat for 30 seconds.');
         seats.get(c.peer).expiry=setTimeout(()=>release(c.peer),grace);
       }
       c.on('close',drop);c.on('error',drop);
     };
     peer.on('connection',c=>hosting?wire(c):c.close());
-    peer.on('open',()=>{if(joined)return;if(hosting)ready();else dial()});
+    peer.on('open',()=>{if(closed||joined)return;if(hosting)ready();else if(!retry)dial()});
   });
 }

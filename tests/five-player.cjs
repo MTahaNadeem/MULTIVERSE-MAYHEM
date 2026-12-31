@@ -1,22 +1,34 @@
 const Turn=require('node-turn');new Turn({listeningIps:['127.0.0.1'],relayIps:['127.0.0.1'],authMech:'long-term',credentials:{local:'test'}}).start();
 const {PeerServer}=require('peer'),{chromium}=require('playwright'),assert=require('assert');
-(async()=>{PeerServer({port:9345,path:'/games'});let b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--allow-loopback-in-peer-connection','--disable-features=WebRtcHideLocalIpsWithMdns','--enable-unsafe-swiftshader']});try{
+(async()=>{PeerServer({port:9345,path:'/games'});let b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--allow-loopback-in-peer-connection','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-features=WebRtcHideLocalIpsWithMdns','--enable-unsafe-swiftshader']});try{
 const run=async i=>{
-let p=await b.newPage({viewport:{width:800,height:500}});p.setDefaultTimeout(150000);p.on('pageerror',e=>console.log('error',e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});p.on('request',r=>{if(/^http/.test(r.url()))console.log('external',r.url())})
+let p=await b.newPage({viewport:{width:800,height:500}});
+const wait=p.waitForFunction.bind(p);
+p.waitForFunction=(f,arg,opts)=>wait(f,arg,{polling:60,...opts});p.setDefaultTimeout(150000);p.on('pageerror',e=>console.log('error',e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});p.on('request',r=>{if(/^http/.test(r.url()))console.log('external',r.url())})
 await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));let a;Object.defineProperty(window,'__app',{configurable:true,get:()=>a,set:x=>{a=x;window.step=a.frame.bind(a);a.frame=()=>{};window.app=a}})})
 await p.addInitScript(i=>localStorage.setItem('mm.career.1',JSON.stringify({
  v:1,xp:800,avatar:i,color:i,pose:i%4,gear:2,heroes:{},history:[],seen:[]
 })),i);
-await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-1.9.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
-await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}};app.settings.nick='Hero'+i;document.querySelectorAll('.nav')[1].click()},i);
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.0.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}
+  connect(...args){
+    window.dials=(window.dials||0)+1;
+    // Force the first guest handshake to stall without touching the host.
+    if(i===1&&window.dials===1)return {on(){},close(){}};
+    return super.connect(...args);
+  }};app.settings.nick='Hero'+i;document.querySelectorAll('.nav')[1].click()},i);
 await p.waitForSelector('.room-entry');console.log('UI ready',i);return p}
 let h=await run(0),g=await run(1);
 const full=!!process.env.FULL;
 const extra=[];
 if(full)for(let i=2;i<5;i++)extra.push(await run(i));
 await h.evaluate(()=>document.querySelector('.room-entry .hot').click());await h.waitForFunction(()=>app.net?.code);let code=await h.evaluate(()=>app.net.code);console.log('host ready')
-await g.evaluate(code=>{document.querySelector('.join-line input').value=code;document.querySelector('.join-line button').click()},code)
-await g.waitForFunction(()=>app.net?.meta);console.log('guest ready')
+await g.locator('.join-line input').fill(code);
+assert.equal(await g.locator('.join-line input').inputValue(),code.toUpperCase().match(/.{4}/g).join(' '));
+await g.locator('.join-line input').press('Enter');
+await g.waitForFunction(()=>app.net?.meta,null,{timeout:35000});
+assert.equal(await g.evaluate(()=>window.dials),2);
+console.log('Guest recovered from a stalled first handshake')
 let tabs=[];
 for(const p of extra){
   await p.evaluate(code=>{document.querySelector('.join-line input').value=code;document.querySelector('.join-line button').click()},code);
@@ -25,11 +37,25 @@ for(const p of extra){
   console.log('Guest ready',extra.indexOf(p)+2);
 }
 if(!full)for(let i=2;i<5;i++){let p=await b.newPage();tabs.push(p);await p.goto('http://127.0.0.1:8951/tests/net.html');await p.evaluate(async({i,code})=>{let {directRoom}=await import('../src/net/direct.js');window.room=await directRoom('mm-'+code,false,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});await room.presence({mmp:{name:'P'+i,pick:['','','thor','naruto','spider-man'][i]}})},{i,code})}
+for (const [i,page] of [h,g,...extra].entries()){
+  page.on('console',m=>{if(m.text().startsWith('Room event'))console.log(i,m.text())});
+  await page.evaluate(()=>{
+    const original=app.net.room.onStatus;
+    app.net.room.onStatus=msg=>{console.log('Room event',msg);original(msg)};
+  });
+}
 await h.waitForFunction(()=>app.net.cfg.slots.every(s=>s.who!=='a'));console.log('all seated');
 for(const page of [h,g,...extra]){
   await page.waitForFunction(()=>Number.isFinite(app.net.room.rtt),null,{timeout:12000});
   console.log('Local ping',await page.evaluate(()=>app.net.room.rtt));
 }
+// Recover in the lobby before a series, including the original assignment.
+const seats=await h.evaluate(()=>app.net.cfg.slots.map(s=>s.who));
+await g.evaluate(()=>Object.values(testPeer.connections).flat().find(c=>c.open).close());
+await h.waitForFunction(()=>app.net.room.offlineCount()===1,null,{timeout:8000});
+await h.waitForFunction(()=>app.net.room.offlineCount()===0&&app.net.room.peers().length===5,null,{timeout:30000});
+assert.deepEqual(await h.evaluate(()=>app.net.cfg.slots.map(s=>s.who)),seats);
+console.log('Lobby seat restored');
 if(process.env.MODES){
 const {PRIVATE}=await import('../src/net/modes.js');
 for(const [format,rule] of Object.entries(PRIVATE)){
@@ -39,7 +65,13 @@ for(const [format,rule] of Object.entries(PRIVATE)){
     const controls=document.querySelectorAll('.custom-rules select');
     ['1.5','2','60'].forEach((v,i)=>{controls[i].value=v;controls[i].dispatchEvent(new Event('change'))});
   });
-  await g.waitForFunction(k=>app.net.meta.cfg.format===k,format,{timeout:10000});
+  try {
+    await Promise.all([g,...extra].map(page=>page.waitForFunction(k=>app.net.meta.cfg.format===k,format,{timeout:32000})));
+    await h.waitForFunction(()=>app.net.room.offlineCount()===0,null,{timeout:32000});
+  }catch(error){
+    for(const page of [h,g,...extra])console.log(await page.evaluate(()=>[app.net?.meta?.cfg.format,app.net?.room.peers().length,app.net?.room.rtt,window.dials]));
+    throw error;
+  }
   await h.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Start match').click());
   let count=0;
   do{
@@ -156,8 +188,18 @@ await h.evaluate(()=>[...document.querySelectorAll('.chip')].find(b=>b.textConte
 await h.evaluate(()=>[...document.querySelectorAll('.chip')].find(b=>b.textContent==='Frost Peak').click());await g.waitForFunction(()=>app.net.meta.cfg.arena==='summit');
 await h.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent==='Start match').click());await h.waitForFunction(()=>app.mode==='live');await g.waitForFunction(()=>app.mode==='online')
 await h.evaluate(()=>{let s=app.session;for(let i=0;i<655;i++){let ev=s.simStep();s.push(s.match.snapshot(),ev)}app.net.tick()});
-await g.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mms));
-await g.waitForFunction(()=>app.view.fighters.filter(Boolean).length===5);
+// The test disables requestAnimationFrame. Keep publishing the host's
+// current state during the arena transition, as the real match loop does.
+await h.evaluate(()=>window.publishTimer=setInterval(()=>app.net.tick(),34));
+try {
+  await g.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mms?.n===app.net.n),null,{timeout:12000,polling:100});
+} finally {
+  console.log('Guest states',await Promise.all([g,...extra].map(p=>p.evaluate(()=>[app.net?.n,app.net?.room.peers().find(x=>!x.isMe)?.presence.mms?.n,app.net?.view,window.dials,app.net?.room.rtt]))));
+  console.log('Frost Peak snapshot stats',await h.evaluate(()=>{
+    clearInterval(window.publishTimer);return [app.net.matchNo,app.net.host.stats,app.net.room.peers().length];
+  }));
+}
+await g.waitForFunction(()=>app.view.fighters.filter(Boolean).length===5,null,{polling:100,timeout:15000});
 console.log(await g.evaluate(()=>{app.net.tick(.03,{kbA:{x:1,y:0,held:49152,pressed:0,lx:0,ly:0}});app.view.director.update(.03,app.session.snap,app.view.ctx);app.session.drawHud(app.g,app.W,app.H);return [app.session.snap.f.length,app.view.fighters.map(f=>f.ch.asset.label),app.view.director.follow]}))
 await h.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mmi));await h.evaluate(()=>app.net.host.inputFor(1));await g.keyboard.down('w');await g.keyboard.down('Space');await g.keyboard.down('Numpad4');await g.evaluate(()=>app.net.tick(.02,app.input.poll()));
 await h.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mmi?.h & 16384),null,{timeout:5000});const input=await h.evaluate(()=>app.net.host.inputFor(1));console.log('keyboard',input);assert(input.pressed&16384);assert(input.pressed&1);assert(Math.hypot(input.mx,input.mz)>.8);assert.equal(await g.evaluate(()=>app.session.snap.f.length),5); assert.equal(await g.evaluate(()=>app.view.arena.field.id),"summit");await g.evaluate(()=>{window.oldLink=Object.values(testPeer.connections).flat().find(c=>c.open);oldLink.close()});

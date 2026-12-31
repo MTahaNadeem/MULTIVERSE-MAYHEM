@@ -41,9 +41,10 @@ export async function onlineScreen(app) {
   leaveNet(app);
   app.startAttract();
   app.view.stage.frameShot('settings', .8);
-  const back = h('button', { class:'btn ghost small', onclick:()=>app.home() }, '← Back');
-  const nick = h('input',{type:'text',maxlength:20,value:app.settings.nick||'',placeholder:'Player name'});
-  const code = h('input',{type:'text',maxlength:20,placeholder:'XXXX XXXX XXXX',autocomplete:'off',spellcheck:'false'});
+  let request;
+  const back = h('button', { class:'btn ghost small', onclick:()=>{request?.abort();app.home()} }, '← Back');
+  const nick = h('input',{type:'text',maxlength:20,value:career().name||app.settings.nick||'',placeholder:'Player name'});
+  const code = h('input',{type:'text',maxlength:20,'aria-label':'Invite code',placeholder:'XXXX XXXX XXXX',autocomplete:'off',spellcheck:'false'});
   const status = h('p',{class:'sub',role:'status'},'Everyone opens the same game file. Keep the host tab active.');
   const create = h('button',{class:'btn hot',onclick:()=>connect(true)},'Create room');
   const join = h('button',{class:'btn',onclick:()=>connect(false)},'Join room');
@@ -52,6 +53,10 @@ export async function onlineScreen(app) {
     h('div',{class:'join-line'},field('Have a room code?',code),join),status,
     h('small',{},'PeerJS connects the players. Share your code only with friends. Your game files stay on your laptop.'));
   app.show(h('div',{class:'screen room-screen'},back,body));
+  code.oninput=()=>{
+    code.value=(code.value.toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,12).match(/.{1,4}/g)||[]).join(' ');
+    status.textContent=code.value.length===14?'Code ready · Press Enter to join':'Enter the 12 characters from your host.';
+  };
   code.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();join.click()}};
   async function connect(host){
     if(join.disabled)return;
@@ -60,14 +65,23 @@ export async function onlineScreen(app) {
     const name=cleanName(nick.value);app.settings.nick=name;save({...career(),name});store.saveSettings(app.settings);
     create.disabled=join.disabled=true;status.textContent=host?'Creating your room…':'Connecting to the host…';
     try{
-      const room=await directRoom('mm-'+key,host);
+      request=new AbortController();
+      code.disabled=nick.disabled=true;
+      body.setAttribute('aria-busy','true');
+      const room=await directRoom('mm-'+key,host,{},{
+        signal:request.signal, progress:message=>{status.textContent=message}
+      });
       if(!body.isConnected){room.leave();return}
       room.onStatus=message=>{if(app.net?.room===room)toast(message,4000)};
-      room.onPing=ms=>{const el=document.getElementById("room-ping");if(el)el.textContent=ms+" ms"};
+      room.onPing=ms=>{const el=document.getElementById("room-ping");if(el){el.textContent=ms+' ms';el.dataset.slow=ms>180?'yes':'no'}};
       room.onClose=message=>{if(app.net?.room!==room)return;leaveNet(app);app.endSession();onlineScreen(app);toast(message,5500)};
       if(host)hostGame(app,room,key,name);else joinGame(app,room,key,name);
-    } catch(e){status.textContent=e.message;create.disabled=join.disabled=false}
+    } catch(e){status.textContent=e.message;body.removeAttribute('aria-busy');code.disabled=nick.disabled=create.disabled=join.disabled=false}
   }
+}
+function connectionBadge(net) {
+  return h('span',{class:'connection-badge',id:'room-ping'},
+    Number.isFinite(net.room.rtt)?net.room.rtt+' ms':net.role==='host'?'Room open':'Connected');
 }
 function hostGame(app, room, code, nick) {
   const net = app.net = { role: 'host', room, code, nick, matchNo: 0, view: 'lobby', sig: '', cfg: { arena:app.settings.field||'valley', format: 'ffa5', health:1,damage:1,seconds:90, heroes: 5, mode: 'balanced', bestOf: 3, slots: [] } };
@@ -88,7 +102,7 @@ function fitHostSlots(net) {
   c.slots = teams.map((t, i) => ({ team: t, id: old[i]?.id || (free.shift() || roomRoster()[i % roomRoster().length]).id, who: old[i]?.who || 'a', difficulty: F.boss && i === teams.length - 1 ? 'hard' : old[i]?.difficulty || 'normal' }));
   if (F.boss) c.slots[c.slots.length - 1].who = 'a';
 }
-const playersOf = (net) => net.room.peers().filter((p) => !p.isMe && p.kind !== 'agent' && p.presence?.mmp && typeof p.presence.mmp === 'object').map((p) => ({ peer: p.peer, card:card(p.presence.mmp.card), name: cleanName(p.presence.mmp.name), pick: fighter(p.presence.mmp.pick)?.id || null, guest: p.guest }));
+const playersOf = (net) => net.room.peers().filter((p) => !p.isMe && p.kind !== 'agent' && p.presence?.mmp && typeof p.presence.mmp === 'object').map((p) => ({ peer: p.peer, card:card(p.presence.mmp.card), name: cleanName(p.presence.mmp.name), pick: fighter(p.presence.mmp.pick)?.id || null, guest: p.guest, offline: p.offline }));
 
 function assign(net) {
   const ps = playersOf(net), live = new Set(ps.map((p) => p.peer)), F = FORMATS[net.cfg.format];
@@ -142,10 +156,11 @@ function hostLobby(app) {
       field('Controlled by', select(whoOptions(i), s.who, (v) => { for (const o of c.slots) if (o !== s && o.who === v && v !== 'a') o.who = 'a'; s.who = v; rerender(); })));
   };
   app.show(h('div', { class: 'screen' },
-    h('div', { class: 'top' }, h('button', { class: 'btn ghost small', onclick: () => { leaveNet(app); onlineScreen(app); } }, '← Leave'), h('h2', {}, 'Hosting'), h('div', { class: 'grow' })),
-    h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Invite code   ·   '+(ps.length+1)+' / 5 online'), h('h2', { class: 'winner', style: { letterSpacing: '6px' } }, net.code.toUpperCase().match(/.{4}/g).join(' ')),
+    h('div', { class: 'top' }, h('button', { class: 'btn ghost small', onclick: () => { leaveNet(app); onlineScreen(app); } }, '← Leave'), h('h2', {}, 'Hosting'),connectionBadge(net), h('div', { class: 'grow' })),
+    h('div', { class: 'panel' }, h('p', { class: 'label' }, 'Invite code   ·   '+(ps.filter(p=>!p.offline).length+1)+' / 5 online'), h('h2', { class: 'winner', style: { letterSpacing: '6px' } }, net.code.toUpperCase().match(/.{4}/g).join(' ')),
       h('button',{class:'btn small',onclick:async()=>{try{await navigator.clipboard.writeText(net.code.toUpperCase());toast('Room code copied')}catch{toast('Select the code above to copy it.')}}},'Copy code'),
-      h('p', { class: 'sub' }, ps.length ? `In the room: you, ${ps.map((p) => p.name).join(', ')}` : 'Waiting for players… They open this game, choose Private multiplayer and enter the code.')),
+      h('p', { class: 'sub' }, ps.length ? `In the room: you, ${ps.map((p) => p.name+(p.offline?' (reconnecting)':'')).join(', ')}` : 'Waiting for players… They open this game, choose Private multiplayer and enter the code.'),
+      net.room.offlineCount()?h('button',{class:'btn small',onclick:()=>net.room.releaseOffline()},'Release offline seats'):null),
     h('div', { class: 'panel' }, h('p',{class:'label'},'Arena'),chips(ARENAS.filter(a=>a.ready).map(a=>[a.id,a.name]),c.arena,v=>{c.arena=v;publishMeta(net);app.audio.ui('switch')}),h('p', { class: 'label',style:{marginTop:'16px'} }, 'Format'),
       chips(ONLINE_FORMATS.map((k) => [k, FORMATS[k].label]), c.format, (v) => { c.format = v; fitHostSlots(net); rerender(); }),
       F.help?h('p',{class:'sub'},F.help):null,
@@ -166,6 +181,7 @@ function hostLobby(app) {
 
 function startHostMatch(app) {
   const net = app.net, c = net.cfg, F = FORMATS[c.format], hc = F.handicap ? F.handicap(c.heroes) : {};
+  if(net.room.offlineCount()){toast('Wait for reconnecting friends or release their seats.');return}
   if (playersOf(net).some(p=>!c.slots.some(s=>s.who===p.peer))) { toast('Choose a larger format to seat every friend.'); return; }
   const devs = c.slots.filter((s) => s.who.startsWith('h:')).map((s) => s.who);
   if (new Set(devs).size !== devs.length) { toast('Each of your local players needs their own controls.'); return; }
@@ -285,7 +301,7 @@ function clientLobby(app) {
   const names = Object.fromEntries(net.room.peers().map((p) => [p.peer, p.isMe ? 'You' : cleanName(p.presence?.mmp?.name)]));
   const setPick = (id) => { net.pick = id; net.room.presence({ mmp: { card:card(career()), name: net.nick, pick: id } }).catch(() => {}); clientLobby(app); };
   app.show(h('div', { class: 'screen' },
-    h('div', { class: 'top' }, h('button', { class: 'btn ghost small', onclick: () => { leaveNet(app); onlineScreen(app); } }, '← Leave'), h('h2', {}, 'Room ' + net.code.toUpperCase())),
+    h('div', { class: 'top' }, h('button', { class: 'btn ghost small', onclick: () => { leaveNet(app); onlineScreen(app); } }, '← Leave'), h('h2', {}, 'Room ' + net.code.toUpperCase()),connectionBadge(net)),
     h('div', { class: 'panel' }, meta ? h('div', {},
       h('h3',{},FORMATS[meta.cfg.format].label),
       h('p',{class:'sub'},FORMATS[meta.cfg.format].help||''),

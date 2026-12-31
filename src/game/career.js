@@ -1,3 +1,4 @@
+import {openCheckpoint,checkpoint} from './checkpoint.js';
 // One local career. The host reports the outcome, never a replacement save or XP total.
 export const KEY='mm.career.1';
 export const icons=['◆','♛','★','☀','♞','⚡','☯','♜'];
@@ -38,14 +39,42 @@ export function decode(raw){
   return p;
 }
 function validId(id){return typeof id==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(id)&&!Object.hasOwn(Object.prototype,id)}
-let memory;
+let memory, revision=0;
+function mirror(){
+  try {
+    localStorage.setItem(KEY,JSON.stringify(memory));
+    localStorage.setItem(KEY+'.revision',String(revision));
+    return true;
+  }catch{return false}
+}
+export async function restoreCareer(){
+  const backup=await openCheckpoint().catch(()=>null);
+  let local;
+  try {
+    local=decode(JSON.parse(localStorage.getItem(KEY)));
+    revision=number(Number(localStorage.getItem(KEY+'.revision')),9e15);
+  }catch{}
+  if(backup && (!local || backup.revision>revision)){
+    try {
+      memory=decode(backup.profile);
+      revision=backup.revision;
+      mirror();
+      return 'Career recovered from the browser backup.';
+    }catch{}
+  }
+  memory=local||fresh();
+  if(local&&(!backup||revision>backup.revision))save(local);
+  return local||!backup ? '' : 'Could not restore your career. Import a backup.';
+}
 export function career(){
   if(!memory)try{memory=decode(JSON.parse(localStorage.getItem(KEY)))}catch{memory=fresh()}
   return memory;
 }
 export function save(p){
   memory=decode(p);
-  try{localStorage.setItem(KEY,JSON.stringify(memory));return true}catch{return false}
+  revision=Math.max(Date.now(),revision+1);
+  const local=mirror();
+  return checkpoint(memory,revision,local)||local;
 }
 export function award(p,receipt,who){
   if(!receipt||typeof receipt.key!=='string'||receipt.key.length>64||p.seen.includes(receipt.key)||!Array.isArray(receipt.rows))return;
