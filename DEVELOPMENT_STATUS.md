@@ -1,3 +1,19 @@
+# Multiverse Mayhem 2.3 | Private voice chat
+
+All five players need **Multiverse-Mayhem-2.3.html**. Export your career before switching files. See [voice controls](README.md#private-room-voice-chat) and the [five-laptop checklist](README.md#five-laptop-internet-playtest).
+
+Voice is optional. Each player joins separately. Hold V or the on-screen button to speak, or choose open mic. Local mute preferences survive voice reconnects within the room. Joining a new room starts with voice off. Leaving stops microphone capture.
+
+## Verification for 2.3
+
+Five Chromium clients using simulated microphones connected all ten pairs over a local TURN relay. The test measured incoming audio energy while the host spoke and checked silence after key release. It also covered permission denial, individual mute isolation, open mic, self mute, window blur, pointer hold, rejoining voice, reconnecting the game channel, a guest talking to another guest with the host out of voice and microphone shutdown on exit.
+
+Five packaged clients joined voice and completed all 11 private formats in one local rerun. All six cinematic cues, lobby and fight recovery, terrain sync and stale control checks passed. The traffic test delivered 1,200 updates, rejected a sixth player and exported the five-row report. All 26 audio clips decoded.
+
+Two earlier runs timed out. One missed a brief offline state. The other lost two guest links during the transition to Custom Match. The harness now checks the authenticated reconnect count and restored voice links, and repeats state during transitions while the normal frame loop is paused. The cause of the earlier link drops remains unconfirmed. Retest extended matches over the internet.
+
+For the isolated voice test, serve the repository on localhost port 8951 and run `CHROME=/path/to/chromium node tests/voice.cjs` with Playwright, peer and node-turn installed. Use `FULL=1 MODES=1` for the packaged five-player suite. Local relay results cannot establish voice quality or reachability across five home networks.
+
 # Multiverse Mayhem 2.2 | Green Valley performance
 
 All five players need **Multiverse-Mayhem-2.2.html**. Back up your career before switching files. Read the [five-laptop test instructions](README.md#five-laptop-internet-playtest).
@@ -51,7 +67,10 @@ Run `CHROME=/path/to/chromium node tests/sound.cjs` and the network and performa
 | 2.0 | Polished private release | Five local clients passed with reconnects |
 | 2.1 | Audio, rendering and report export | Five local clients and report export passed |
 | 2.2 | Green Valley rendering | Local benchmark and five-endpoint report passed |
-| Next | Five-laptop internet playtest | Report ready, physical test pending |
+| 2.3 | Private voice, push-to-talk and per-listener mute | Five local clients tested with simulated microphones |
+| Next | Five-laptop internet and voice playtest | Physical test pending |
+| 2.4 | Combat and animation polish | Proposed |
+| 2.5 | New arenas and interactive environments | Proposed |
 
 # Multiverse Mayhem 2.0 | Private room release
 

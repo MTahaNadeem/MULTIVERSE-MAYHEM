@@ -1,3 +1,4 @@
+import {voiceChat} from './voice.js';
 import {playtest} from './playtest.js';
 import {career,card,collect,record,save} from '../game/career.js';
 import {standings} from '../ui/career.js';
@@ -76,6 +77,7 @@ export async function onlineScreen(app) {
       room.onStatus=message=>{if(app.net?.room===room)toast(message,4000)};
       room.onPing=ms=>{const el=document.getElementById("room-ping");if(el){el.textContent=ms+' ms';el.dataset.slow=ms>180?'yes':'no'}};
       room.onClose=message=>{if(app.net?.room!==room)return;leaveNet(app);app.endSession();onlineScreen(app);toast(message,5500)};
+      room.voice=voiceChat(room,name);
       if(host)hostGame(app,room,key,name);else joinGame(app,room,key,name);
     } catch(e){status.textContent=e.message;body.removeAttribute('aria-busy');code.disabled=nick.disabled=create.disabled=join.disabled=false}
   }

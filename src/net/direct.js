@@ -4,7 +4,7 @@ import { card } from '../game/career.js';
 export const invite = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), n => 'abcdefghijkmnpqrstuvwxyz23456789'[n & 31]).join('');
 export async function directRoom(name, hosting, options = {}, {signal,progress} = {}) {
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(name)));
-  const target = 'valley22-' + Array.from(hash.slice(0,16), n=>n.toString(16).padStart(2,'0')).join('');
+  const target = 'valley23-' + Array.from(hash.slice(0,16), n=>n.toString(16).padStart(2,'0')).join('');
   const id = hosting ? target : 'p-' + invite();
   if(signal?.aborted)throw Error("Cancelled");
   const peer = new Peer(id, options);
@@ -43,7 +43,35 @@ export async function directRoom(name, hosting, options = {}, {signal,progress} 
     }
     try { c.send(data); } catch { c.close(); }
   };
+  // Only the host admits participants and attributes signaling messages.
+  // No voice packets are stored in presence, snapshots or playtest reports.
+  const members=new Map();
+  function roster(){
+    const list=[...members.values()];
+    links.forEach(c=>send(c,{voiceList:list}));
+    room.voice?.sync(list);
+  }
+  function member(key,entry){
+    if(entry && /^[a-z0-9]{12}$/.test(entry.generation)){
+      members.set(key,{id:key,generation:entry.generation,name:String(entry.name||'Player').slice(0,22)});
+    }else members.delete(key);
+    roster();
+  }
+  function route(from,to,signal){
+    if(!members.has(from)||!members.has(to)||from===to)return;
+    if(to===id)room.voice?.receive(from,signal);
+    else if(links.has(to))send(links.get(to),{voiceFrom:from,signal});
+  }
   const room={
+    voiceId:id, iceConfig:options.config||peer.options?.config,
+    voiceJoin(entry){
+      if(hosting)member(id,entry);
+      else if(links.has(target))send(links.get(target),{voiceJoin:entry});
+    },
+    voiceSend(to,signal){
+      if(hosting)route(id,to,signal);
+      else if(links.has(target))send(links.get(target),{voiceTo:to,signal});
+    },
     offlineCount(){return hosting?seats.size-links.size:0},
     releaseOffline(){
       for(const key of seats.keys())if(!links.has(key))release(key);
@@ -55,7 +83,7 @@ export async function directRoom(name, hosting, options = {}, {signal,progress} 
       Object.assign(me.presence,patch);
       links.forEach(c=>send(c,patch));
     },
-    async leave(){if(closed)return;closed=true;clearTimeout(timer);clearInterval(heartbeat);clearTimeout(retry);
+    async leave(){if(closed)return;closed=true;room.voice?.destroy();clearTimeout(timer);clearInterval(heartbeat);clearTimeout(retry);
       signal?.removeEventListener("abort",cancel);clearTimeout(recoveryTimer);pending?.retire();
       seats.forEach(s=>clearTimeout(s.expiry));seats.clear();listeners.clear();links.clear();peer.destroy()}
   };
@@ -133,6 +161,7 @@ export async function directRoom(name, hosting, options = {}, {signal,progress} 
               const user=users.get(c.peer);user.reconnects=(user.reconnects||0)+1;
               const old=links.get(c.peer);
               links.delete(c.peer);old?.retire();
+              if(members.delete(c.peer))roster();
               room.onStatus?.('Player reconnected.');
             }else seats.set(c.peer,{ticket:invite()+invite()});
           }else if(!packet.welcome){fail(packet.error||'Could not enter the room.');return}
@@ -149,6 +178,7 @@ export async function directRoom(name, hosting, options = {}, {signal,progress} 
           else {
             deadline=0;
             send(c,{mmp:me.presence.mmp});
+            room.voice?.rejoin();
             room.onStatus?.('Reconnected to the host.');
           }
         }
@@ -163,10 +193,14 @@ export async function directRoom(name, hosting, options = {}, {signal,progress} 
         const other=users.get(c.peer)?.presence;
         if(!other)return;
         if(hosting){
+          if('voiceJoin' in packet){member(c.peer,packet.voiceJoin);return}
+          if(packet.voiceTo){route(c.peer,packet.voiceTo,packet.signal);return}
           if(packet.metrics)room.onMetrics?.(c.peer,packet.metrics);
           if(packet.mmp){other.mmp={card:card(packet.mmp.card),name:String(packet.mmp.name||'').slice(0,22),pick:String(packet.mmp.pick||'').slice(0,32)};notify()}
           if('mmi' in packet){other.mmi=packet.mmi;users.get(c.peer).inputAt=performance.now()}
         }else{
+          if(packet.voiceList)room.voice?.sync(packet.voiceList);
+          if(packet.voiceFrom)room.voice?.receive(packet.voiceFrom,packet.signal);
           if(packet.mmh){other.mmh=packet.mmh;notify()}
           if('mms' in packet)other.mms=packet.mms;
         }
@@ -178,12 +212,13 @@ export async function directRoom(name, hosting, options = {}, {signal,progress} 
         if(!hosting){
           pending=null;dialing=false;
           if(!joined)return retryGuest();
-          links.delete(target);
+          links.delete(target);room.voice?.disconnect();
           users.get(target).presence.mms=null;
           return retryGuest();
         }
         if(links.get(c.peer)!==c)return;
         links.delete(c.peer);
+        if(members.delete(c.peer))roster();
         const user=users.get(c.peer);
         user.presence.mmi=null;
         // A connection can drop between the results and the next bout.
@@ -195,6 +230,7 @@ export async function directRoom(name, hosting, options = {}, {signal,progress} 
       }
       c.on('close',drop);c.on('error',drop);
     };
+    peer.on('call',call=>call.close());
     peer.on('connection',c=>hosting?wire(c):c.close());
     peer.on('open',()=>{if(closed||joined)return;if(hosting)ready();else if(!retry)dial()});
   });
