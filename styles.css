@@ -265,3 +265,19 @@ input[type=text], input[type=number], input[type=search], select, textarea { bac
 .test-table th{color:var(--gold)}
 .test-table tr>:first-child{text-align:left}
 .playtest .btn{margin-top:12px}
+
+/* Room voice stays accessible across lobby, fight and results. */
+.room-voice { position:fixed; left:14px; bottom:14px; z-index:1550; color:var(--ink); font:600 16px/1.3 var(--ui); max-width:calc(100vw - 28px); }
+.room-voice summary { display:block; width:max-content; cursor:pointer; border:1px solid var(--gold); border-radius:22px; padding:8px 15px; background:#151a13f5; }
+.room-voice summary::before { content:"●"; color:var(--gold); margin-right:8px; }
+.room-voice.live summary { background:var(--forest); border-color:#a6d489; }
+.room-voice.live summary::before { color:#a6d489; }
+.voice-body { position:absolute; bottom:46px; width:min(290px,90vw); max-height:calc(100dvh - 80px); overflow:auto; padding:15px; background:#141a13fa; border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 30px #0005; }
+.voice-body [role=status],.voice-row small { display:block; font:14px/1.4 var(--body); color:var(--dim); }
+.voice-body button { margin:9px 7px 0 0; border-radius:6px; padding:7px 10px; background:#ffffff12; }
+.voice-body button:hover,.voice-body button:focus-visible { color:var(--gold); }
+.voice-body>button,.voice-controls>button:nth-child(3) { width:100%; text-align:center; color:var(--gold); touch-action:none; user-select:none; }
+.voice-body>button { color:var(--coal); background:var(--gold); }
+.voice-body>button:hover,.voice-body>button:focus-visible { background:var(--ink); color:var(--coal); }
+.voice-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; border-top:1px solid var(--line); padding-top:8px; overflow-wrap:anywhere; }
+.voice-row button { margin:0; flex-shrink:0; }

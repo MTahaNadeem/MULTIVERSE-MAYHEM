@@ -1,6 +1,6 @@
 const Turn=require('node-turn');new Turn({listeningIps:['127.0.0.1'],relayIps:['127.0.0.1'],authMech:'long-term',credentials:{local:'test'}}).start();
 const {PeerServer}=require('peer'),{chromium}=require('playwright'),assert=require('assert');
-(async()=>{PeerServer({port:9345,path:'/games'});let b=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--allow-loopback-in-peer-connection','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-features=WebRtcHideLocalIpsWithMdns','--enable-unsafe-swiftshader']});try{
+(async()=>{PeerServer({port:9345,path:'/games'});let b=await chromium.launch({executablePath:process.env.CHROME,args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--no-sandbox','--allow-loopback-in-peer-connection','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-features=WebRtcHideLocalIpsWithMdns','--enable-unsafe-swiftshader']});try{
 const run=async i=>{
 let p=await b.newPage({viewport:{width:800,height:500}});
 const wait=p.waitForFunction.bind(p);
@@ -9,7 +9,7 @@ await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify(
 await p.addInitScript(i=>localStorage.setItem('mm.career.1',JSON.stringify({
  v:1,xp:800,avatar:i,color:i,pose:i%4,gear:2,heroes:{},history:[],seen:[]
 })),i);
-await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.2.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.3.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
 await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}
   connect(...args){
     window.dials=(window.dials||0)+1;
@@ -45,6 +45,21 @@ for (const [i,page] of [h,g,...extra].entries()){
   });
 }
 await h.waitForFunction(()=>app.net.cfg.slots.every(s=>s.who!=='a'));console.log('all seated');
+if(full){
+  const group=[h,g,...extra];
+  await Promise.all(group.map(async page=>{
+    await page.locator('.room-voice summary').click();
+    await page.getByRole('button',{name:'Join voice',exact:true}).click();
+  }));
+  await Promise.all(group.map(page=>page.waitForFunction(()=>document.querySelectorAll('.voice-row').length===4 &&
+    [...document.querySelectorAll('.voice-row small')].every(x=>x.textContent==='Connected'),null,{timeout:45000})));
+  await h.keyboard.down('v');
+  assert.equal(await h.locator('.room-voice.live').count(),1);
+  await h.keyboard.up('v');
+  assert.equal(await h.locator('.room-voice.live').count(),0);
+  await Promise.all(group.map(page=>page.locator('.room-voice summary').click()));
+  console.log('Five standalone clients joined voice');
+}
 for(const page of [h,g,...extra]){
   await page.waitForFunction(()=>Number.isFinite(app.net.room.rtt),null,{timeout:12000});
   console.log('Local ping',await page.evaluate(()=>app.net.room.rtt));
@@ -52,13 +67,19 @@ for(const page of [h,g,...extra]){
 // Recover in the lobby before a series, including the original assignment.
 const seats=await h.evaluate(()=>app.net.cfg.slots.map(s=>s.who));
 await g.evaluate(()=>Object.values(testPeer.connections).flat().find(c=>c.open).close());
-await h.waitForFunction(()=>app.net.room.offlineCount()===1,null,{timeout:8000});
+// Polling can miss the brief offline interval. Verify a new authenticated
+// connection for the original session before checking the seat assignment.
+const guestId=await g.evaluate(()=>app.net.room.voiceId);
+await h.waitForFunction(id=>app.net.room.peers().some(p=>p.peer===id&&p.reconnects>=1),guestId,{timeout:30000});
+if(full)await g.waitForFunction(()=>document.querySelectorAll('.voice-row small').length===4 &&
+  [...document.querySelectorAll('.voice-row small')].every(x=>x.textContent==='Connected'),null,{timeout:45000});
 await h.waitForFunction(()=>app.net.room.offlineCount()===0&&app.net.room.peers().length===5,null,{timeout:30000});
 assert.deepEqual(await h.evaluate(()=>app.net.cfg.slots.map(s=>s.who)),seats);
 console.log('Lobby seat restored');
 if(process.env.MODES){
 const {PRIVATE}=await import('../src/net/modes.js');
 for(const [format,rule] of Object.entries(PRIVATE)){
+  if(process.env.FORMATS && !process.env.FORMATS.split(',').includes(format))continue;
   console.log('testing',format);
   await h.evaluate(label=>[...document.querySelectorAll('.chip')].find(b=>b.textContent===label).click(),rule.label);
   if(format==='custom')await h.evaluate(()=>{
@@ -82,7 +103,13 @@ for(const [format,rule] of Object.entries(PRIVATE)){
       s.push(m.snapshot(),[]); app.net.host.lastSend=0;app.net.tick();
       return [app.net.matchNo,m.fighters.length,m.settings.rule];
     });
-    await g.waitForFunction(n=>app.net.n===n&&app.net.room.peers().some(x=>x.presence.mms?.n===n),info[0],{timeout:12000});
+    // The frame loop is paused. Repeat state during transitions as in a live
+    // room, including after transport recovery. Stop before injecting cues.
+    await h.evaluate(()=>window.syncTimer=setInterval(()=>app.net.tick(),100));
+    try{
+      await Promise.all([g,...extra].map(p=>p.waitForFunction(n=>app.net.n===n&&
+        app.net.room.peers().some(x=>x.presence.mms?.n===n),info[0],{timeout:32000})));
+    }finally{await h.evaluate(()=>clearInterval(window.syncTimer))}
     const guest=await g.evaluate(()=>{
       app.net.tick(.02,{});
       const s=app.net.client.snap;
@@ -90,7 +117,7 @@ for(const [format,rule] of Object.entries(PRIVATE)){
     });
     if(format==='custom')assert.deepEqual(await h.evaluate(()=>[app.session.match.fighters[0].maxHp,app.session.match.settings.roundTime]),[1500,60]);
     for(const p of extra){
-      await p.waitForFunction(n=>app.net.n===n&&app.net.room.peers().some(x=>x.presence.mms?.n===n),info[0],{timeout:12000});
+
       const other=await p.evaluate(()=>{
         app.net.tick(.02,{});
         const s=app.net.client.snap;
