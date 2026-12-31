@@ -1,3 +1,58 @@
+# Multiverse Mayhem 2.2 | Green Valley performance
+
+All five players need **Multiverse-Mayhem-2.2.html**. Back up your career before switching files. Read the [five-laptop test instructions](README.md#five-laptop-internet-playtest).
+
+Low and Laptop now skip individual static props outside the camera view, simplify grass blades and reduce distant terrain detail. Automatic uses these presets. The shadowed presets retain their full scenery. Collision, destructible cover and player state are unchanged.
+
+## Verification for 2.2
+
+The five-fighter Green Valley benchmark on Low used the same 800 × 500 viewport and 600 × 375 drawing buffer for both builds. The final measured frame drew 543,431 triangles in 233 calls, down from 848,881 in 253 on v2.1. The median of the last five synchronous SwiftShader readbacks was 1,583 ms versus 1,831 ms. This is a small software-rendered sample with variable load. Laptop FPS and internet latency still need testing.
+
+All 18 rigs loaded. Run `node tests/prop-visibility.mjs` for camera turns, empty views and full scenery restoration. The local five-endpoint relay test delivered 300 updates per guest, checked room capacity and exported five rows with simulated frame intervals. Connection, career, frame budget, combat, destruction and mode checks also passed.
+
+## Audio and reporting introduced in 2.1
+
+- The single HTML file includes 12 spoken calls, four impact samples, eight environmental clips and separate menu and battle music. These are original AI-generated clips edited for this game. The constant wind and leaf noise loops are gone. The announcer lowers the music briefly. Fighter text can use local English browser voices where installed.
+- Automatic starts on Low or Laptop and caps the initial 3D buffer at approximately 0.92 megapixels. The HUD remains separate. Less grass geometry, fewer distant props and a distance threshold for skinned outlines reduce drawing work on those presets. Manual High and Ultra remain available.
+- The host publishes game state before rendering. Online simulation can catch up after a frame of up to 100 ms. Longer stalls can still cause slowdowns.
+- In private fights, the host collects frame and ping samples for the current room. Open **Five-player performance report** in the host lobby before leaving. Only the host exports the JSON. Use a new room for a new test.
+
+## Verification for 2.1
+
+Five local browser clients completed the mode checks, six cinematic cues, lobby and fight reconnection, terrain recovery and stale input rejection. The suite manually advances gameplay. All 18 packaged rigs loaded.
+
+The five-fighter Low benchmark at 800 × 500 drew 848,881 triangles in 253 calls, down from 1,071,076 in 267 on v2.0. The software renderer’s median of five warm readbacks was 6,319 ms compared with 3,841 ms on an earlier workspace run. These variable runs do not establish faster laptop frame rates.
+
+[Example report with simulated frame intervals](docs/report-2.1.jpg)
+
+Chromium decoded 26 embedded clips. The sound test measured nonzero announcer output and verified event mapping, mute, four arena cues and battle music selection. Live operating-system speech quality varies by device.
+
+The local relay test delivered 300 state updates to each guest, received final controls from all four and rejected a sixth participant. It exercised the actual report panel and JSON download with synthetic frame intervals and measured local ping. This verifies the report calculations, not internet or hardware performance.
+
+Run `CHROME=/path/to/chromium node tests/sound.cjs` and the network and performance scripts below. Use the same build on all devices.
+
+## Roadmap
+
+| Version | Milestone | Status |
+|---|---|---|
+| 0.6 | Basic fighting engine | Complete |
+| 0.7 | Green Valley | Complete |
+| 0.9 | Character integration | Complete |
+| 1.0 | Roster and private rooms | Complete |
+| 1.1 | Arenas and sound | Complete |
+| 1.2 | Connection recovery | Locally tested |
+| 1.3 | Fighting styles and powers | Shared base clips |
+| 1.4 | Menu and roster redesign | Complete |
+| 1.5 | Destructible environments | Complete |
+| 1.6 | Private multiplayer modes | Five local clients tested |
+| 1.7 | Cinematic combat and finishers | Five local clients tested |
+| 1.8 | Progression and customization | Five local clients and save recovery tested |
+| 1.9 | Performance optimization | Five local clients tested, laptop testing pending |
+| 2.0 | Polished private release | Five local clients passed with reconnects |
+| 2.1 | Audio, rendering and report export | Five local clients and report export passed |
+| 2.2 | Green Valley rendering | Local benchmark and five-endpoint report passed |
+| Next | Five-laptop internet playtest | Report ready, physical test pending |
+
 # Multiverse Mayhem 2.0 | Private room release
 
 Use the same **Multiverse-Mayhem-2.0.html** on all five laptops. Export the previous career first, then import it in the new file. See the [room checklist](README.md#private-room-checklist).
@@ -29,26 +84,6 @@ Run `node tests/connection.mjs`, `node tests/budget.mjs` and `node tests/career.
 - `FULL=1 MODES=1 node tests/five-player.cjs` exercises the packaged game and forces a stalled first handshake. It manually advances matches and accelerates endings.
 - `node tests/room-traffic.cjs` streams 300 synthetic states through a local TURN relay to four guest endpoints, with simultaneous inputs and a sixth-player rejection check.
 - `node tests/career-browser.cjs`, `node tests/menu.cjs`, `node tests/terrain.cjs` and `node tests/performance.cjs` exercise the standalone file.
-
-## Roadmap
-
-| Version | Milestone | Status |
-|---|---|---|
-| 0.6 | Basic fighting engine | Complete |
-| 0.7 | Green Valley | Complete |
-| 0.9 | Character integration | Complete |
-| 1.0 | Roster and private rooms | Complete |
-| 1.1 | Arenas and sound | Complete |
-| 1.2 | Connection recovery | Locally tested |
-| 1.3 | Fighting styles and powers | Shared base clips |
-| 1.4 | Menu and roster redesign | Complete |
-| 1.5 | Destructible environments | Complete |
-| 1.6 | Private multiplayer modes | Five local clients tested |
-| 1.7 | Cinematic combat and finishers | Five local clients tested |
-| 1.8 | Progression and customization | Five local clients and save recovery tested |
-| 1.9 | Performance optimization | Five local clients tested, laptop testing pending |
-| 2.0 | Polished private release | Five local clients passed with reconnects |
-| Next | Five-laptop internet playtest | Pending |
 
 # Multiverse Mayhem 1.9
 

@@ -1,6 +1,4 @@
-// All sound, synthesised with WebAudio: there are no sound files. Five separate channels (music,
-// environment, voices, combat, interface) run into one master with a soft limiter. The valley and
-// the score start once and carry on from screen to screen.
+import {Samples} from './samples.js';
 import { WorldSound } from './world.js';
 import { Score } from './score.js';
 
@@ -22,11 +20,11 @@ export class AudioEngine {
     this.rec = c.createMediaStreamDestination(); this.comp.connect(this.rec);
     this.duck = g(1, this.master); this.music = g(this.vol.music, this.duck);
     this.envBus = g(this.vol.env, this.master); this.voice = g(this.vol.voice, this.master); this.sfx = g(this.vol.sfx, this.master); this.uiBus = g(this.vol.ui, this.master);
-    this.verb = c.createConvolver(); this.verb.buffer = this.impulse(1.6, 2.8);
+    this.verb = c.createConvolver(); this.verb.buffer = this.impulse(.7, 3);
     this.verbSend = g(0.2, this.verb); this.verb.connect(this.sfx);
-    const hall = c.createConvolver(); hall.buffer = this.impulse(3.4, 2.2);
+    this.samples=new Samples(c);
     this.noise = this.noiseBuffer(2.5);
-    this.world = new WorldSound(c, this.envBus, this.noise); this.score = new Score(c, this.music, this.noise, hall);
+    this.world = new WorldSound(c, this.envBus, this.samples); this.score = new Score(c, this.music, this.samples);
     if (c.state === 'suspended') await c.resume().catch(() => {});
     this.world.fade(1, 2.5); this.score.start(); this.setField(this.field); this.scene(this.place);
     return true;
@@ -34,15 +32,16 @@ export class AudioEngine {
   stream() { return this.rec ? this.rec.stream : null; }
   setVolumes(v) {
     Object.assign(this.vol, v);
+    if(!this.vol.voice||!this.vol.master)this.stopLine();
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     for (const [k, n] of [['master', this.master], ['music', this.music], ['env', this.envBus], ['voice', this.voice], ['sfx', this.sfx], ['ui', this.uiBus]]) n.gain.setTargetAtTime(this.vol[k], t, 0.05);
   }
-  sleep(hidden) { if (!this.ctx) return; if (hidden) this.ctx.suspend().catch(() => {}); else this.ctx.resume().catch(() => {}); }
+  sleep(hidden) { if(hidden)this.stopLine(); if (!this.ctx) return; if (hidden) this.ctx.suspend().catch(() => {}); else this.ctx.resume().catch(() => {}); }
   // Where we are: 'menu' or 'fight'. The music changes its arrangement, the valley steps back a little.
-  scene(name) { this.place = name; if (!this.ctx) return; this.score.scene(name === 'fight' ? 'fight' : 'menu'); this.world.level = name === 'fight' ? 0.5 : 1; this.world.fade(name === 'fight' ? 0.62 : 1, 2); if (name !== 'fight') this.heat = 0; }
+  scene(name) { if(name!=='fight')this.stopLine(); this.place = name; if (!this.ctx) return; this.score.scene(name === 'fight' ? 'fight' : 'menu'); this.world.fade(name === 'fight' ? 0.62 : 1, 2); if (name !== 'fight') this.heat = 0; }
   // Every frame: the listener follows the camera and the music follows the fight.
-  update(dt, pos, look) { if (!this.ctx || this.ctx.state !== 'running') return; this.world.update(pos, look); this.heat = Math.max(0, this.heat - dt * 0.055); this.score.heat += (Math.min(1, this.heat) - this.score.heat) * Math.min(1, dt * 0.8); }
+  update(dt, pos, look) { if (!this.ctx || this.ctx.state !== 'running') return; this.world.update(pos, look); this.heat = Math.max(0, this.heat - dt * 0.055);  }
 
   noiseBuffer(sec) {
     const c = this.ctx, b = c.createBuffer(1, c.sampleRate * sec, c.sampleRate), d = b.getChannelData(0);
@@ -87,13 +86,18 @@ export class AudioEngine {
 
   // ---- sound effects -------------------------------------------------------------------------
   punch(k = 1, pan = 0) {
+    const t=this.ctx.currentTime;
+    if(t-(this.last.impact??-1)<.045)return;
+    this.last.impact=t;
+    const key=k>1.3?'slam':k>1?'thump':Math.random()<.5?'snap':'jab';
+    if(this.samples.play(key,this.sfx,Math.min(.96,.58*k+.22),.92+Math.random()*.16,pan))return;
     this.tone({ type: 'sine', f: 160 * (1.1 - k * 0.2), f2: 45, dur: 0.12 + k * 0.08, vol: 0.5 * k, pan, send: 0.05 });
     this.hiss({ dur: 0.06 + k * 0.05, vol: 0.35 * k, f: 2200 - k * 600, q: 0.7, type: 'lowpass', pan, send: 0.08 });
     if (k > 1.2) this.tone({ type: 'triangle', f: 90, f2: 30, dur: 0.35, vol: 0.4, pan, send: 0.3 });
   }
   slash(pan = 0) { this.hiss({ dur: 0.16, vol: 0.3, f: 5000, f2: 1500, q: 2, pan, send: 0.2 }); this.tone({ type: 'sawtooth', f: 1800, f2: 600, dur: 0.12, vol: 0.06, pan, filter: { f: 3000 } }); }
   whoosh(pan = 0, k = 1) { this.hiss({ dur: 0.18 * k, vol: 0.12 * k, f: 600, f2: 2400, q: 1.5, pan, send: 0.05 }); }
-  block(pan = 0) { this.tone({ type: 'square', f: 260, f2: 180, dur: 0.08, vol: 0.12, pan, filter: { f: 1500 } }); this.hiss({ dur: 0.05, vol: 0.2, f: 3000, q: 2, pan }); }
+  block(pan = 0) { if(this.samples.play('snap',this.sfx,.4,.75,pan))return; this.tone({ type: 'square', f: 260, f2: 180, dur: 0.08, vol: 0.12, pan, filter: { f: 1500 } }); this.hiss({ dur: 0.05, vol: 0.2, f: 3000, q: 2, pan }); }
   parry(pan = 0) { [1320, 1980, 2640].forEach((f, i) => this.tone({ type: 'sine', f, dur: 0.6, vol: 0.14 / (i + 1), pan, send: 0.5, at: i * 0.01 })); this.hiss({ dur: 0.08, vol: 0.25, f: 6000, q: 1, pan }); }
   explosion(k = 1, pan = 0) {
     this.tone({ type: 'sine', f: 90, f2: 28, dur: 0.6 + k * 0.4, vol: 0.7 * Math.min(1.3, k), pan, send: 0.25 });
@@ -128,27 +132,53 @@ export class AudioEngine {
     else if (k === 'ok' || k === 'click') { pluck(69, 0, 0.09, 0.4); pluck(76, 0.05, 0.07, 0.6); }
     else if (k === 'back') { pluck(69, 0, 0.07, 0.3); pluck(62, 0.05, 0.07, 0.4); }
     else if (k === 'switch') { brush(700, 3600, 0.16, 0.42); brush(3800, 1400, 0.05, 0.5, 0.18); pluck(62 + Math.floor(Math.random() * 3) * 5, 0.02, 0.05, 0.5); }
-    else if (k === 'ready') { [62, 69, 74, 81].forEach((n, i) => pluck(n, i * 0.055, 0.1, 0.9)); this.shout(1.05); }
+    else if (k === 'ready') { [62, 69, 74, 81].forEach((n, i) => pluck(n, i * 0.055, 0.1, 0.9)); this.announce('ready'); }
     else if (k === 'versus') { this.score.drum(t, 0.5, 76); pluck(50, 0, 0.12, 1.4); pluck(57, 0.02, 0.1, 1.4); }
     else if (k === 'fight' || k === 'start') { [50, 57, 62, 69].forEach((n, i) => pluck(n, i * 0.03, 0.1, 1.6)); brush(400, 2400, 0.14, 0.8); }
     else if (k === 'power') { pluck(74, 0, 0.06, 1.2, 'sine'); pluck(81, 0.08, 0.05, 1.4, 'sine'); brush(500, 5200, 0.12, 0.9); }
   }
   // A short vocal effort: a buzzing voice shaped by three mouth resonances. pitch 1 = average.
-  shout(pitch = 1, kind = 'ha', pan = 0, vol = 0.32) {
-    const c = this.ctx; if (!c) return; const t = c.currentTime; if (t - (this.last.shout || 0) < 0.12) return; this.last.shout = t;
-    const K = { ha: [0.22, 1.25, 0.82, [780, 1250, 2600]], hu: [0.16, 1.1, 0.7, [480, 1000, 2400]], hurt: [0.26, 1.35, 0.6, [640, 1150, 2500]], ko: [0.85, 1.3, 0.45, [700, 1180, 2500]], yes: [0.34, 0.95, 1.3, [560, 1750, 2650]] }[kind] || [0.2, 1.2, 0.8, [700, 1200, 2500]];
-    const [d, a, b, F] = K, f = 128 * pitch * (0.95 + Math.random() * 0.1), o = c.createOscillator(), n = c.createBufferSource(), ng = c.createGain(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * a, t); o.frequency.exponentialRampToValueAtTime(f * b, t + d); n.buffer = this.noise; ng.gain.value = 0.35; n.connect(ng);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(vol * 0.5, t + d * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    F.forEach((x, i) => { const fl = c.createBiquadFilter(), fg = c.createGain(); fl.type = 'bandpass'; fl.frequency.value = x * (0.86 + pitch * 0.14); fl.Q.value = 7; fg.gain.value = [1, 0.55, 0.22][i]; o.connect(fl); ng.connect(fl); fl.connect(fg); fg.connect(g); });
-    let out = g; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); out = p; } out.connect(this.voice); const s = c.createGain(); s.gain.value = 0.12; out.connect(s); s.connect(this.verb);
-    o.start(t); n.start(t, Math.random()); o.stop(t + d + 0.03); n.stop(t + d + 0.03);
+  announce(key) {
+    if(!this.ctx || !this.vol.voice || !this.vol.master || document.hidden)return;
+    if(!this.samples.buffers.has(key)){
+      const token=this.pendingVoice=Symbol(), time=this.ctx.currentTime;
+      this.samples.ready.then(()=>{
+        if(this.pendingVoice===token && this.ctx.currentTime-time<1 && this.samples.buffers.has(key))this.announce(key);
+      });
+      return;
+    }
+    this.pendingVoice=null;
+    const t=this.ctx.currentTime;
+    if(key==='parry' && (t<(this.voiceUntil||0) || t-(this.last.parry??-10)<9))return;
+    if(this.lastCall===key && t-this.callAt<.7)return;
+    this.lastCall=key;this.callAt=t;this.last[key]=t;
+    this.spoken?.stop();
+    this.spoken=this.samples.play(key,this.voice,.88);
+    this.voiceUntil=t+this.spoken.source.buffer.duration;
+    this.duckMusic(.34,this.voiceUntil-t);
+    this.stopLine();
+  }
+  stopLine(){
+    if(this.line){window.speechSynthesis?.cancel();this.line=null}
+  }
+  dialogue(lines,t){
+    const synth=window.speechSynthesis;
+    if(!this.ctx||!synth||!lines?.length||this.place!=='fight'||!this.vol.voice||!this.vol.master||document.hidden||this.ctx.currentTime<this.voiceUntil||synth.speaking||synth.pending)return;
+    const l=lines.find(line=>!line.spoken && line.t<=t && t-line.t<.35 && line.text.en);
+    if(!l)return;
+    l.spoken=true;
+    const voices=synth.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang));
+    if(!voices.length)return;
+    const u=new SpeechSynthesisUtterance(l.text.en);
+    u.voice=voices[l.side%voices.length];u.lang=u.voice.lang;u.rate=1.06;
+    u.pitch=[.92,1.08,1,.84,1.13][l.side%5];
+    u.volume=this.vol.voice*this.vol.master;
+    this.line=u;
+    u.onend=u.onerror=()=>{if(this.line===u)this.line=null};
+    synth.speak(u);
   }
   setField(id='valley') {
-    this.field=id;
-    if(!this.world)return;
-    const w=this.world,t=this.ctx.currentTime;
-    w.field=id;w.nextGust=0;
-    for(const layer of [w.body,w.spray])layer.g.setTargetAtTime(id==='valley'?layer.vol:0,t,.32);
+    this.field=id;this.world?.setField(id);
   }
   step(ground, pan = 0, k = 1) {
     if(this.field==='grass')ground='grass';
@@ -199,9 +229,12 @@ export class AudioEngine {
   // pan(x, z) gives the stereo position of a world point from the camera.
   onEvent(e, pan, who) {
     if (!this.ctx) return;
-    const voice = (side, kind, vol) => { const d = who?.(side); this.shout(d?.pitch ?? 1, kind, d ? pan(d.x, d.z) : 0, vol); };
+    if(e.type==='roundStart')this.announce(e.sudden?'sudden':(['ready','one','two','three'][e.round]||'final'));
+    if(e.type==='fightStart')this.announce('fight');
+    if(e.type==='parry')this.announce('parry');
+    if(e.type==='roundEnd' && ['KO','TIME'].includes(e.method))this.announce(e.method==='KO'?'ko':'time');
+    if(e.type==='matchEnd')this.announce('victory');
     if (e.type === 'hit') this.heat = Math.min(1.25, this.heat + (e.ult ? 0.4 : e.heavy || e.crit ? 0.14 : 0.06)); else if (e.type === 'explosion' || e.type === 'cast') this.heat = Math.min(1.25, this.heat + 0.08);
-    if (e.type === 'swing' && Math.random() < 0.4) voice(e.side, Math.random() < 0.5 ? 'ha' : 'hu', 0.16); else if (e.type === 'hit' && (e.heavy || e.crit || e.ult)) voice(e.tgt, 'hurt', 0.24); else if (e.type === 'ko') voice(e.side, 'ko', 0.34); else if (e.type === 'cast' && e.ult) voice(e.side, 'ha', 0.36); else if (e.type === 'matchEnd') voice(e.winners?.[0], 'yes', 0.32);
     const p = e.x != null ? pan(e.x, e.z) : 0;
     if(e.type==='roundStart'){
       const notes=({grass:[392,494,587],summit:[659,988,1319],mesa:[147,220,294]})[this.field]||[330,415,494];
@@ -248,7 +281,7 @@ export class AudioEngine {
       case 'wallSlam': this.punch(1.4, p); this.zap(p, 0.5); break;
       case 'pickup': this.pickup(); break;
       case 'countdown': this.score.drum(this.ctx.currentTime, 0.7, 84); break;
-      case 'fightStart': this.score.drum(this.ctx.currentTime, 0.95, 70); this.score.drum(this.ctx.currentTime + 0.09, 0.6, 92); this.hiss({ dur: 1.4, vol: 0.1, f: 5200, f2: 2600, q: 0.4, send: 0.5 }); break;
+      case 'fightStart': this.score.drum(this.ctx.currentTime, 0.95, 70); this.score.drum(this.ctx.currentTime + 0.09, 0.6, 92); break;
       case 'roundEnd': this.score.drum(this.ctx.currentTime + 0.5, 0.8, 72); break;
       case 'zoneStart': if (e.kind === 'strike' && e.sub === 'lightning') { /* thunder plays on the strike */ } break;
       case 'chaosEvent': this.horn(); break;

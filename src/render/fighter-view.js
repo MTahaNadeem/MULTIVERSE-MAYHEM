@@ -100,6 +100,11 @@ export class FighterView {
     const want = f.inv ? 0.18 : 1;
     this.opacity += (want - this.opacity) * Math.min(1, dt * 6);
     if (Math.abs(this.opacity - (this.lastOp ?? 1)) > 0.01) { ch.setOpacity(this.opacity); this.lastOp = this.opacity; }
+    // Skip the second skinned mesh pass when the outline is subpixel.
+    if(this.view.q?.pixelRatio<1 && ch.outlines){
+      const ink=this.opacity>.6 && (this.view.stage?.active || camDist<8);
+      for(const line of ch.outlines)line.visible=!!ink;
+    }
   }
   dispose() { undress(this); this.marks.dispose(); for (const l of this.looks) l.ch.dispose(); this.blob.geometry.dispose(); this.blob.material.dispose(); }
 }

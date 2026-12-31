@@ -39,7 +39,7 @@ export function titleScreen(app) {
 export function mainMenu(app, first = app.menuAt || 0) {
   app.menuWorld(); const stage = app.view.stage; stage.fill = 0.34;
   const at = (i, fn) => () => { app.menuAt = i; fn(); };
-  const home=list(app, { cls:'home', first, foot: h('p', { class: 'fine' }, `18 FIGHTERS    /    4 ARENAS    /    v2.0`), items: [
+  const home=list(app, { cls:'home', first, foot: h('p', { class: 'fine' }, `18 FIGHTERS    /    4 ARENAS    /    v2.2`), items: [
     ['Play', 'Fight alone or with a team against the computer.', 'play', at(0, () => playMenu(app))],
     ['Private multiplayer', 'Create or join a five-player room with an invite code.', 'online', at(1, () => import('../net/online.js').then((m) => m.onlineScreen(app)))],
     ['Local multiplayer', 'Two to four players on this computer.', 'local', at(2, () => localMenu(app))],

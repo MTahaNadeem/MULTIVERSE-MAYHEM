@@ -1,7 +1,7 @@
 // Use wall time, independent of simulation time and cinematic slow motion.
 export class FrameBudget {
   scale = 1;
-  rest = 2;
+  rest = .75;
   good = 0;
   elapsed = 0;
   samples = 0;
@@ -9,7 +9,7 @@ export class FrameBudget {
     if (!(dt > 0 && dt <= .5) || (this.rest -= dt) > 0) return false;
     this.elapsed += dt;
     this.samples++;
-    if (this.elapsed < .8 || this.samples < 8) return false;
+    if (this.elapsed < .55 || this.samples < 8) return false;
     const cost = this.elapsed / this.samples * Math.min(cap || 60, 60);
     this.elapsed = this.samples = 0;
     const old = this.scale;
@@ -23,5 +23,5 @@ export class FrameBudget {
 }
 export function preset(key, device) {
   if (key !== 'auto') return key;
-  return device.deviceMemory <= 4 || device.hardwareConcurrency <= 4 ? 'low' : 'medium';
+  return device.deviceMemory <= 4 || device.hardwareConcurrency <= 4 ? 'lite' : 'low';
 }

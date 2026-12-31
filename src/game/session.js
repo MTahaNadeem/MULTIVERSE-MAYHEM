@@ -104,6 +104,7 @@ export class Session {
       if (this.o.onSimEvent) this.o.onSimEvent(e);
     }
     if (this.audio) this.audio.syncBeams(snap);
+    this.audio?.dialogue?.(this.dialogue.lines,snap.t);
   }
   pan(x, z) { const p = this.view.project(x, 1, z); return p ? Math.max(-0.8, Math.min(0.8, (p.x / this.view.size.w) * 2 - 1)) : 0; }
 
@@ -142,6 +143,8 @@ export class Session {
       if (n === this.maxSteps) this.acc = 0;
     }
     if (m.phase === 'intro') this.introT += dt * (this.paused ? 0 : 1);
+    // The host can send the current state before waiting on the GPU.
+    this.o.beforeDraw?.();
     this.view.frame(this.paused ? 0 : dt, Math.min(1, this.acc / DT));
     if (!this.paused) this.footsteps(m);
     if (m.done && !this.ended) { this.ended = true; if (this.o.onEnd) this.o.onEnd(this.result()); }

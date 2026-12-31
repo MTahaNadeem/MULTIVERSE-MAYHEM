@@ -8,7 +8,7 @@ function visit(dir) {
  return fs.readdirSync(path.resolve(root,dir),{withFileTypes:true}).flatMap(f=>f.isDirectory()?visit(dir+'/'+f.name):[dir+'/'+f.name]);
 }
 const assets={};
-const mime={glb:'model/gltf-binary',gltf:'model/gltf+json',json:'application/json',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',bin:'application/octet-stream'};
+const mime={mp3:'audio/mpeg',glb:'model/gltf-binary',gltf:'model/gltf+json',json:'application/json',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',bin:'application/octet-stream'};
 const {compact,ready}=require('./compact.cjs');
 async function pack(){
 await ready;
@@ -45,6 +45,7 @@ export function localAsset(url){
  const v=URL.createObjectURL(blob); urls.set(key,v);
  delete globalThis.__localGameData[key];return v;
 }
+globalThis.__soundAsset=localAsset;
 const assetManager = new THREE.LoadingManager();
 assetManager.setURLModifier(localAsset);
 const loader = new GLTFLoader(assetManager);`)

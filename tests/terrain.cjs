@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const p=await b.newPage({viewport:{width:840,height:510}});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));Object.defineProperty(window,'__app',{set(a){window.app=a;a.frame=()=>{}},get(){return window.app}})});
-  await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.0.html')+'#menu');
+  await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.2.html')+'#menu');
   await p.waitForSelector('.featured',{timeout:150000});
   for(const id of ['summit','mesa','grass','valley']){
     const result=await p.evaluate(id=>{

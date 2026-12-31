@@ -4,7 +4,7 @@ import { card } from '../game/career.js';
 export const invite = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), n => 'abcdefghijkmnpqrstuvwxyz23456789'[n & 31]).join('');
 export async function directRoom(name, hosting, options = {}, {signal,progress} = {}) {
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(name)));
-  const target = 'valley20-' + Array.from(hash.slice(0,16), n=>n.toString(16).padStart(2,'0')).join('');
+  const target = 'valley22-' + Array.from(hash.slice(0,16), n=>n.toString(16).padStart(2,'0')).join('');
   const id = hosting ? target : 'p-' + invite();
   if(signal?.aborted)throw Error("Cancelled");
   const peer = new Peer(id, options);
@@ -130,6 +130,7 @@ export async function directRoom(name, hosting, options = {}, {signal,progress} 
             }
             if(seat){
               clearTimeout(seat.expiry);
+              const user=users.get(c.peer);user.reconnects=(user.reconnects||0)+1;
               const old=links.get(c.peer);
               links.delete(c.peer);old?.retire();
               room.onStatus?.('Player reconnected.');
@@ -162,6 +163,7 @@ export async function directRoom(name, hosting, options = {}, {signal,progress} 
         const other=users.get(c.peer)?.presence;
         if(!other)return;
         if(hosting){
+          if(packet.metrics)room.onMetrics?.(c.peer,packet.metrics);
           if(packet.mmp){other.mmp={card:card(packet.mmp.card),name:String(packet.mmp.name||'').slice(0,22),pick:String(packet.mmp.pick||'').slice(0,32)};notify()}
           if('mmi' in packet){other.mmi=packet.mmi;users.get(c.peer).inputAt=performance.now()}
         }else{

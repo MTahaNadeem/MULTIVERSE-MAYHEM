@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { loadGLTF } from './character.js';
 import { TOON } from './toon.js';
+import { propFilter } from './prop-visibility.js';
 
 // Times of day. Everything here can be eased from one to the next while the game runs.
 export const MOODS = {
@@ -243,7 +244,7 @@ function grassMaterial() {
   m.customProgramCacheKey = () => 'grass';
   return m;
 }
-function bladeGeometry() {
+function bladeGeometry(simple) {
   // a clump of tapered, slightly curved blades; normals point up so a field shades softly
   // like painted grass
   const P = [], I = [], rand = rng(9);
@@ -253,6 +254,12 @@ function bladeGeometry() {
     const rot = rand() * Math.PI, c = Math.cos(rot), sn = Math.sin(rot), hgt = 0.7 + rand() * 0.45, lean = (rand() - 0.3) * 0.18, w = 0.032 + rand() * 0.014;
     const base = P.length / 3;
     const pt = (x, y, z) => { P.push(ox + x * c - z * sn, y * hgt, oz + x * sn + z * c); };
+    if(simple){
+      // Keep five blades per clump and compensate for the narrower triangular tip.
+      pt(-w*1.2,0,0); pt(w*1.2,0,0); pt(0,1,lean);
+      I.push(base,base+1,base+2);
+      continue;
+    }
     pt(-w, 0, 0); pt(w, 0, 0); pt(-w * 0.75, 0.4, lean * 0.3); pt(w * 0.75, 0.4, lean * 0.3); pt(-w * 0.4, 0.75, lean * 0.7); pt(w * 0.4, 0.75, lean * 0.7); pt(0, 1, lean);
     I.push(base, base + 1, base + 2, base + 2, base + 1, base + 3, base + 2, base + 3, base + 4, base + 4, base + 3, base + 5, base + 4, base + 5, base + 6);
   }
@@ -315,6 +322,7 @@ export class Valley {
   constructor(scene, arena, q, renderer) {
     this.scene = scene; this.def = arena; this.q = q; this.R = arena.radius || 19;
     this.group = new THREE.Group(); scene.add(this.group);
+    if (!q.shadows) this.propFilter = propFilter(THREE);
     this.calm = false; this.time = 0; this.disposed = false;
     this.rand = rng(1234);
     // sun: warm mid-afternoon light from the south-west
@@ -426,14 +434,14 @@ export class Valley {
     const near = buildTerrain(320, q.terrainSeg || 256, this.R);
     const nearMesh = new THREE.Mesh(near, mat); nearMesh.receiveShadow = true; this.group.add(nearMesh);
     const farMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
-    const far = new THREE.Mesh(buildTerrain(2400, 220, this.R, 158), farMat); far.receiveShadow = false; far.userData.noAO = true; this.group.add(far);
+    const far = new THREE.Mesh(buildTerrain(2400, q.pixelRatio < 1 ? 144 : 220, this.R, 158), farMat); far.receiveShadow = false; far.userData.noAO = true; this.group.add(far);
     this.groundMeshes = [nearMesh, far];
   }
 
   buildGrass() {
     const q = this.q, N = q.grass ?? 90000, R = this.R;
     if (!N) return;
-    const geo = bladeGeometry(), mat = this.grassMat = grassMaterial();
+    const geo = bladeGeometry(q.pixelRatio<1), mat = this.grassMat = grassMaterial();
     const all = [];
     const m = new THREE.Matrix4(), qt = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color(), up = new THREE.Vector3(0, 1, 0);
     const rand = rng(77); let k = 0, tries = 0;
@@ -648,12 +656,15 @@ export class Valley {
         for (let [key, part] of chunks) {
           // thin the distant forest on lower presets (deterministic, so every client agrees)
           const keep = this.q.farProps ?? 1;
+          if (this.q.pixelRatio<1 && key.startsWith('mid')) part=part.filter((_,i)=>i%2===0);
+          if (this.q.pixelRatio<=.6 && key.startsWith('far')) continue;
           if (keep < 1 && key.startsWith('far')) part = part.filter((p) => ((Math.sin(p.x * 12.9898 + p.z * 78.233) * 43758.5453) % 1 + 1) % 1 < keep);
           if (!part.length) continue;
           const im = new THREE.InstancedMesh(o.geometry, mat, part.length);
           part.forEach((p, i) => { qt.setFromAxisAngle(up, p.rot); m4.compose(v.set(p.x, p.y, p.z), qt, sc.setScalar(p.s)); m4.multiply(o.matrixWorld); im.setMatrixAt(i, m4); });
           im.castShadow = casts && key === 'near'; im.receiveShadow = !key.startsWith('far'); im.userData.noAO = key.startsWith('far');
           im.computeBoundingSphere();
+          this.propFilter?.register(im);
           this.group.add(im);
         }
       });
