@@ -1,6 +1,6 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 (async()=>{
- const file=path.resolve(process.argv[2]||'Multiverse-Mayhem-2.3.html');
+ const file=path.resolve(process.argv[2]||'Multiverse-Mayhem-2.4.html');
  const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--no-sandbox','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
  try{
  const page=await browser.newPage({viewport:{width:800,height:500}});
@@ -44,9 +44,27 @@ const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:
      await pool.load(def);
      const fv=pool.take(def);
      if(!fv?.ch?.asset) throw Error('Missing model '+def.id);
-     fv.update({st:'idle',stt:0,x:0,y:0,z:0,face:0,sc:1},1/60,{phase:'fight'},5,null);
-     fv.root.updateMatrixWorld(true);
-     fv.root.traverse(o=>{if(!o.matrixWorld.elements.every(Number.isFinite))throw Error(def.id)});
+     const pose=f=>{
+       fv.update({stt:.1,x:0,y:0,z:0,face:0,sc:1,...f},1/60,{phase:'fight'},5,null);
+       fv.root.updateMatrixWorld(true);
+       fv.root.traverse(o=>{if(!o.matrixWorld.elements.every(Number.isFinite))throw Error(def.id+' '+f.st)});
+     };
+     pose({st:'idle'});
+     const guard=()=>pose({st:'block',stt:1,at:1});
+     for(let i=0;i<18;i++)guard();
+     const spine=fv.ch.bones.spine_02.quaternion.clone();
+     for(let i=0;i<18;i++)guard();
+     if(spine.angleTo(fv.ch.bones.spine_02.quaternion)>.01)throw Error('Guard pose drift '+def.id);
+     for(const [mv,impact] of Object.entries({jab:.10,cross:.11,uppercut:.19,heavy:.36,kick:.17,sweep:.16,airKick:.12})){
+       for(const at of [impact*.5,impact,impact+.1])pose({st:'attack',mv,at,fin:!['jab','cross','uppercut'].includes(mv)});
+     }
+     pose({st:'block',rx:['guard',.1,1]});
+     pose({st:'idle',rx:['parry',.12,-1]});
+     pose({st:'hitstun',combo:1,rx:['light',.08,1]});
+     pose({st:'hitstun',combo:2,rx:['hard',.08,-1]});
+     pose({st:'hitstun',combo:3,y:1,rx:['lift',.1,1]});
+     pose({st:'dodge',at:.15,cancel:true});
+     if(!fv.ch.asset.driven)throw Error('Unmapped rig '+def.id);
      pool.give(fv);
    }
    return roster.length;

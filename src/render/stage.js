@@ -83,6 +83,13 @@ export const ROUTINES = {
   fold: { d: 5, state: () => ({ st: 'intro' }) },
   cheer: { d: 2.8, state: () => ({ st: 'victory' }) },
   taunt: { d: 2.6, state: () => ({ st: 'taunt' }) },
+  chain: { d: 1.65, guard:true, state(t){
+    if(t<.12)return {st:'idle'};
+    if(t<.30)return strike('jab',.12)(t);
+    if(t<.49)return strike('cross',.30)(t);
+    const kick=strike('kick',.49)(t);
+    return kick?{...kick,fin:true}:{st:'idle'};
+  }},
   punch: { d: 1.5, guard: true, state: combo(['jab', 0.1], ['cross', 0.5]) },
   heavy: { d: 1.5, guard: true, state: combo(['heavy', 0.1]) },
   kick: { d: 1.4, guard: true, state: combo(['kick', 0.1]) },
@@ -130,7 +137,7 @@ class Actor {
     this.fv.setWisp(this.wisp);
     // turned by the player, with a little momentum
     if (!this.held) { this.spin += this.spinV * dt; this.spinV *= Math.exp(-dt * 3.2); if (Math.abs(this.spinV) < 0.02) this.spinV = 0; }
-    f.skill=null; f.ult=false; f.tm += dt; f.stt = this.t; f.mv = null; f.at = 0; f.ct = 0; f.st = 'idle'; f.x = this.x; f.z = this.z; f.y = 0;
+    f.fin=false; f.skill=null; f.ult=false; f.tm += dt; f.stt = this.t; f.mv = null; f.at = 0; f.ct = 0; f.st = 'idle'; f.x = this.x; f.z = this.z; f.y = 0;
     let face = this.baseFace + this.spin, guard = !!r.guard || this.fight;
     const e = this.enter;
     if (e) {

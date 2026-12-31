@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  p.on('pageerror',e=>errors.push(e.message));
  p.setDefaultTimeout(120000);
  await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));Object.defineProperty(window,'__app',{set(a){window.app=a;a.frame=()=>{}},get(){return window.app}})});
- await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.3.html')+'#menu');
+ await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.4.html')+'#menu');
  await p.waitForSelector('.featured');
  const click=s=>p.evaluate(sel=>document.querySelector(sel).click(),s);
  const shot=async name=>{
@@ -28,9 +28,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.equal(await p.evaluate(()=>app.select.roster.filter(d=>d.transform?.bonus).length),18);
  await p.waitForSelector('.sel-form button');
  await shot('pick14');
+ const pose=await p.evaluate(()=>{
+   const a=app.view.stage.lead;
+   return [a.def.id,a.name,a.f.st,a.fv.ch.tree.find(n=>n.o.name==='Head')?.q.x];
+ });
+ assert.deepEqual(pose.slice(0,3),['doraemon','stand','idle']);
+ assert(Math.abs(pose[3])<.3,'Unexpected forward tilt after returning to selection');
  await click('.roster-step.next');
  await p.waitForFunction(()=>app.select.shown==='goku'&&!app.select.busy);
  await p.evaluate(()=>{for(let i=0;i<40;i++)app.view.stage.update(.05)});
+ await p.getByRole('button',{name:'Combo',exact:true}).click();
+ assert(await p.evaluate(()=>{
+   for(let i=0;i<13;i++)app.view.stage.update(.05);
+   const f=app.view.stage.lead.f;
+   return f.mv==='kick' && f.fin;
+ }));
  for(let i=0;i<5;i++){
    const k=await p.evaluate(i=>{document.querySelectorAll('.try-skill')[i].click();app.view.stage.update(.05);return app.view.stage.lead.f.skill},i);
    assert.equal(k,i===4?'ult':i);

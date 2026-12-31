@@ -1,3 +1,22 @@
+# Multiverse Mayhem 2.4 | Combat and animation
+
+All players need **Multiverse-Mayhem-2.4.html**. Export your career before switching files. See the [combat inputs](README.md#combat-in-24) and [five-laptop checklist](README.md#five-laptop-internet-playtest).
+
+[Character selection and Combo preview button](docs/selection-2.4.jpg)
+
+- All 18 fighters have a named third strike with individual hip, shoulder, guard and torso motion layered over the shared animation clips. Choose **Combo** or press **8** on the character selection screen.
+- Chain two punches into a kick, heavy or sweep. Punch, Heavy, Punch launches into an air kick. After two clean hits, the third hit on that same opponent gets 12% extra damage and 18% extra knockback. Early dodges after a clean jab or cross cost 30 stamina.
+- Kicks reach extension at contact. Guard recoil, parry deflection, directional hit reactions, dodge timing and finish poses use the host's combat state. The mixer restores its unmodified pose before each update so repeated frames do not accumulate procedural rotations.
+- Host snapshots carry the finishing pose, dodge cancel and reaction data. The existing numbered hit event triggers the named impact effect. Guests do not calculate additional damage.
+
+## Verification for 2.4
+
+The combat test covers 72 routes across 18 fighters, dodge cancels, stamina, misses, parries, blocks and target switching. The packaged rig test checks finite bone transforms through attack, guard, launch and dodge poses and checks held guards for drift. All 108 power casts, 153 roster pairings, 30 team matches and 12 replay checks passed.
+
+The packaged five-client run with voice enabled passed all 11 private formats and six cinematic checks. After in-fight reconnection, four guests matched the host on a three-hit kick finish, including pose time, recoil direction, hit count and health. Replaying the event in the next packet did not duplicate the finish. The original test tried to attack during countdown. It now waits for the fight phase. Character selection starts a fresh standing pose when reusing the menu fighter.
+
+Use `node tests/combat24.mjs` for the combat rules. Use `FULL=1 MODES=1 node tests/five-player.cjs` with the browser test dependencies described below. This test manually advances the simulation on five local clients. It cannot establish real internet latency or laptop frame rates.
+
 # Multiverse Mayhem 2.3 | Private voice chat
 
 All five players need **Multiverse-Mayhem-2.3.html**. Export your career before switching files. See [voice controls](README.md#private-room-voice-chat) and the [five-laptop checklist](README.md#five-laptop-internet-playtest).
@@ -68,9 +87,11 @@ Run `CHROME=/path/to/chromium node tests/sound.cjs` and the network and performa
 | 2.1 | Audio, rendering and report export | Five local clients and report export passed |
 | 2.2 | Green Valley rendering | Local benchmark and five-endpoint report passed |
 | 2.3 | Private voice, push-to-talk and per-listener mute | Five local clients tested with simulated microphones |
-| Next | Five-laptop internet and voice playtest | Physical test pending |
-| 2.4 | Combat and animation polish | Proposed |
+| 2.4 | Combat chains, dodge cancels and animation polish for 18 fighters | 18 rigs and five local clients passed |
+| Next | Five-laptop internet, combat and voice playtest | Physical test pending |
 | 2.5 | New arenas and interactive environments | Proposed |
+| 2.6 | Ranked matches and statistics | Proposed |
+| 2.7 | Replay controls and cinematic highlights | Proposed |
 
 # Multiverse Mayhem 2.0 | Private room release
 

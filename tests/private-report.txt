@@ -1,34 +1,34 @@
 MULTIVERSE MAYHEM headless simulation report
-matches: 153 (balanced; difficulties normal/normal; 1 seed(s) per pairing) in 17.7 s
+matches: 153 (balanced; difficulties normal/normal; 1 seed(s) per pairing) in 17.2 s
 finished: 153/153
 matches with issues: 0
 deterministic replay of a seed: yes
-rounds: 371; avg 24.2 s, min 8.1 s, max 51.3 s
-round endings: KO 371
-avg match length: 80.3 s
+rounds: 356; avg 23.8 s, min 2.5 s, max 48.4 s
+round endings: KO 354, DRAW 1, SUDDEN DEATH KO 1
+avg match length: 76.2 s
 frozen-AI watchdog triggers: 0 total (0.00 per match)
-longest identical attack/ability run: 6; highest single-action share: 43%
+longest identical attack/ability run: 5; highest single-action share: 39%
 matches where a fighter landed zero hits: 0
-highlights per match: avg 9.4, min 3
-events per match (avg): hit 91.87, block 4.98, parry 3.08, dodge 4.27, perfectDodge 1.18, counter 2.50, reflect 0.11, absorb 0.00, ultimate 3.74, transform 4.66, beamClash 0.03, coverDestroyed 0.46, wallSlam 0.13, burst 2.35, interrupt 5.95, freeze 0.35, taunt 0.64, chaosEvent 0.00, pickup 0.00
-interaction rules fired (total): shield-eats-energy-projectile 30, area-pops-clones 33, reflect-projectile 17, beam-clash 5, fire-thaws-ice 2, ice-extinguishes 1
-balanced-mode wins: doraemon 8-9 (47%), goku 5-12 (29%), thanos 14-3 (82%), spider-man 7-10 (41%), saitama 12-5 (71%), superman 10-7 (59%), naruto 2-15 (12%), iron-man 8-9 (47%), gojo 11-6 (65%), thor 4-13 (24%), batman 13-4 (76%), ben-10 4-13 (24%), deadpool 11-6 (65%), luffy 5-12 (29%), kratos 5-12 (29%), shinchan 8-9 (47%), homelander 10-7 (59%), sasuke 16-1 (94%)
+highlights per match: avg 8.6, min 2
+events per match (avg): hit 85.34, block 4.56, parry 2.63, dodge 3.75, perfectDodge 0.87, counter 1.96, reflect 0.08, absorb 0.00, ultimate 3.47, transform 4.53, beamClash 0.06, coverDestroyed 0.35, wallSlam 0.18, burst 1.91, interrupt 5.73, freeze 0.30, taunt 0.62, chaosEvent 0.00, pickup 0.00
+interaction rules fired (total): fire-thaws-ice 4, reflect-projectile 13, shield-eats-energy-projectile 21, beam-clash 9, area-pops-clones 38
+balanced-mode wins: doraemon 9-8 (53%), goku 4-13 (24%), thanos 11-6 (65%), spider-man 8-9 (47%), saitama 12-5 (71%), superman 12-5 (71%), naruto 4-13 (24%), iron-man 11-6 (65%), gojo 10-7 (59%), thor 4-13 (24%), batman 13-4 (76%), ben-10 4-13 (24%), deadpool 12-5 (71%), luffy 1-16 (6%), kratos 3-14 (18%), shinchan 6-11 (35%), homelander 12-5 (71%), sasuke 17-0 (100%)
 AI decision mix per fighter (top 7):
-  doraemon  approach 20%, combo 17%, circle 14%, guard 8%, dashStrike 8%, ab0 5%, ab3 5%
-  goku      circle 32%, approach 19%, combo 14%, guard 7%, dashStrike 6%, ab2 4%, ab1 4%
-  thanos    approach 25%, circle 19%, combo 18%, guard 7%, ab3 6%, dashStrike 4%, ab0 4%
-  spider-man circle 33%, combo 14%, approach 12%, dashStrike 9%, ab3 8%, guard 4%, ab2 4%
-  saitama   approach 24%, guard 16%, circle 15%, combo 13%, ab2 7%, ab0 5%, dashStrike 4%
-  superman  circle 23%, combo 17%, approach 15%, dashStrike 9%, guard 8%, ab2 8%, ab1 6%
-  naruto    combo 25%, circle 24%, approach 24%, heavy 7%, dashStrike 4%, ab3 4%, guard 3%
-  iron-man  circle 26%, combo 18%, approach 18%, dashStrike 10%, ab1 5%, ab3 5%, guard 3%
-  gojo      circle 22%, approach 21%, combo 20%, dashStrike 6%, ab2 6%, ab3 4%, ab1 4%
-  thor      approach 26%, combo 24%, circle 21%, heavy 6%, dashStrike 6%, ab3 5%, guard 3%
-  batman    approach 17%, combo 17%, circle 12%, dashStrike 11%, guard 8%, ab1 7%, ab0 6%
-  ben-10    circle 32%, approach 18%, combo 17%, guard 6%, dashStrike 5%, ab3 4%, heavy 4%
-  deadpool  circle 34%, combo 15%, approach 14%, dashStrike 8%, guard 6%, ab3 5%, ab2 3%
-  luffy     approach 24%, combo 24%, circle 21%, ab2 7%, heavy 6%, dashStrike 5%, guard 4%
-  kratos    approach 27%, combo 22%, circle 17%, ab3 7%, dashStrike 7%, heavy 6%, ab1 5%
-  shinchan  circle 28%, approach 16%, combo 14%, dashStrike 9%, ab3 8%, guard 7%, ab2 4%
-  homelander circle 26%, approach 19%, combo 18%, dashStrike 7%, ab2 7%, ab3 5%, guard 3%
-  sasuke    combo 20%, approach 16%, circle 12%, dashStrike 9%, guard 8%, ab1 6%, ab0 5%
+  doraemon  approach 21%, circle 16%, combo 16%, dashStrike 8%, guard 8%, ab0 5%, ab3 4%
+  goku      circle 31%, approach 18%, combo 14%, guard 7%, dashStrike 7%, ab2 4%, ab3 4%
+  thanos    approach 26%, circle 18%, combo 17%, guard 8%, ab3 7%, dashStrike 4%, ab0 4%
+  spider-man circle 34%, combo 13%, approach 12%, dashStrike 9%, ab3 8%, ab2 4%, guard 4%
+  saitama   approach 25%, circle 18%, guard 15%, combo 11%, ab2 7%, ab0 5%, dashStrike 3%
+  superman  circle 23%, approach 16%, combo 16%, dashStrike 8%, ab2 8%, guard 8%, ab1 6%
+  naruto    circle 25%, approach 25%, combo 21%, heavy 7%, dashStrike 5%, ab3 4%, guard 3%
+  iron-man  circle 29%, combo 17%, approach 16%, dashStrike 10%, ab1 5%, ab3 4%, guard 3%
+  gojo      approach 22%, circle 22%, combo 19%, dashStrike 6%, ab2 5%, ab1 5%, ab3 5%
+  thor      approach 26%, circle 23%, combo 23%, heavy 6%, dashStrike 6%, ab3 5%, guard 3%
+  batman    approach 16%, combo 15%, circle 12%, dashStrike 12%, guard 7%, ab1 7%, ab0 6%
+  ben-10    circle 34%, approach 18%, combo 16%, guard 5%, dashStrike 5%, heavy 4%, ab3 4%
+  deadpool  circle 33%, approach 16%, combo 14%, dashStrike 9%, guard 6%, ab3 5%, ab2 3%
+  luffy     approach 26%, combo 25%, circle 17%, ab2 7%, heavy 6%, dashStrike 6%, guard 3%
+  kratos    approach 26%, combo 22%, circle 16%, dashStrike 8%, ab3 7%, heavy 5%, ab1 5%
+  shinchan  circle 27%, approach 16%, combo 13%, dashStrike 10%, ab3 8%, guard 6%, ab2 4%
+  homelander circle 25%, approach 20%, combo 17%, dashStrike 8%, ab2 7%, ab3 5%, guard 3%
+  sasuke    combo 21%, approach 15%, circle 14%, dashStrike 9%, guard 8%, ab1 6%, ab0 5%

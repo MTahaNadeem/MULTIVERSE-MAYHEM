@@ -1,3 +1,4 @@
+import {finishers} from '../sim/finishers.js';
 import { MOVES } from '../sim/moves.js';
 import {projectileSkin,door} from './signatures.js';
 // Visual effects: particles, impact flashes, shock rings, projectiles, beams, zones, drones,
@@ -220,13 +221,22 @@ export class VFX {
         this.light(e.x, 1, e.z, '#fff0bd', 75, .4);
         break;
       case 'hit':
+        if(e.finish && finishers[e.finish]){
+          const {name,color}=finishers[e.finish];
+          this.ring(e.x,e.y,e.z,{r:1.55,color,life:.24,vertical:true,face:fp(e.side)?.face||0});
+          this.burst(e.x,e.y,e.z,{n:12,color,speed:6,size:.12,life:.24});
+          this.float(e.x,e.y+1.05,e.z,name,{color,size:1.15,kind:'tag'});
+        }
         if (e.heavy || e.ult) this.ring(e.x,.08,e.z,{r:e.ult?5:3,color:'#f5cd98',life:.4});
         this.hitFx(e); if (R[e.tgt]) R[e.tgt].hitFlash(e.heavy ? 1.4 : 1); break;
       case 'block': this.burst(e.x, e.y, e.z, { n: 10, color: '#7fd8ff', speed: 5, size: 0.14, life: 0.25 }); this.flash(e.x, e.y, e.z, { size: 1.3, color: '#7fd8ff', life: 0.1 }); break;
       case 'parry': this.flash(e.x, e.y, e.z, { size: 3.2, color: '#ffffff', life: 0.25, k: 3 }); this.ring(e.x, e.y, e.z, { r: 2.6, color: '#ffffff', vertical: true, face: fp(e.side)?.face || 0 }); this.float(e.x, e.y + 0.9, e.z, 'PARRY!', { color: '#9bf6ff', size: 1.2, kind: 'tag' }); this.light(e.x, e.y, e.z, '#ffffff', 50, 0.2); break;
       case 'counter': { const f = fp(e.tgt); if (f) this.float(f.x, 2.6, f.z, 'COUNTER!', { color: '#ffb347', size: 1.1, kind: 'tag' }); break; }
       case 'perfectDodge': this.float(e.x, 2.4, e.z, 'PERFECT DODGE', { color: '#c6ff3f', size: 0.9, kind: 'tag' }); this.ghostTrail(ctx, e.side, '#c6ff3f'); break;
-      case 'dodge': this.ghostTrail(ctx, e.side); { const f = fp(e.side); if (f) this.smokePuff(f.x, f.z, 4); } break;
+      case 'dodge': this.ghostTrail(ctx, e.side); { const f = fp(e.side); if (f) {
+        this.smokePuff(f.x, f.z, 4);
+        if(e.cancel)this.ring(f.x,.08,f.z,{r:1.1,color:'#ffe6aa',life:.22});
+      } } break;
       case 'guardBreak': { const f = fp(e.side); if (f) { this.burst(f.x, 1.3, f.z, { n: 26, color: '#ffdd55', speed: 7, size: 0.2, life: 0.5 }); this.float(f.x, 2.6, f.z, 'GUARD BREAK', { color: '#ffdd55', size: 1, kind: 'tag' }); } break; }
       case 'ko': this.flash(e.x, e.y, e.z, { size: 4, color: '#ffeac7', life: 0.18, k: 1.6 }); this.ring(e.x, 0.1, e.z, { r: 6, color: '#d8c7a0', life: 0.6, k: 0.9 }); this.smokePuff(e.x, e.z, 16, 2.2, '#9a8a70'); this.ring(e.x, e.y, e.z, { r: 4, color: '#ffffff', life: 0.5, vertical: true, face: Math.random() * 3 }); this.burst(e.x, e.y, e.z, { n: 70, color: '#ffffff', speed: 13, size: 0.25, life: 0.9, grav: 6 }); this.light(e.x, e.y, e.z, '#ffe8cb', 14, 0.18); break;
       case 'explosion': this.explosion(e); break;

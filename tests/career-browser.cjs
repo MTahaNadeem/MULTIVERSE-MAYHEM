@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'), assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path'),os=require('node:os');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mm-career-'));
-const url='file://'+path.resolve('Multiverse-Mayhem-2.3.html')+'#menu';
+const url='file://'+path.resolve('Multiverse-Mayhem-2.4.html')+'#menu';
 const errors=[];
 let browser;
 async function boot(){

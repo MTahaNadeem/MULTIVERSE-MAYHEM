@@ -1,4 +1,5 @@
 // Hit detection for melee and the single damage resolver every attack goes through.
+import { finishers } from './finishers.js';
 import { matchInteractions } from '../data/interactions.js';
 import { wrapAngle, len2, norm, fwd } from './util.js';
 
@@ -35,13 +36,19 @@ export function meleeCheck(w, att, a) {
     const tags = ['melee', 'physical'];
     if (m.heavy) tags.push('heavy');
     if (m.tags) tags.push(...m.tags);
+    const depth = (a.prior?.get(t.uid)||0)+1;
+    const finish = a.finisher && depth===3 ? finishers[att.def.id] : null;
     const res = applyHit(w, att, t, {
-      kind: 'melee', dmg: m.dmg, kb: m.kb, launch: m.launch || 0, stun: m.stun, knockdown: !!m.knockdown,
+      kind: 'melee', finish, dmg: m.dmg, kb: m.kb, launch: m.launch || 0, stun: m.stun, knockdown: !!m.knockdown,
       guardBreak: !!m.guardBreak, unblockable: !!m.unblockable, grab: !!m.grab, heavy: !!m.heavy,
       tags, dir: norm(dx, dz), move: a.id,
     });
-    if (res.result === 'hit') a.connected = true;
-    else if (res.result !== 'dodged' && res.result !== 'none') a.blocked = true;
+    if (res.result === 'hit') {
+      a.connected = true;
+      if(res.dmg>0)a.contacts.set(t.uid,depth);
+    }
+    if (att.action !== a) return; // a parry interrupts the entire swing
+    if (!['hit','dodged','none'].includes(res.result)) a.blocked = true;
   }
   // Punching cover directly in front breaks it eventually.
   if (!a.coverChecked && !a.connected) {
@@ -172,6 +179,7 @@ export function applyHit(w, att, tgt, hit) {
       const real = dealDamage(w, att, tgt, chip);
       tgt.ult = Math.min(100, tgt.ult + 2);
       tgt.stats.blocks++;
+      tgt.reaction={kind:'guard',age:0,side:Math.sign(dir.x*Math.cos(tgt.facing)-dir.z*Math.sin(tgt.facing))||1};
       w.emit('block', { side: tgt.side, by: att ? att.side : -1, dmg: real, x: tgt.pos.x, y: tgt.chestY(), z: tgt.pos.z, kind: hit.kind });
       if (tgt.stamina <= 0) { tgt.stunFor(0.7); w.emit('guardBreak', { side: tgt.side }); }
       checkKo(w, att, tgt, dir);
@@ -189,6 +197,8 @@ export function applyHit(w, att, tgt, hit) {
     if (dmg <= 0.5) return { result: 'shielded', dmg: 0 };
   }
 
+  // Apply after guarding and shield absorption, never to chip damage.
+  if(hit.finish && dmg>0){dmg*=1.12;hit.kb*=1.18}
   if(w.settings.rule==='onehit' && dmg>0 && hit.kind!=='dot')dmg=tgt.hp;
   const real = dealDamage(w, att, tgt, dmg);
   if (att) { att.ult = Math.min(100, att.ult + real * 0.07); att.stats.hits++; att.lastDealtAt = w.time; tgt.lastAttacker = att; tgt.lastHitAt = w.time; }
@@ -204,10 +214,13 @@ export function applyHit(w, att, tgt, hit) {
   if (hit.kind !== 'dot') {
     tgt.comboHits++;
     if (att) att.stats.maxCombo = Math.max(att.stats.maxCombo, tgt.comboHits);
+    const lateral=dir.x*Math.cos(tgt.facing)-dir.z*Math.sin(tgt.facing);
+    tgt.reaction={kind:hit.launch?'lift':hit.finish||hit.heavy||hit.knockdown?'hard':'light',age:0,
+      side:Math.abs(lateral)>.1?Math.sign(lateral):tgt.comboHits%2?1:-1};
     react(w, att, tgt, hit, dir, extraStun);
   }
   w.emit('hit', {
-    side: att ? att.side : -1, tgt: tgt.side, dmg: real, crit, counter, kind: hit.kind, move: hit.move,
+    side: att ? att.side : -1, tgt: tgt.side, dmg: real, finish:real>0&&hit.finish?att.def.id:undefined, crit, counter, kind: hit.kind, move: hit.move,
     heavy: real >= 80 || !!hit.heavy, ult: !!hit.ult, combo: tgt.comboHits, tags,
     x: tgt.pos.x, y: tgt.chestY(), z: tgt.pos.z,
   });
@@ -222,6 +235,7 @@ function parry(w, att, tgt) {
   tgt.counterWindow = 1.1;
   tgt.ult = Math.min(100, tgt.ult + 10);
   tgt.stats.parries++;
+  tgt.reaction={kind:'parry',age:0,side:1};
   tgt.setState('idle');
   w.emit('parry', { side: tgt.side, by: att.side, x: tgt.pos.x, y: tgt.chestY(), z: tgt.pos.z });
   return { result: 'parried', dmg: 0 };

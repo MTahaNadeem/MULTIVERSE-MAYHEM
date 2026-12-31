@@ -52,7 +52,11 @@ export class FighterAnimator {
     this.leanF = 0; this.leanS = 0; this.hipYaw = 0; this.guardW = 0; this.proc = null;
     this.R = new THREE.Vector3(); this.U = new THREE.Vector3(0, 1, 0); this.F = new THREE.Vector3();
     this.tmp = new THREE.Vector3(); this.tmp2 = new THREE.Vector3(); this.q = new THREE.Quaternion();
-    this.hitSide = 0;
+
+    // Three only rewrites tracks whose sampled values changed. Keep the
+    // clean mixer pose separate so procedural offsets cannot accumulate
+    // on static bones or when a network frame is displayed twice.
+    this.basePose=Object.values(ch.bones).map(b=>[b.quaternion,b.quaternion.clone()]);
     ch.play('Idle_Loop', { loop: true, fade: 0.01 });
   }
 
@@ -64,7 +68,7 @@ export class FighterAnimator {
 
   // Called for sim events that concern this fighter.
   onHit(e) {
-    this.flinchV += (e.heavy || e.kb > 6 ? 9 : 5); this.hitSide = (this.hitSide + 1) % 2;
+    this.flinchV += (e.heavy || e.kb > 6 ? 9 : 5);
   }
 
   setMode(key, fn) { if (this.modeKey !== key) { this.modeKey = key; fn(); } }
@@ -72,6 +76,7 @@ export class FighterAnimator {
   // f: interpolated fighter snapshot; info: { speed, moveYaw, target (Vector3|null), phase, dt }
   update(f, dt, info) {
     const ch = this.ch, st = f.st;
+    for(const [q,base] of this.basePose)q.copy(base);
     this.time += dt;
     const grounded = f.y < 0.05;
     let procW = 0; this.proc = null;
@@ -97,10 +102,17 @@ export class FighterAnimator {
     } else if (st === 'block') {
       this.setMode('block', () => { ch.stopAllExcept([], 0.08); const a = ch.play('Sword_Block', { fade: 0.08, manual: true, restart: true }); a.time = 0.35; });
     } else if (st === 'dodge') {
-      this.setMode('dodge:' + Math.floor(this.time * 0), () => { ch.stopAllExcept([], 0.06); ch.play('Roll', { fade: 0.06, speed: 2.6, restart: true, at: 0.12 }); });
+      this.setMode('dodge', () => { ch.stopAllExcept([], 0.06); ch.play('Roll', { fade: 0.06, manual:true, restart:true }); });
+      const roll=ch.action('Roll');
+      roll.time=Math.min(roll.getClip().duration-.001,.12+(f.at||0)*2.6);
     } else if (st === 'hitstun') {
-      if (!grounded && f.y > 0.4) this.setMode('launch', () => { ch.stopAllExcept([], 0.08); ch.play('Hit_Knockback', { fade: 0.08, speed: 0.9, restart: true }); });
-      else this.setMode('hit' + this.hitSide, () => { ch.stopAllExcept([], 0.05); ch.play(this.hitSide ? 'Hit_Head' : 'Hit_Chest', { fade: 0.05, restart: true, speed: 1.1 }); });
+      const airborne=!grounded && f.y>.4;
+      const clip=airborne?'Hit_Knockback':(f.combo%2)?'Hit_Head':'Hit_Chest';
+      this.setMode(airborne?'launch':clip,()=>{
+        ch.stopAllExcept([], .055); ch.play(clip,{fade:.055,restart:true,manual:true});
+      });
+      const reaction=ch.action(clip);
+      reaction.time=Math.min(reaction.getClip().duration-.001,(f.stt||0)*(airborne ? .9 : 1.1));
     } else if (st === 'down' || st === 'ko' || st === 'defeat') {
       if (st === 'defeat' && this.modeKey !== 'down') this.setMode('defeat', () => { ch.stopAllExcept([], 0.3); ch.play('Fixing_Kneeling', { fade: 0.4, loop: true, speed: 0.4 }); });
       else this.setMode('down', () => {
@@ -137,6 +149,7 @@ export class FighterAnimator {
 
     // ---- advance clips, then procedural layers ---------------------------------------------
     ch.updateMixer(st === 'frozen' ? 0 : dt);
+    for(const [q,base] of this.basePose)base.copy(q);
     this.procedural(f, dt, info, procW);
     stylePose(this,f);
   }
@@ -247,8 +260,11 @@ export class FighterAnimator {
     const ch = this.ch, B = ch.bones, M = p.M, t = p.t;
     const su = M.startup, ac = M.active, rc = M.recovery;
     let chamber, extend, out;
-    if (t < su) { const k = ease(t / su); chamber = k; extend = 0; out = k; }
-    else if (t < su + ac) { const k = (t - su) / ac; chamber = 1; extend = ease(Math.min(1, k * 1.6)); out = 1; }
+    if (t < su) {
+      const k = ease(t / su);
+      chamber = k; extend = ease(clamp((t/su-.56)/.44,0,1)); out = k;
+    }
+    else if (t < su + ac) { chamber = extend = out = 1; }
     else { const k = ease(Math.min(1, (t - su - ac) / rc)); chamber = 1 - k; extend = 1 - k; out = 1 - k; }
     const upd = () => ch.root.updateMatrixWorld(true);
     if (p.kind === 'kick' || p.kind === 'airKick') {
