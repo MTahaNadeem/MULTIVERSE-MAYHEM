@@ -3,7 +3,7 @@
 import { BTN } from '../input/input.js';
 import { len2, angleTo, wrapAngle } from '../sim/util.js';
 
-const STRING = { jab: 'cross', cross: 'kick' };
+const STRING = { jab: 'cross', cross: 'kick', uppercut: 'airKick' };
 const BUFFER = 0.22; // seconds a press waits for the fighter to become free
 
 export class HumanController {
@@ -40,6 +40,7 @@ export class HumanController {
     // chaining inside an attack string
     if (f.state === 'attack' && f.action?.kind === 'move' && !f.action.queue.length) {
       const cur = f.action.id;
+      if ((bits & BTN.GRAB) && cur === 'cross') { f.action.queue.push('sweep'); return true; }
       if ((bits & BTN.LIGHT) && STRING[cur]) { f.action.queue.push(STRING[cur]); return true; }
       if ((bits & BTN.HEAVY) && (cur === 'jab' || cur === 'cross')) { f.action.queue.push(cur === 'jab' ? 'uppercut' : 'heavy'); return true; }
     }

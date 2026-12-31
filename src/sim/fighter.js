@@ -1,5 +1,6 @@
 // Fighter: state machine, timers, buffs and movement. Controllers (AI or player) only write
 // `intent` and call the start* methods; the fighter decides whether the action is possible.
+import { finishers } from './finishers.js';
 import { MOVES } from './moves.js';
 import { buildAbility } from '../data/abilities.js';
 import { clamp, turnToward, angleTo, fwd, len2, norm } from './util.js';
@@ -44,7 +45,7 @@ export class Fighter {
     this.cooldowns = {}; this.buffs = {}; this.iframes = 0; this.counterWindow = 0; this.airJumps = 0;
     this.comboHits = 0; this.calm = 0; this.stunLog = []; this.stunLeft = 0; this.launched = false;
     this.transformed = false; this.transformUsed = false; this.healedThisRound = 0;
-    this.stride = 0; this.blockTime = 0; this.burnAcc = 0; this.ts = 1;
+    this.reaction = null; this.stride = 0; this.blockTime = 0; this.burnAcc = 0; this.ts = 1;
     this.flags = {}; this.lastAttacker = null; this.lastHitAt = -99; this.recentHits = null;
     this.intent = { mx: 0, mz: 0, run: false };
   }
@@ -118,27 +119,34 @@ export class Fighter {
     if (!this.canAct()) return false;
     return this._beginAttack(id, queue);
   }
-  _beginAttack(id, queue) {
+  _beginAttack(id, queue, previous = null) {
     const m = MOVES[id];
     if (!m || this.stamina < m.stamina * 0.5) return false;
-    this.stamina -= m.stamina;
-    this.setState('attack', { kind: 'move', id, m, t: 0, hits: new Set(), queue, connected: false, blocked: false, jumped: false, whiffSent: false, active: false });
+    this.stamina = Math.max(0,this.stamina - m.stamina);
+    // Only successive clean contacts on the same fighter advance a chain.
+    const prior = previous?.contacts;
+    const finisher = !!finishers[this.def.id] && !!prior && [...prior.values()].some(n=>n===2);
+    this.setState('attack', { prior, contacts:new Map(), finisher, kind: 'move', id, m, t: 0, hits: new Set(), queue, connected: false, blocked: false, jumped: false, whiffSent: false, active: false });
     this.stats.attacks++; if (m.grab) this.stats.grabs++;
     this.log(id);
     this.world.emit('attackStart', { side: this.side, move: id });
     return true;
   }
   startDodge(dx, dz) {
-    if (!(this.canAct() || this.state === 'block')) return false;
+    const a=this.action;
+    const cancel=this.state==='attack' && (a.id==='jab'||a.id==='cross') &&
+      a.contacts.size>0 && a.t>=a.m.startup+a.m.active && a.t<a.m.startup+a.m.active+.14;
+    if (!(this.canAct() || this.state === 'block' || cancel)) return false;
+    if (cancel && this.stamina < 30) return false;
     if (this.stamina < 18) return false;
     const d = norm(dx, dz); if (!d.x && !d.z) return false;
-    this.stamina -= 22;
+    this.stamina = Math.max(0,this.stamina-(cancel?30:22));
     const sp = 12.5 * Math.min(1.25, this.speedMult());
     this.vel.x = d.x * sp; this.vel.z = d.z * sp;
-    this.setState('dodge', { kind: 'dodge', t: 0, dir: d, perfectUsed: false });
+    this.setState('dodge', { kind: 'dodge', cancel, t: 0, dir: d, perfectUsed: false });
     this.iframes = 0.27;
     this.stats.dodges++; this.log('dodge');
-    this.world.emit('dodge', { side: this.side });
+    this.world.emit('dodge', { side: this.side, cancel });
     return true;
   }
   // Jump from the ground, or a second jump in the air (once until landing).
@@ -217,6 +225,7 @@ export class Fighter {
     const dil = this.buffs.dilated;
     this.ts = dil ? dil.factor : 1;
     const fdt = dt * this.ts;
+    if(this.reaction && (this.reaction.age+=fdt)>.32)this.reaction=null;
     for (const k of Object.keys(this.buffs)) {
       const b = this.buffs[k];
       b.t -= k === 'dilated' ? dt : fdt;
@@ -364,7 +373,7 @@ export class Fighter {
       }
       if (a.queue.length && (a.connected || a.blocked) && a.t <= m.startup + m.active + (m.chain || 0.22)) {
         const next = a.queue[0];
-        if (this._beginAttack(next, a.queue.slice(1))) return;
+        if (this._beginAttack(next, a.queue.slice(1), a)) return;
       }
       if (a.t >= m.startup + m.active + m.recovery) this.setState('idle');
     }

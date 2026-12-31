@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {finishers} from '../sim/finishers.js';
 import {MOVES} from '../sim/moves.js';
 
 // Angles in degrees. Each row defines guard pitch, leading shoulder, wind-up,
@@ -30,6 +31,29 @@ export function stylePose(anim,f){
   const {ch,R,U,F}=anim;
   const turn=(name,axis,degrees)=>ch.rotateWorld(ch.bones[name],axis,degrees*rad);
   const t=f.at||0;
+  const pose=finishers[anim.def.id];
+  if(f.rx && pose && !['ko','down','defeat'].includes(f.st)){
+    // Attack direction, kind and time come from the same host snapshot.
+    const [kind,age,side]=f.rx;
+    const pulse=Math.sin(Math.PI*Math.sqrt(sat(age/.32)));
+    if(kind==='guard'||kind==='parry'){
+      const deflect=kind==='parry';
+      turn('spine_02',U,side*pulse*(deflect?18:6));
+      turn('spine_01',R,(deflect?4:-8)*pulse);
+      turn('lowerarm_'+(side>0?'r':'l'),F,side*(deflect?34:12)*pulse);
+    }else{
+      const weight=(kind==='hard'?1.25:kind==='lift'?1.05:.7)*pulse;
+      turn('spine_02',U,side*(9+Math.abs(pose.hip)*.33)*weight);
+      turn('spine_03',F,side*7*weight);
+      turn('Head',R,(kind==='lift'?-17:-6)*weight);
+      turn('upperarm_'+(side>0?'r':'l'),R,12*weight);
+    }
+  }
+  if(f.st==='dodge'&&f.cancel&&pose){
+    const leanOut=Math.sin(Math.PI*sat(t/.34));
+    turn('spine_01',F,pose.roll*.7*leanOut);
+    turn('spine_02',U,-pose.hip*.6*leanOut);
+  }
   if(f.st==='attack' && MOVES[f.mv]){
     const m=MOVES[f.mv], u=t/m.startup;
     const load=Math.sin(Math.PI*sat(u)), snap=Math.sin(Math.PI*sat((t-m.startup*.65)/(m.active+m.recovery+.35*m.startup)));
@@ -39,6 +63,20 @@ export function stylePose(anim,f){
     turn('spine_01',R,drive*(lean*snap-5*load));
     turn('upperarm_'+(sign>0?'l':'r'),R,-guard*load);
     turn('spine_03',F,lead*(load-snap)*.42);
+    if(f.fin&&pose){
+      // Gather, extend at first contact and release back toward guard.
+      const gather=Math.sin(Math.PI*sat(t/m.startup));
+      const strike=t<m.startup ? sat(t/m.startup)**3 :
+        .5+.5*Math.cos(Math.PI*sat((t-m.startup)/(m.active+m.recovery)));
+      const twist=strike-.42*gather;
+      turn('pelvis',U,pose.hip*.38*twist);
+      turn('spine_01',R,pose.pitch*twist);
+      turn('spine_02',U,pose.hip*.62*twist);
+      turn('spine_03',F,pose.roll*strike);
+      turn('upperarm_r',R,-pose.reach*twist);
+      turn('upperarm_l',F,pose.guard*strike);
+      turn('Head',U,-pose.hip*.4*twist);
+    }
     if(gesture==='dance')turn('pelvis',U,25*load);
     if(gesture==='coil')turn('upperarm_r',F,30*load);
     if(gesture==='hammer'||gesture==='axes')turn('upperarm_r',R,-32*load);

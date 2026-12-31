@@ -9,7 +9,7 @@ await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify(
 await p.addInitScript(i=>localStorage.setItem('mm.career.1',JSON.stringify({
  v:1,xp:800,avatar:i,color:i,pose:i%4,gear:2,heroes:{},history:[],seen:[]
 })),i);
-await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.3.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.4.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
 await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}
   connect(...args){
     window.dials=(window.dials||0)+1;
@@ -258,6 +258,46 @@ await h.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mmi?.match==
 assert.deepEqual(await h.evaluate(()=>app.net.host.inputFor(1)),{mx:0,mz:0,held:0,pressed:0});
 if(process.env.MODES)assert(await g.evaluate(()=>window.beforeReconnect===localStorage.getItem('mm.career.1')));
 console.log("Reconnected, seat retained, stale controls rejected")
+if(full){
+  // Drive a real three-hit chain on the authoritative simulation. Publish
+  // once after impact to check recovery from missing the wind-up frames.
+  const state=await h.evaluate(()=>{
+    const s=app.session,m=s.match;
+    m.controllers.fill(null);
+    for(let i=0;i<1200&&m.phase!=="fight";i++)s.simStep();
+    if(m.phase!=="fight")throw Error("Expected active fight, got "+m.phase);
+    m.fighters.forEach((f,i)=>f.reset({x:i<2?0:5+i*2,z:i===0?-.7:.7},i?Math.PI:0));
+    const a=m.fighters[0];
+    if(!a.startAttack('jab',['cross','kick']))throw Error('Chain did not start');
+    for(let i=0;i<90;i++){
+      const events=s.simStep();s.push(m.snapshot(),events);
+      const hit=events.find(e=>e.finish);
+      if(hit){
+        const [src,dst]=m.snapshot().f;
+        app.net.host.lastSend=0;app.net.tick();
+        return [src.fin,src.mv,Math.round(src.at*100),dst.rx[0],dst.rx[2],dst.combo,Math.round(dst.hp*100),hit.finish];
+      }
+    }
+    throw Error('Finishing hit missing');
+  });
+  assert.equal(state[5],3);
+  for(const page of [g,...extra]){
+    await page.waitForFunction(()=>app.net.room.peers().some(x=>x.presence.mms?.e?.some(y=>y.e.finish)),null,{timeout:15000});
+    const actual=await page.evaluate(()=>{
+      const client=app.net.client,events=[];
+      const original=client.hud.onEvent.bind(client.hud);
+      client.hud.onEvent=(e,...rest)=>{if(e.finish)events.push(e.finish);original(e,...rest)};
+      app.net.tick(.02,{});
+      const packet=app.net.lastPkt;
+      client.receive({...packet,q:packet.q+1}); // repeated events in the next snapshot
+      if(events.length!==1)throw Error('Duplicate or missing finish');
+      const [src,dst]=client.snap.f;
+      return [src.fin,src.mv,Math.round(src.at*100),dst.rx[0],dst.rx[2],dst.combo,Math.round(dst.hp*100),events[0]];
+    });
+    assert.deepEqual(actual,state);
+  }
+  console.log('Four guests matched host chain, pose time, recoil, HP and single finish event');
+}
 await g.evaluate(()=>Object.values(testPeer.connections).flat().find(c=>c.open).close());
 await h.waitForFunction(()=>app.net.room.peers().some(p=>p.presence.mmi===null));
 await h.evaluate(()=>app.net.room.releaseOffline());

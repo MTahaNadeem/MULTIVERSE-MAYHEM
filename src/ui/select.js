@@ -1,6 +1,7 @@
 // Character selection. The fighter in the middle is the real 3D model that will fight, standing on
 // the same rock as in the main menu; this file is the writing round it, the portrait strip and
 // the controls (mouse, keyboard and gamepad).
+import {finishers} from '../sim/finishers.js';
 import { h, toast } from './dom.js';
 import { store } from '../game/store.js';
 import { pendingList } from '../models/studio.js';
@@ -10,7 +11,7 @@ import { costumesOf, dressed } from '../data/costumes.js';
 import { Orbit } from './orbit.js';
 
 const cap = (s) => s[0] + s.slice(1).toLowerCase();
-const PREVIEWS = [['guard', 'Stance'], ['punch', 'Punch'], ['heavy', 'Heavy'], ['kick', 'Kick'], ['block', 'Block'], ['special', 'Special'], ['cheer', 'Victory']];
+const PREVIEWS = [['guard', 'Stance'], ['punch', 'Punch'], ['heavy', 'Heavy'], ['kick', 'Kick'], ['block', 'Block'], ['special', 'Special'], ['cheer', 'Victory'], ['chain','Combo']];
 
 // seats: [{ label, team, device?, pick?: { id, costume } }]; done(picks) gets [{ id, def, costume }]
 export function selectScreen(app, { seats, title = 'Choose your fighter', done, back, browse = false, last = 'Continue' }) {
@@ -56,7 +57,7 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
     const d = def(), mine = (wait = {}); status.textContent = ''; const slow = setTimeout(() => { if (wait === mine) status.textContent = `Loading ${d.name}…`; }, 250);
     try {
       const a = await stage.show(d, { dir, list: ['stand', 'neck', 'guard', 'shoulders', 'stand', 'knuckles', 'bounce'], ...how }); if (!alive || wait !== mine) return;
-      if (a) { a.f.tr = turned; orbit.actor = a; shown = d.id; status.textContent = ''; near(); }
+      if (a) { if(!a.enter){a.n=0;a.play('stand')} a.f.tr = turned; orbit.actor = a; shown = d.id; status.textContent = ''; near(); }
     } catch (e) { console.error('fighter', d.id, e); if (wait === mine) status.textContent = `${d.name} could not be shown: ${e.message}`; }
     finally { clearTimeout(slow); if (wait === mine) wait = null; }
   }
@@ -100,7 +101,9 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
   function transform() {
     const a = stage.lead; if (!a||wait||switching||shown!==cur().id) return; turned = !turned; a.f.tr = turned; a.play(turned?'power':'stand'); app.audio.ui(turned ? 'power' : 'move'); a.fv.ch.setFlash(cur().transform.color || '#ffffff', 0.8); paint();
   }
-  moves.append(...PREVIEWS.map(([k, l]) => h('button', { class: 'move', type: 'button', onclick: () => { const a = stage.lead; if (!a || a.enter) return; a.play(k); app.audio.ui('move'); if (k !== 'guard' && k !== 'cheer' && k !== 'block') app.audio.whoosh?.(0, 0.6); } }, l)));
+  moves.append(...PREVIEWS.map(([k, l]) => h('button', { class: 'move', type: 'button', onclick: () => { const a = stage.lead; if (!a || a.enter) return; a.play(k);
+    if(k==='chain')toast((finishers[cur().id]?.name||'Combo')+' · Punch → Punch → Punch',2000);
+    app.audio.ui('move'); if (k !== 'guard' && k !== 'cheer' && k !== 'block') app.audio.whoosh?.(0, 0.6); } }, l)));
 
   // ---- ready ---------------------------------------------------------------------------------------
   function confirm() {
@@ -152,7 +155,7 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
       return false;
     },
     stick: (x, y, dt) => orbit.stick(x, y, dt),
-    key: (e) => { const n = 'Digit'.length; if (/^Digit[1-7]$/.test(e.code)) { moves.children[+e.code.slice(n) - 1]?.click(); return true; } return false; },
+    key: (e) => { const n = 'Digit'.length; if (/^Digit[1-8]$/.test(e.code)) { moves.children[+e.code.slice(n) - 1]?.click(); return true; } return false; },
   });
   app.screenTick = (dt) => orbit.tick(dt);
   stage.fill = 0.4; stage.frameShot('select', 0.9);
