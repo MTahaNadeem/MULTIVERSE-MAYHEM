@@ -48,7 +48,7 @@ export function playtest(room,host) {
     const details=h('details',{class:'panel playtest'},h('summary',{},'Five-player performance report'),
       h('p',{class:'sub'},'Play for at least one minute. Each active game window reports about once a second. FPS and ping show medians. Low FPS is the slowest sample. Host ping uses the slowest guest. The report keeps up to 600 samples per connected player.'),
       output,h('button',{class:'btn small',onclick:()=>{
-        const url=URL.createObjectURL(new Blob([JSON.stringify({version:'2.1',time:new Date().toISOString(),players:rows()},null,2)],{type:'application/json'}));
+        const url=URL.createObjectURL(new Blob([JSON.stringify({version:'2.2',time:new Date().toISOString(),players:rows()},null,2)],{type:'application/json'}));
         h('a',{href:url,download:'Mayhem-playtest.json'}).click();
         setTimeout(()=>URL.revokeObjectURL(url),2000);
       }},'Export report'));

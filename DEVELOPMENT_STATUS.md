@@ -1,6 +1,16 @@
-# Multiverse Mayhem 2.1 | Audio, rendering and playtest report
+# Multiverse Mayhem 2.2 | Green Valley performance
 
-All five players need **Multiverse-Mayhem-2.1.html**. Back up your career before switching files. Read the [five-laptop test instructions](README.md#five-laptop-internet-playtest).
+All five players need **Multiverse-Mayhem-2.2.html**. Back up your career before switching files. Read the [five-laptop test instructions](README.md#five-laptop-internet-playtest).
+
+Low and Laptop now skip individual static props outside the camera view, simplify grass blades and reduce distant terrain detail. Automatic uses these presets. The shadowed presets retain their full scenery. Collision, destructible cover and player state are unchanged.
+
+## Verification for 2.2
+
+The five-fighter Green Valley benchmark on Low used the same 800 × 500 viewport and 600 × 375 drawing buffer for both builds. The final measured frame drew 543,431 triangles in 233 calls, down from 848,881 in 253 on v2.1. The median of the last five synchronous SwiftShader readbacks was 1,583 ms versus 1,831 ms. This is a small software-rendered sample with variable load. Laptop FPS and internet latency still need testing.
+
+All 18 rigs loaded. Run `node tests/prop-visibility.mjs` for camera turns, empty views and full scenery restoration. The local five-endpoint relay test delivered 300 updates per guest, checked room capacity and exported five rows with simulated frame intervals. Connection, career, frame budget, combat, destruction and mode checks also passed.
+
+## Audio and reporting introduced in 2.1
 
 - The single HTML file includes 12 spoken calls, four impact samples, eight environmental clips and separate menu and battle music. These are original AI-generated clips edited for this game. The constant wind and leaf noise loops are gone. The announcer lowers the music briefly. Fighter text can use local English browser voices where installed.
 - Automatic starts on Low or Laptop and caps the initial 3D buffer at approximately 0.92 megapixels. The HUD remains separate. Less grass geometry, fewer distant props and a distance threshold for skinned outlines reduce drawing work on those presets. Manual High and Ultra remain available.
@@ -40,6 +50,7 @@ Run `CHROME=/path/to/chromium node tests/sound.cjs` and the network and performa
 | 1.9 | Performance optimization | Five local clients tested, laptop testing pending |
 | 2.0 | Polished private release | Five local clients passed with reconnects |
 | 2.1 | Audio, rendering and report export | Five local clients and report export passed |
+| 2.2 | Green Valley rendering | Local benchmark and five-endpoint report passed |
 | Next | Five-laptop internet playtest | Report ready, physical test pending |
 
 # Multiverse Mayhem 2.0 | Private room release

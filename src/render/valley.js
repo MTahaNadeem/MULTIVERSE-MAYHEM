@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { loadGLTF } from './character.js';
 import { TOON } from './toon.js';
+import { propFilter } from './prop-visibility.js';
 
 // Times of day. Everything here can be eased from one to the next while the game runs.
 export const MOODS = {
@@ -254,8 +255,9 @@ function bladeGeometry(simple) {
     const base = P.length / 3;
     const pt = (x, y, z) => { P.push(ox + x * c - z * sn, y * hgt, oz + x * sn + z * c); };
     if(simple){
-      pt(-w,0,0);pt(w,0,0);pt(-w*.6,.55,lean*.5);pt(w*.6,.55,lean*.5);pt(0,1,lean);
-      I.push(base,base+1,base+2,base+2,base+1,base+3,base+2,base+3,base+4);
+      // Keep five blades per clump and compensate for the narrower triangular tip.
+      pt(-w*1.2,0,0); pt(w*1.2,0,0); pt(0,1,lean);
+      I.push(base,base+1,base+2);
       continue;
     }
     pt(-w, 0, 0); pt(w, 0, 0); pt(-w * 0.75, 0.4, lean * 0.3); pt(w * 0.75, 0.4, lean * 0.3); pt(-w * 0.4, 0.75, lean * 0.7); pt(w * 0.4, 0.75, lean * 0.7); pt(0, 1, lean);
@@ -320,6 +322,7 @@ export class Valley {
   constructor(scene, arena, q, renderer) {
     this.scene = scene; this.def = arena; this.q = q; this.R = arena.radius || 19;
     this.group = new THREE.Group(); scene.add(this.group);
+    if (!q.shadows) this.propFilter = propFilter(THREE);
     this.calm = false; this.time = 0; this.disposed = false;
     this.rand = rng(1234);
     // sun: warm mid-afternoon light from the south-west
@@ -431,7 +434,7 @@ export class Valley {
     const near = buildTerrain(320, q.terrainSeg || 256, this.R);
     const nearMesh = new THREE.Mesh(near, mat); nearMesh.receiveShadow = true; this.group.add(nearMesh);
     const farMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
-    const far = new THREE.Mesh(buildTerrain(2400, 220, this.R, 158), farMat); far.receiveShadow = false; far.userData.noAO = true; this.group.add(far);
+    const far = new THREE.Mesh(buildTerrain(2400, q.pixelRatio < 1 ? 144 : 220, this.R, 158), farMat); far.receiveShadow = false; far.userData.noAO = true; this.group.add(far);
     this.groundMeshes = [nearMesh, far];
   }
 
@@ -661,6 +664,7 @@ export class Valley {
           part.forEach((p, i) => { qt.setFromAxisAngle(up, p.rot); m4.compose(v.set(p.x, p.y, p.z), qt, sc.setScalar(p.s)); m4.multiply(o.matrixWorld); im.setMatrixAt(i, m4); });
           im.castShadow = casts && key === 'near'; im.receiveShadow = !key.startsWith('far'); im.userData.noAO = key.startsWith('far');
           im.computeBoundingSphere();
+          this.propFilter?.register(im);
           this.group.add(im);
         }
       });

@@ -378,6 +378,7 @@ export class BattleView {
   }
 
   render() {
+    this.arena?.propFilter?.update(this.camera);
     const ext = this.measureGpu && this.gpuExt, gl = this.renderer.getContext();
     let q = null;
     if (ext && this.gpuQ.length < 5) { q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); }
