@@ -1,6 +1,23 @@
-# Multiverse Mayhem 3.1 | Dynamic weather and daylight
+# Multiverse Mayhem 3.2 | Battle dialogue
 
-Use **Multiverse-Mayhem-3.1.html** on all five laptops. Export your career first and import it in the new build. [Weather controls and seven screenshots](README.md#weather-and-daylight-in-31)
+Use **Multiverse-Mayhem-3.2.html** on all five laptops. Export your career from the previous build before switching, then import it in 3.2. [Dialogue controls](README.md#battle-dialogue-in-32)
+
+- All 18 fighters have seven scripted English lines. Seventeen fighters have bundled synthetic recordings. Sasuke's seven lines are caption-only pending a recording.
+- Each match preloads the selected cast. The host sends the fighter slot, line category and timing in repeated snapshots. Guests use the same local clips and captions even when the original event was missed. Old cues are skipped after 650 ms. This synchronizes decisions and match time. Audible playback can differ with latency and device settings.
+- Voice chat is independent. The Voices slider controls game dialogue and the announcer.
+
+## Verification for 3.2
+
+- The roster test covered all 126 captions, 119 distinct audio files and 100 seeded openings. Chromium decoded all 119 recordings and measured output on the voice channel. Mute, duplicate, stale cue and menu cleanup checks passed.
+- Fourteen regression suites passed. Twelve simulated replays had zero mismatches.
+- In a local five-client Chromium room, all four guests matched the host's ultimate cue. The ranked 2v3 fight, ten combat techniques, shared replay controls and reconnection checks passed. Several connections dropped and recovered during the run. Two intros were trimmed afterwards and the packaged audio test passed again.
+- The first accelerated relay test replaced each line after only two snapshots. Coalescing under load left 122 to 125 unique cues per guest. In play a scripted line lasts 2.35 match seconds, about 70 snapshots at normal speed.
+- A separate 1,260-update local relay run stopped at update 1,107 on all guests. The cause remains open. In the shorter 756-update test, all four guests received every update and reconstructed all 126 captions. That run used six frames per cue and verified the five-player report export.
+- The five-laptop internet playtest remains pending. Compare audible timing with the opening exchange and an ultimate on each laptop, then test with microphones enabled.
+
+## 3.1 | Dynamic weather and daylight
+
+[Weather controls and seven screenshots](README.md#weather-and-daylight-in-31)
 
 - Every arena has a weather effect and five lighting phases. A day lasts 80 match seconds. Dynamic weather repeats every 28 match seconds with a seed-dependent offset.
 - The host chooses the starting light and Dynamic, Clear, Storm or Fixed weather. The local arena picker also supports W. These options affect rendering only.
@@ -221,8 +238,9 @@ Run `CHROME=/path/to/chromium node tests/sound.cjs` and the network and performa
 | 2.9 | Lighting, graphics and visual effects | Seven arenas, 18 rigs and five local clients tested |
 | 3.0 | Cinematic menu, selection, inspection and shared interface | 18 selections, four layouts and five local clients tested |
 | 3.1 | Dynamic weather and day/night cycles | 140 forecast combinations and five local clients tested |
+| 3.2 | Shared battle dialogue and English fighter voices | 18 scripts, 17 voice packs, Sasuke audio pending |
+| Next | Investigate sustained relay interruptions and finish Sasuke audio | Open |
 | Next | Five-laptop internet playtest, real microphones and high-ping combat timing | Physical test pending |
-| 3.2 | Fighter voices and battle dialogue | Proposed |
 | 3.3 | Adaptive AI | Proposed |
 | 3.4 | Cooperative missions and bosses | Proposed |
 | 3.5 | Arena transitions and large-scale destruction | Proposed |

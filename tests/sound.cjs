@@ -10,9 +10,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
     localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'lite',attract:false}));
     Object.defineProperty(window,'__app',{get(){return window.app},set(a){window.app=a;a.frame=()=>{}}});
   });
-  await page.goto('file://'+path.resolve('Multiverse-Mayhem-3.1.html')+'#menu');
+  await page.goto('file://'+path.resolve('Multiverse-Mayhem-3.2.html')+'#menu');
   await page.waitForSelector('.featured',{timeout:150000});
-  const result=await page.evaluate(async()=>{
+  const ids=Object.keys((await import('../src/data/voice-lines.js')).VOICE_LINES);
+  const result=await page.evaluate(async ids=>{
     const a=app.audio;await a.start();await a.samples.ready;
     const clips=[...a.samples.buffers].filter(([,b])=>b.duration>.1&&b.getChannelData(0).some(x=>Math.abs(x)>.08));
     const calls=[];
@@ -38,8 +39,29 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
     const data=new Float32Array(meter.fftSize);
     let peak=0;
     for(let i=0;i<25;i++){await new Promise(r=>setTimeout(r,40));meter.getFloatTimeDomainData(data);peak=Math.max(peak,...data)}
-    return {clips:clips.length,calls,muted,peak,music:a.score.playing};
-  });
+    await a.prepareCast(ids);
+    const keys=[...a.samples.buffers.keys()].filter(k=>k.startsWith('fighters/'));
+    if(keys.length!==119)throw Error('Missing clips '+keys.length);
+    for(const key of keys){
+      const b=a.samples.buffers.get(key);
+      if(b.duration<.35||b.duration>2.5||!b.getChannelData(0).some(x=>Math.abs(x)>.08))throw Error(key);
+    }
+    const lines=[{side:1,t:8,clip:'fighters/doraemon-0'}];
+    a.setVolumes({voice:0});a.dialogue(lines,8);
+    if(a.line)throw Error('muted fighter');
+    a.setVolumes({voice:1});a.dialogue(lines,9);
+    if(a.line)throw Error('stale cue');
+    a.dialogue(lines,8);
+    const first=a.line;
+    a.dialogue(lines,8.11);
+    if(!first||a.line!==first)throw Error('cue missing or played twice');
+    let fighterPeak=0;
+    for(let i=0;i<15;i++){await new Promise(r=>setTimeout(r,40));meter.getFloatTimeDomainData(data);fighterPeak=Math.max(fighterPeak,...data)}
+    const music=a.score.playing;
+    a.scene('menu');
+    if(a.line||fighterPeak<.01)throw Error('playback or cleanup');
+    return {clips:clips.length,fighterClips:keys.length,fighterPeak,calls,muted,peak,music};
+  },ids);
   console.log(result);
   assert.equal(result.clips,26);assert.deepEqual(result.calls,['ready','one','fight','ko','victory']);
   assert(result.muted&&result.peak>.01&&result.music==='fight');assert.deepEqual(errors,[]);

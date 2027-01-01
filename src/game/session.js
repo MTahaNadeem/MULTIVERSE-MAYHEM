@@ -53,6 +53,7 @@ export class Session {
     }, o.hudSettings);
     this.hud.followed = o.follow ?? -1;
     this.dialogue = new DialogueDirector({ ids: m.sourceDefs.map((d) => d.id), teams: m.settings.teams, seed: m.settings.seed });
+    this.audio?.prepareCast?.(this.dialogue.info.ids);
     this.frameInput = {}; this.pending = {};
     this.firstStepOfFrame = true;
     this.introT = 0;
@@ -104,7 +105,7 @@ export class Session {
       if (this.o.onSimEvent) this.o.onSimEvent(e);
     }
     if (this.audio) this.audio.syncBeams(snap);
-    this.audio?.dialogue?.(this.dialogue.lines,snap.t);
+    if(!this.paused)this.audio?.dialogue?.(this.dialogue.lines,snap.t);
   }
   pan(x, z) { const p = this.view.project(x, 1, z); return p ? Math.max(-0.8, Math.min(0.8, (p.x / this.view.size.w) * 2 - 1)) : 0; }
 
@@ -132,6 +133,7 @@ export class Session {
     const fd = this.o.followDev, fi = fd && this.frameInput[fd];
     if (fi && !this.paused) { this.view.director.lookInput(fi, dt); if (fi.pressed & BTN_LOCK) this.view.director.toggleLock(); }
     for (const [dev, st] of Object.entries(this.frameInput)) this.pending[dev] = this.paused ? 0 : (this.pending[dev] || 0) | st.pressed;
+    if(this.paused)this.audio?.stopLine?.();
     if (!this.paused && !m.done) {
       this.acc += dt * (this.display.cine?.rate ?? this.view.director.timeScale) * this.speed;
       let n = 0;
@@ -182,6 +184,7 @@ export class Session {
 
   // Rebuild the match state at time `t` by re-simulating (fast, no rendering), then resume.
   seek(t) {
+    this.audio?.resetDialogue?.();
     const m0 = this.match;
     if (t < m0.time - 1e-6) {
       if (!this.replay) this.replay = { inputs: this.log };
@@ -192,8 +195,12 @@ export class Session {
     while (m.time < t - 1e-6 && !m.done) {
       const ev = this.simStep();
       if (m.time >= t - 1e-6 || m.done) last = ev;
-      else if (m.time >= t - 5 || ev.some(e => e.type === 'roundEnd' || e.type === 'roundStart'))
-        this.cinema.capture(m.snapshot(), ev);
+      else if(ev.length || m.time>=t-5){
+        const snap=m.snapshot();
+        if(m.time>=t-5 || ev.some(e=>e.type==='roundEnd'||e.type==='roundStart'))this.cinema.capture(snap,ev);
+        this.dialogue.track(snap);
+        for(const e of ev)this.dialogue.onEvent(e);
+      }
     }
     this.view.vfx.clear();
     this.push(m.snapshot(), last);

@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  p.on('pageerror',e=>errors.push(e.message));
  p.setDefaultTimeout(120000);
  await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));Object.defineProperty(window,'__app',{set(a){window.app=a;a.frame=()=>{}},get(){return window.app}})});
- await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.1.html')+'#menu');
+ await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.2.html')+'#menu');
  await p.waitForSelector('.featured');
  const button=name=>p.getByRole('button',{name,exact:true}).evaluate(b=>b.click());
  const summary=await p.evaluate(async()=>{
