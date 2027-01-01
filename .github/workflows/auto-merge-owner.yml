@@ -1,0 +1,113 @@
+name: Auto-merge Owner PRs
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+  workflow_dispatch:
+
+concurrency:
+  group: auto-merge-owner-main
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    name: Auto-merge MTahaNadeem PR
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.pull_request.user.login == 'MTahaNadeem' &&
+        github.event.pull_request.user.id == 184400188 &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.draft == false
+      )
+    steps:
+      - name: Verify owner identity and merge queued owner PRs
+        # SECURITY: Do NOT add actions/checkout here. pull_request_target runs with write
+        # permissions from main and must never execute untrusted PR code.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_AUTHOR_ID: ${{ github.event.pull_request.user.id }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENT_NAME" != "workflow_dispatch" ]; then
+            if [ "$PR_AUTHOR" != "MTahaNadeem" ] || [ "$PR_AUTHOR_ID" != "184400188" ] || [ "$HEAD_REPO" != "$REPO" ]; then
+              echo "Skipping: PR is not from owner MTahaNadeem in $REPO."
+              exit 0
+            fi
+          fi
+
+          merge_one() {
+            local pr_num="$1"
+            local head_ref="$2"
+
+            for try in 1 2 3; do
+              local mergeable="null"
+              for attempt in $(seq 1 10); do
+                mergeable="$(gh api "repos/$REPO/pulls/$pr_num" --jq 'if .mergeable == null then "null" else (.mergeable | tostring) end')"
+                if [ "$mergeable" != "null" ]; then
+                  break
+                fi
+                echo "Waiting for GitHub to compute mergeability for PR #$pr_num (attempt $attempt/10)..."
+                sleep 3
+              done
+
+              if [ "$mergeable" = "false" ]; then
+                echo "PR #$pr_num has merge conflicts; leaving open for manual resolution."
+                return 1
+              fi
+
+              local head_sha
+              head_sha="$(gh api "repos/$REPO/pulls/$pr_num" --jq '.head.sha')"
+              echo "Merging owner PR #$pr_num ($head_ref @ $head_sha) into main (try $try/3)..."
+              if gh api -X PUT "repos/$REPO/pulls/$pr_num/merge" \
+                -f merge_method=merge \
+                -f sha="$head_sha"; then
+                break
+              fi
+
+              if [ "$try" -eq 3 ]; then
+                echo "Failed to merge PR #$pr_num after 3 attempts."
+                return 1
+              fi
+              sleep 4
+            done
+
+            # Retarget any stacked owner PRs that pointed at this merged branch
+            stacked="$(gh api "repos/$REPO/pulls?state=open&base=$head_ref&per_page=30" \
+              --jq '.[] | select(.user.login == "MTahaNadeem" and .user.id == 184400188 and .head.repo.full_name == "'"$REPO"'") | .number')"
+            for child_pr in $stacked; do
+              echo "Retargeting stacked owner PR #$child_pr from $head_ref to main..."
+              gh api -X PATCH "repos/$REPO/pulls/$child_pr" -f base=main >/dev/null
+            done
+
+            # Clean up merged feature branch if still present
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$head_ref" 2>/dev/null || true
+          }
+
+          # Process all open, non-draft owner PRs currently targeting main in ascending order
+          while true; do
+            next_line="$(gh api "repos/$REPO/pulls?state=open&base=main&sort=created&direction=asc&per_page=30" \
+              --jq '[.[] | select(.user.login == "MTahaNadeem" and .user.id == 184400188 and .draft == false and .head.repo.full_name == "'"$REPO"'")] | .[0] | select(. != null) | "\(.number) \(.head.ref)"')"
+
+            if [ -z "$next_line" ]; then
+              echo "No more open owner PRs targeting main."
+              break
+            fi
+
+            pr_num="${next_line%% *}"
+            head_ref="${next_line#* }"
+            if ! merge_one "$pr_num" "$head_ref"; then
+              break
+            fi
+            sleep 3
+          done
