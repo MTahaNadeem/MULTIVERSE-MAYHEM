@@ -1,3 +1,4 @@
+import { hasRecording } from '../data/voice-lines.js';
 import {Samples} from './samples.js';
 import { WorldSound } from './world.js';
 import { Score } from './score.js';
@@ -23,6 +24,7 @@ export class AudioEngine {
     this.verb = c.createConvolver(); this.verb.buffer = this.impulse(.7, 3);
     this.verbSend = g(0.2, this.verb); this.verb.connect(this.sfx);
     this.samples=new Samples(c);
+    if(this.cast)this.prepareCast(this.cast);
     this.noise = this.noiseBuffer(2.5);
     this.world = new WorldSound(c, this.envBus, this.samples); this.score = new Score(c, this.music, this.samples);
     if (c.state === 'suspended') await c.resume().catch(() => {});
@@ -159,23 +161,32 @@ export class AudioEngine {
     this.stopLine();
   }
   stopLine(){
-    if(this.line){window.speechSynthesis?.cancel();this.line=null}
+    this.line?.stop();
+    this.line=null;
+  }
+  resetDialogue(){
+    this.stopLine();
+    this.lastCue=null;
+  }
+  prepareCast(ids){
+    this.resetDialogue();
+    this.cast=[...new Set(ids)].filter(id=>hasRecording(id));
+    if(!this.samples)return;
+    // Decode openings first, then combat clips. Never fetch audio from a peer.
+    const keys=[];
+    for(let i=0;i<7;i++)for(const id of this.cast)keys.push('fighters/'+id+'-'+i);
+    return this.samples.load(keys);
   }
   dialogue(lines,t){
-    const synth=window.speechSynthesis;
-    if(!this.ctx||!synth||!lines?.length||this.place!=='fight'||!this.vol.voice||!this.vol.master||document.hidden||this.ctx.currentTime<this.voiceUntil||synth.speaking||synth.pending)return;
-    const l=lines.find(line=>!line.spoken && line.t<=t && t-line.t<.35 && line.text.en);
-    if(!l)return;
-    l.spoken=true;
-    const voices=synth.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang));
-    if(!voices.length)return;
-    const u=new SpeechSynthesisUtterance(l.text.en);
-    u.voice=voices[l.side%voices.length];u.lang=u.voice.lang;u.rate=1.06;
-    u.pitch=[.92,1.08,1,.84,1.13][l.side%5];
-    u.volume=this.vol.voice*this.vol.master;
-    this.line=u;
-    u.onend=u.onerror=()=>{if(this.line===u)this.line=null};
-    synth.speak(u);
+    if(!this.ctx||this.place!=='fight'||!this.vol.voice||!this.vol.master||document.hidden)return;
+    const l=lines.find(l=>l.clip && t>=l.t && t<l.t+.65);
+    if(!l || this.ctx.currentTime<this.voiceUntil)return;
+    const key=l.clip+'@'+l.t+':'+l.side;
+    if(this.lastCue===key||!this.samples.buffers.has(l.clip))return;
+    this.stopLine();
+    this.lastCue=key;
+    this.line=this.samples.play(l.clip,this.voice,.94);
+    this.duckMusic(.52,this.line.source.buffer.duration);
   }
   setField(id='valley') {
     this.field=id;this.world?.setField(id);

@@ -6,9 +6,9 @@ export class Samples {
     this.buffers = new Map();
     this.ready = this.load();
   }
-  async load() {
+  async load(keys=names) {
     // Limit concurrent decodes on machines already loading meshes.
-    const pending = [...names];
+    const pending = [...new Set(keys)].filter(k=>!this.buffers.has(k));
     const worker = async () => {
       while (pending.length) {
         const key = pending.shift();

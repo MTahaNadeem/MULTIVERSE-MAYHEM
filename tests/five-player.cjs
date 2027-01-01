@@ -9,7 +9,7 @@ await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify(
 await p.addInitScript(i=>localStorage.setItem('mm.career.1',JSON.stringify({
  v:1,xp:800,avatar:i,color:i,pose:i%4,gear:2,heroes:{},history:[],seen:[]
 })),i);
-await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.1.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.2.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
 await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}
   connect(...args){
     window.dials=(window.dials||0)+1;
@@ -261,6 +261,22 @@ for(const [format,rule] of Object.entries(PRIVATE)){
         }));
         console.log('Technique synced',kind);
       }
+      const voice=await h.evaluate(()=>{
+        const s=app.session;
+        s.dialogue.lines=[];
+        s.dialogue.onEvent({type:'ultimate',side:2,t:s.match.time});
+        app.net.host.lastSend=0;app.net.tick();
+        return [app.net.host.seq,s.dialogue.lines];
+      });
+      assert.equal(voice[1][0].cat,'ultimate');
+      await Promise.all([g,...extra].map(async page=>{
+        await page.waitForFunction(q=>app.net.room.peers().some(x=>x.presence.mms?.q===q),voice[0],{timeout:20000});
+        assert.deepEqual(await page.evaluate(()=>{
+          app.net.tick(.02,{});
+          return app.net.client.dialogue.lines;
+        }),voice[1]);
+      }));
+      console.log('Five synced dialogue cues',voice[1][0].clip);
     }
     if(format==='custom'){
       for (const kind of ['ult','evade','clash','ko','replay','victory']) {

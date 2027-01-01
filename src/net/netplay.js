@@ -44,6 +44,8 @@ export class NetHost {
     this.lastSend = now;
     const m = session.match;
     const snap = packSnap(session.display?.cine && session.display.t === m.time ? session.display : m.snapshot());
+    const cues=session.dialogue?.encode?.(m.time);
+    if(cues?.length)snap.vo=cues;
     if(session.playback)snap.playback={...session.playback,paused:session.paused||m.done};
     const cutoff = m.time - 0.45;
     this.events = this.events.filter((x) => x.e.t >= cutoff);
@@ -84,6 +86,7 @@ export class ClientSession {
     view.attach({ looks:info.looks, defs: info.defs, teams: info.teams, sizes: info.sizes, arena: info.arena });
     this.hud = new HUD(info, hudSettings);
     this.dialogue = new DialogueDirector({ ids: info.ids, teams: info.teams, seed: info.seed });
+    audio?.prepareCast?.(info.ids);
     this.lastId = 0; this.lastQ = 0; this.gotAt = 0; this.interval = 50; this.time = 0; this.snap = null; this.introT = 0;
     if (audio) { audio.setMusic(true, 0.8); audio.ambience(true); }
   }
@@ -109,19 +112,20 @@ export class ClientSession {
         this.view.vfx.clear();d.cut(null);this.audio?.stopAllBeams();
         this.hud=new HUD(this.info,this.hudSettings);
         this.dialogue=new DialogueDirector({ids:this.info.ids,teams:this.info.teams,seed:this.info.seed});
-        this.lastCut=r.cut;
+        this.audio?.resetDialogue?.();this.lastCut=r.cut;
       }
     }
     this.view.push(snap, events);
     if(cut){this.view.prev=this.view.cur;this.view.poseCut=true;this.introT=snap.t}
-    this.dialogue.track(snap);
+    this.dialogue.receive(snap.vo);
     for (const e of events) {
       this.hud.onEvent(e, snap, this.view.ctx);
-      this.dialogue.onEvent(e);
+
       if (this.audio) { this.audio.onEvent(e, (x, z) => this.pan(x, z)); if (e.type === 'explosion' && e.sub === 'lightning') this.audio.thunder(); }
     }
     if (this.audio) this.audio.syncBeams(snap);
-    this.audio?.dialogue?.(this.dialogue.lines,snap.t);
+    if(r?.paused)this.audio?.stopLine?.();
+    else this.audio?.dialogue?.(this.dialogue.lines,snap.t);
   }
   pan(x, z) { const p = this.view.project(x, 1, z); return p ? Math.max(-0.8, Math.min(0.8, (p.x / this.view.size.w) * 2 - 1)) : 0; }
   tick(dt) {
