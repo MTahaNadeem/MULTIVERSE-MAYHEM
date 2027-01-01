@@ -316,8 +316,11 @@ export class BattleView {
       const t = f.tg >= 0 ? snap.f[f.tg] : null;
       const target = t ? this.tmpT || (this.tmpT = new THREE.Vector3()) : null;
       if (t) target.set(t.x, t.y + 1.5 * (this.heights[f.tg] ?? 1) * (t.sc || 1), t.z);
-      fv.update(f, visualDt, this.ctx, Math.max(2, this.camera.position.distanceTo(fv.root.position)), target);
+      // Resolve the pose once after a seek, even if the replay is paused.
+      if(this.poseCut)fv.first=true;
+      fv.update(f, this.poseCut||(!visualDt&&fv.first) ? .16 : visualDt, this.ctx, Math.max(2, this.camera.position.distanceTo(fv.root.position)), target);
     });
+    this.poseCut=false;
     this.syncClones(snap, visualDt);
     this.director.update(dt, snap, this.ctx);
     this.arena.update(visualDt, sceneFrame, this.camera.position);

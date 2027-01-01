@@ -44,6 +44,7 @@ export class NetHost {
     this.lastSend = now;
     const m = session.match;
     const snap = packSnap(session.display?.cine && session.display.t === m.time ? session.display : m.snapshot());
+    if(session.playback)snap.playback={...session.playback,paused:session.paused||m.done};
     const cutoff = m.time - 0.45;
     this.events = this.events.filter((x) => x.e.t >= cutoff);
     let ev = this.events.slice();
@@ -79,7 +80,7 @@ export class NetInput {
 export class ClientSession {
   // info: { defs, teams, sizes, arena, names, ids, teamCount, controls, devices, bestOf, playerLabels, heights, seed }
   constructor({ view, audio, info, hudSettings, matchNo }) {
-    this.view = view; this.audio = audio; this.info = info; this.matchNo = matchNo;
+    this.hudSettings=hudSettings;this.view = view; this.audio = audio; this.info = info; this.matchNo = matchNo;
     view.attach({ looks:info.looks, defs: info.defs, teams: info.teams, sizes: info.sizes, arena: info.arena });
     this.hud = new HUD(info, hudSettings);
     this.dialogue = new DialogueDirector({ ids: info.ids, teams: info.teams, seed: info.seed });
@@ -96,7 +97,23 @@ export class ClientSession {
     const now = performance.now();
     if (this.gotAt) this.interval = this.interval * 0.8 + Math.min(200, now - this.gotAt) * 0.2;
     this.gotAt = now; this.snap = snap; this.time = snap.t;
+    const r=snap.playback;
+    const cut=r&&r.cut!==this.lastCut;
+    if(r){
+      const d=this.view.director;
+      if(cut||this.camera!==r.camera){d.snapNext=true;d.chaseInit=false}
+      this.camera=r.camera;
+      d.playerCam=r.camera!==-1;
+      d.follow=r.camera>=0&&r.camera<snap.f.length?r.camera:-1;
+      if(cut){
+        this.view.vfx.clear();d.cut(null);this.audio?.stopAllBeams();
+        this.hud=new HUD(this.info,this.hudSettings);
+        this.dialogue=new DialogueDirector({ids:this.info.ids,teams:this.info.teams,seed:this.info.seed});
+        this.lastCut=r.cut;
+      }
+    }
     this.view.push(snap, events);
+    if(cut){this.view.prev=this.view.cur;this.view.poseCut=true;this.introT=snap.t}
     this.dialogue.track(snap);
     for (const e of events) {
       this.hud.onEvent(e, snap, this.view.ctx);
@@ -108,12 +125,13 @@ export class ClientSession {
   }
   pan(x, z) { const p = this.view.project(x, 1, z); return p ? Math.max(-0.8, Math.min(0.8, (p.x / this.view.size.w) * 2 - 1)) : 0; }
   tick(dt) {
-    if (this.snap?.mp === 'intro') this.introT += dt;
+    if (this.snap?.mp === 'intro'&&!this.snap.playback?.paused) this.introT += dt;
     const alpha = this.gotAt ? Math.min(1, (performance.now() - this.gotAt) / Math.max(16, this.interval)) : 1;
-    this.view.frame(dt, alpha);
+    const paused=this.snap?.playback?.paused;
+    this.view.frame(paused?0:dt,paused?1:alpha);
   }
   drawHud(g, W, H) {
-    if (!this.snap) return;
+    if (!this.snap||this.snap.playback?.clean){g.clearRect(0,0,W,H);return}
     this.hud.draw(g, W, H, this.view.snap || this.snap, this.view, { time: this.time, featured: this.view.director.featured, introT: this.introT, lines: this.dialogue.active(this.time), calm: this.view.director.playerCam });
   }
   end() { this.audio?.stopAllBeams(); }

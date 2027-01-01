@@ -9,7 +9,7 @@ await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify(
 await p.addInitScript(i=>localStorage.setItem('mm.career.1',JSON.stringify({
  v:1,xp:800,avatar:i,color:i,pose:i%4,gear:2,heroes:{},history:[],seen:[]
 })),i);
-await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.6.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.7.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
 await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}
   connect(...args){
     window.dials=(window.dials||0)+1;
@@ -258,6 +258,47 @@ for(const [format,rule] of Object.entries(PRIVATE)){
     if(format==='custom')assert.equal(await p.locator('.standings>div').count(),5);
   }
   console.log(format,count,'bouts OK');
+  if(full&&format==='squads'){
+    const viewers=[g,...extra];
+    const saved=()=>Promise.all([h,...viewers].map(p=>p.evaluate(()=>localStorage.getItem('mm.career.1'))));
+    const before=await saved();
+    await h.getByText('Room highlights',{exact:true}).evaluate(b=>b.click());
+    await h.waitForFunction(()=>app.mode==='replay'&&app.session.playback.label.startsWith('Highlight'));
+    await h.evaluate(()=>{
+      const click=t=>[...document.querySelectorAll('.review button')].find(b=>b.textContent===t).click();
+      click('Pause');click('Hide HUD');
+      for(const [label,value] of [['Camera','1'],['Replay speed','0.5']]){
+        const s=document.querySelector('[aria-label="'+label+'"]');
+        s.value=value;s.dispatchEvent(new Event('change'));
+      }
+      window.replayTimer=setInterval(()=>app.net.tick(),90);
+    });
+    for(const action of ['highlight','−5s','+1f','−1f']){
+      const expected=await h.evaluate(t=>{
+        if(t!=='highlight')[...document.querySelectorAll('.review button')].find(b=>b.textContent===t).click();
+        const s=app.session;
+        return [s.playback.cut,Math.round(s.match.time*100),s.playback.label];
+      },action);
+      await Promise.all(viewers.map(async page=>{
+        await page.waitForFunction(c=>{
+          if(!app.net?.meta?.cfg.replay||!app.net.client)return false;
+          app.net.tick(.02,{});
+          return app.net.client.snap?.playback?.cut===c;
+        },expected[0],{timeout:30000});
+        const actual=await page.evaluate(()=>{
+          const s=app.net.client.snap,r=s.playback;
+          app.screenTick();
+          return [r.cut,Math.round(s.t*100),r.label,r.speed,r.paused,r.clean,app.view.director.follow,app.net.input===null];
+        });
+        assert.deepEqual(actual,[...expected,.5,true,true,1,true]);
+      }));
+    }
+    await h.evaluate(()=>clearInterval(window.replayTimer));
+    await h.getByText('Back to lobby',{exact:true}).evaluate(b=>b.click());
+    await Promise.all(viewers.map(p=>p.waitForFunction(()=>app.net.view==='lobby'&&!app.net.client)));
+    assert.deepEqual(await saved(),before);
+    console.log('Room highlights, seeking, camera, HUD, speed and unchanged saves passed');
+  }
 }
 await g.evaluate(()=>window.beforeReconnect=localStorage.getItem('mm.career.1'));
 await h.evaluate(()=>[...document.querySelectorAll('.chip')].find(b=>b.textContent==='5-way free-for-all').click());

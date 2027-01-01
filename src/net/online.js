@@ -183,6 +183,11 @@ function hostLobby(app) {
       h('div', {}, h('p', { class: 'label' }, 'Mode'), chips(Object.entries(MODES).filter(([k])=>!c.ranked||k==='balanced'), c.mode, (v) => { c.mode = v; publishMeta(net); })),
       ['pairs','last','waves','tag','cup','raid'].includes(c.format)?null:h('div', {}, h('p', { class: 'label' }, 'Rounds'), chips([[1, 'Best of 1'], [3, 'Best of 3'], [5, 'Best of 5']], c.bestOf, (v) => { c.bestOf = v; publishMeta(net); }))),
     net.earned?h('p',{class:'label'},net.earned):null,
+    net.bouts?h('div',{class:'panel'},h('h3',{},'Watch together'),
+      net.bouts.map(({result},i)=>h('div',{class:'row'},
+        h('span',{},'Bout '+(i+1)+' · '+result.summary.names.join(' / ')),
+        h('button',{class:'btn small',onclick:()=>app.replayScreen(result)},'Room replay'),
+        result.highlights.length?h('button',{class:'btn small',onclick:()=>app.replayScreen(result,0,null,true)},'Room highlights'):null))):null,
     net.report.panel(),
     standings(board(net)),
     net.lastResult ? h('p', { class: 'sub' }, 'Last match: ' + net.lastResult) : null,
@@ -203,6 +208,7 @@ function startHostMatch(app) {
   const names = Object.fromEntries(playersOf(net).map(p=>[p.peer,p.name]));
   const label=s=>s.who.startsWith('h:')?(s.who==='h:kbA'?net.nick:deviceLabel(s.who.slice(2))):
     s.who==='a'?fighter(s.id).name:names[s.who]||'Guest';
+  const bouts=[];
   const owner=devs[0], rows=[], key=invite()+invite();
   const looks=new Map(playersOf(net).map(p=>[p.peer,p.card]));
   if(owner)looks.set(owner,card(career()));
@@ -233,11 +239,24 @@ function startHostMatch(app) {
       remote:true,playerLabels:labels,
       remoteInput:side=>net.host.inputFor(side),onSimEvent:e=>net.host?.onSimEvent(e),
       onEnd:result=>{
+        bouts.push({result,meta:{...net.metaExtra,arena:c.arena,format:c.format,mode:c.mode}});
         collect(rows,lineup,result.summary);
         const hp=app.session.match.fighters.map(f=>f.hp/f.maxHp);
         const winners=tournament.finish(result.summary.winner,hp);
         if(!winners){queueMicrotask(begin);return}
         // A relay can finish while a teammate is still on the bench.
+        net.bouts=bouts;
+        net.startReplay=recording=>{
+          const bout=bouts.find(b=>b.result===recording);
+          if(!bout)return;
+          net.host?.stop();
+          const host=net.host=new NetHost(net.room,[],++net.matchNo);
+          net.view='play';
+          net.metaExtra={...bout.meta,replay:true,ranked:false};
+          publishMeta(net,'play',net.metaExtra);
+          return {leave:back,send:net.tick,onEvent:e=>host.onSimEvent(e),
+            cut:()=>{host.events=[];host.lastSend=0}};
+        };
         if(c.ranked)for(const {who,id} of c.slots){
           if(!rows.some(r=>r.who===who))rows.push({who,id,kos:0,damage:0,combo:0});
         }
@@ -283,7 +302,7 @@ function readMeta(p) {
     board:Array.isArray(m.board)?m.board.slice(0,5).map(p=>({name:cleanName(p?.name),...card(p)})):[],
     receipt:m.receipt,
     name: cleanName(m.name), st: m.st === 'play' ? 'play' : 'lobby', n: Number.isInteger(m.n) ? m.n : 0,
-    cfg: { ranked:c.ranked===true, looks:c.ids.map((_,i)=>card(c.looks?.[i])),format:Object.hasOwn(FORMATS,c.format)?c.format:'ffa5', result:String(c.result||'').slice(0,180),
+    cfg: { replay:c.replay===true, ranked:c.ranked===true, looks:c.ids.map((_,i)=>card(c.looks?.[i])),format:Object.hasOwn(FORMATS,c.format)?c.format:'ffa5', result:String(c.result||'').slice(0,180),
       custom:Array.isArray(c.custom)&&c.custom.length===3&&c.custom.every(Number.isFinite)?c.custom:null,
       arena:ARENAS.find(a=>a.ready&&a.id===c.arena)?.id||'valley',mode: MODES[c.mode] ? c.mode : 'balanced', bestOf: [1, 3, 5].includes(c.bestOf) ? c.bestOf : 3, ids: c.ids, teams: c.teams, who: c.who.map((w) => (typeof w === 'string' ? w : 'a')), hc, seed: Number.isInteger(c.seed) ? c.seed : 1, labels: Array.isArray(c.labels) ? c.labels.map((l) => (typeof l === 'string' ? l.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 10) : '')) : [] },
   };
@@ -346,7 +365,7 @@ function clientLobby(app) {
 
 function startClientMatch(app, net, meta) {
   stopClientMatch(app, net);
-  const c = meta.cfg, me = myPeer(net.room), mine = c.who.indexOf(me);
+  const c = meta.cfg, me = myPeer(net.room), mine = c.replay?-1:c.who.indexOf(me);
   const defs = c.ids.map(fighter), sizes = c.hc.map((x) => x?.size ?? 1);
   const info = {
     looks:c.looks, defs, teams: c.teams, sizes, arena: ARENAS.find(a=>a.id===c.arena)||ARENAS[0], names: defs.map((d) => d.name), ids: c.ids, teamCount: new Set(c.teams).size, bestOf: c.bestOf, seed: c.seed,
@@ -365,7 +384,14 @@ function startClientMatch(app, net, meta) {
   net.client.hud.followed = app.view.director.follow;
   app.session = net.client; app.mode = 'online'; net.view = 'play'; app.audio.scene?.('fight');
   const help = mine >= 0 ? h('div', { class: 'helpwrap' }, h('div', { class: 'help' }, h('b', {}, `You are ${defs[mine].name} · ${deviceLabel(net.device)}: `), app.input.help(net.device, false))) : null;
-  app.show([h('div', { class: 'ingame-bar live' }, h('button', { class: 'btn small', onclick: () => { leaveNet(app); app.endSession(); app.mode = 'menu'; onlineScreen(app); } }, 'Leave'), h('span',{id:'room-ping',class:'help'},'Connecting…'), mine < 0 ? h('span', { class: 'help' }, 'Watching') : null), help], { ingame: true });
+  app.show([h('div', { class: 'ingame-bar live' }, h('button', { class: 'btn small', onclick: () => { leaveNet(app); app.endSession(); app.mode = 'menu'; onlineScreen(app); } }, 'Leave'), h('span',{id:'room-ping',class:'help'},'Connecting…'), mine < 0 ? h('span', { class: 'help',id:'watch-status' }, c.replay?'Room replay':'Watching') : null), help], { ingame: true });
+  if(c.replay){
+    const status=document.querySelector('#watch-status');
+    app.screenTick=()=>{
+      const r=net.client?.snap?.playback;
+      if(r)status.textContent='Room replay · '+r.label+' · '+(r.paused?'Paused':r.speed+'×')+' · '+Math.floor(net.client.snap.t)+'s';
+    };
+  }
   if (help) setTimeout(() => { if (help.isConnected) help.style.opacity = '0'; }, 12000);
 }
 
