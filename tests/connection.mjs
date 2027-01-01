@@ -73,3 +73,45 @@ await new Promise(resolve=>setTimeout(resolve,70));
 assert.deepEqual(sent,[{mms:{q:2}},{mms:null}]);
 await busy.leave();
 console.log('Congestion recovery and discarding obsolete frames passed');
+
+// An open PeerJS channel may be backed by a disconnected ICE transport.
+// A transient interruption must not cost a seat or interrupt mic chat.
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const original=Peer.prototype.connect;
+Peer.prototype.connect=function(target){
+  const c=original.call(this,target);
+  c.peerConnection=Object.assign(new EventTarget(),{iceConnectionState:'connected'});
+  return c;
+};
+let current;
+outcome=c=>{
+  current=c;
+  c.emit('data',{welcome:true,ticket:'seat'});
+};
+const session=await connect();
+const change=state=>{
+  current.peerConnection.iceConnectionState=state;
+  current.peerConnection.dispatchEvent(new Event('iceconnectionstatechange'));
+};
+let stopped=0,resumed=0;
+session.voice={disconnect(){stopped++},rejoin(){resumed++},destroy(){}};
+change('disconnected');
+await sleep(100);
+change('connected');
+await sleep(1250);
+assert.equal(dials,1);
+assert.equal(stopped,0);
+change('disconnected');
+await sleep(1900);
+assert.equal(dials,2);
+assert.equal(resumed,1);
+change('failed');
+await sleep(650);
+assert.equal(dials,3);
+assert.equal(stopped,2);
+assert.equal(resumed,2);
+change('disconnected');
+await session.leave();
+await sleep(1350);
+assert.equal(dials,3);
+console.log('Transient route loss, persistent disconnection, immediate failure, voice rejoin and leave passed');

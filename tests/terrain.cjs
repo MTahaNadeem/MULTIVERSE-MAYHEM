@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   p.on('console',m=>{if(m.type()==='error'&&/shader|WebGL/i.test(m.text()))errors.push(m.text())});
   const grades=new Set();
   await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));Object.defineProperty(window,'__app',{set(a){window.app=a;a.frame=()=>{}},get(){return window.app}})});
-  await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.2.html')+'#menu');
+  await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.2.1.html')+'#menu');
   await p.waitForSelector('.featured',{timeout:150000});
   for(const id of ['volcano','shrine','court','summit','mesa','grass','valley']){
     const result=await p.evaluate(id=>{
