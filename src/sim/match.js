@@ -1,3 +1,4 @@
+import {forecastCode} from '../data/climate.js';
 import { ringDamage } from './combat.js';
 // Match flow: intro -> countdown -> fight -> round end -> ... -> match end.
 // Two to eight fighters on two or more teams: 1v1, 2v2, free-for-all, co-op against AI.
@@ -52,6 +53,7 @@ export class Match {
       difficulty: this.slots.map((s) => s.difficulty), control: this.slots.map((s) => s.control), teams: this.slots.map((s) => s.team),
     };
     const s = this.settings;
+    this.forecast=forecastCode(s);
     this.rng = makeRng(s.seed);
     this.arena = ARENAS.find((x) => x.id === s.arena && x.ready) || ARENAS[0];
     this.world = new World(this.arena, this.rng, s);
@@ -249,6 +251,7 @@ export class Match {
 
   snapshot() {
     const s = this.world.snapshot();
+    s.wx=this.forecast;
     s.round = this.round; s.wins = [...this.wins]; s.timer = this.roundLeft; s.mp = this.phase; s.pt = this.phaseT; s.sd = this.suddenDeath;
     s.teams = this.teamCount;
     const {rule,banner}=this.settings;

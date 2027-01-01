@@ -221,7 +221,7 @@ export class BattleView {
     if (!this.info) return;
     for (const f of this.fighters) if (f) this.pool.give(f);
     for (const c of this.clones.values()) { c.root.removeFromParent(); c.dispose(); }
-    this.vfx.clear(); this.arena.landscape(); this.arena.reset();
+    this.vfx.clear(); this.arena.endWeather(); this.arena.landscape(); this.arena.reset();
     this.stage.resume(this.director);
     this.fighters = []; this.rigs = []; this.clones = new Map();
     this.cur = this.prev = this.snap = this.info = this.ctx = null;
@@ -311,6 +311,10 @@ export class BattleView {
     const cue = snap.cine;
     const visualDt = dt * (cue?.speed ?? cue?.rate ?? 1);
     const sceneFrame = cue?.kind === 'replay' ? { ...snap, t:cue.start+cue.offset } : snap;
+    // Interpolate decorative motion between guest updates, never across cuts.
+    let skyTime=sceneFrame.t;
+    if(!cue && this.prev && !snap.playback?.paused && snap.t>this.prev.t && snap.t-this.prev.t<.25)
+      skyTime=this.prev.t+(snap.t-this.prev.t)*Math.max(0,Math.min(1,alpha));
     snap.f.forEach((f, i) => {
       const fv = this.fighters[i]; if (!fv) return;
       // the opening: whoever the camera is on shows off a little (picture only, not the match)
@@ -325,7 +329,7 @@ export class BattleView {
     this.poseCut=false;
     this.syncClones(snap, visualDt);
     this.director.update(dt, snap, this.ctx);
-    this.arena.update(visualDt, sceneFrame, this.camera.position);
+    this.arena.update(visualDt, sceneFrame, this.camera.position, this.auto.scale,skyTime);
     this.vfx.update(visualDt, sceneFrame, this.ctx, this.camera, this.pixelH || this.size.h);
     // keep the sun's shadow box on the action
     this.aimSun(this.director.look);
