@@ -238,6 +238,7 @@ export class BattleView {
   // ---- input from the simulation -------------------------------------------------------------
   // Push the newest snapshot (call once per sim step); events are the ones that step produced.
   push(snap, events) {
+    this.vfx.setDetail(snap.f.length,this.auto.scale);
     const replay = snap.cine?.kind === 'replay';
     const wasReplay = this.cur?.cine?.kind === 'replay';
     if (replay !== wasReplay) this.vfx.clear();

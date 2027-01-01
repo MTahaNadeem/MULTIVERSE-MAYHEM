@@ -1,3 +1,4 @@
+import {Impacts,detailBudget} from './impacts.js';
 import {finishers} from '../sim/finishers.js';
 import { MOVES } from '../sim/moves.js';
 import {projectileSkin,door} from './signatures.js';
@@ -95,6 +96,8 @@ const addBlend = (o) => ({ transparent: true, depthWrite: false, blending: THREE
 export class VFX {
   constructor(scene, quality) {
     this.scene = scene; this.q = quality;
+    this.impacts=new Impacts(scene);
+    this.setDetail(2,1);
     this.glow = new Particles(quality.particles, THREE.AdditiveBlending, glowTex());
     this.smoke = new Particles(Math.max(300, quality.particles >> 2), THREE.NormalBlending, softTex());
     this.glow.mat.uniforms.scale.value = 360; // smaller sparks than the old night arena
@@ -119,7 +122,10 @@ export class VFX {
   }
 
   // ---- primitives ---------------------------------------------------------------------------
+  setDetail(players,scale){this.detail=detailBudget(this.q.pixelRatio,players,scale)}
   burst(x, y, z, { n = 20, color = '#fff', speed = 6, size = 0.25, life = 0.5, grav = 6, drag = 2, up = 0.4, spread = 1, smoke = 0, smokeColor = '#2a2a33', grow = 0 } = {}) {
+    n=Math.ceil(n*this.detail);
+    smoke=Math.ceil(smoke*this.detail);
     const c = new THREE.Color(color);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2, e = (Math.random() * 2 - 1) * spread;
@@ -144,11 +150,12 @@ export class VFX {
   flash(x, y, z, { size = 2, color = '#fff', life = 0.18, k = 2.5 } = {}) {
     const s = this.flashes.get();
     s.position.set(x, y, z); s.material.color.set(color).multiplyScalar(k); s.material.opacity = 1; s.material.rotation = Math.random() * 6;
-    size *= 0.6; // daylight: smaller, tighter flashes
+    size *= 0.49; // daylight: smaller, tighter flashes
     s.userData = { t: 0, life, size };
     s.scale.setScalar(size);
   }
   light(x, y, z, color, peak = 40, life = 0.3) {
+    peak=52*peak/(52+peak);
     const L = this.lights[this.li]; this.li = (this.li + 1) % this.lights.length;
     L.l.position.set(x, y, z); L.l.color.set(color); L.t = 0; L.life = life; L.peak = peak; L.l.intensity = peak;
   }
@@ -189,6 +196,7 @@ export class VFX {
     const col = e.ult ? '#ffffff' : tagColor(e.tags, e.kind === 'melee' ? '#ffd9a8' : '#ffffff');
     const big = e.heavy || e.crit || e.ult, k = Math.min(2.2, 0.6 + e.dmg / 60);
     const y = e.y ?? 1.2;
+    this.impacts.add(e.x,y,e.z,col,big?1.85:1.05,this.detail);
     this.burst(e.x, y, e.z, { n: Math.round(10 + 14 * k), color: col, speed: 5 + 4 * k, size: 0.16 + 0.06 * k, life: 0.35 + 0.1 * k, grav: 9, up: 0.25 });
     this.flash(e.x, y, e.z, { size: 1.2 + 1.2 * k, color: col, life: big ? 0.2 : 0.12 });
     if (big) { this.ring(e.x, y, e.z, { r: 1.6 + k, color: col, life: 0.3, vertical: true, face: Math.random() * 3 }); this.light(e.x, y, e.z, col, 30 * k, 0.2); }
@@ -221,6 +229,7 @@ export class VFX {
           roll:'Recovery',wake:'Wake-up sweep',desperate:'Desperate',breaker:'Combo break',ultimate:'Ultimate clash'};
         const big=['ultimate','team','breaker'].includes(e.kind);
         const color=e.kind==='desperate'?'#ff794c':e.kind==='breaker'||e.kind==='pulse'?'#99ddfa':'#ffda87';
+        this.impacts.add(e.x,e.y,e.z,color,big?2.4:1.25,this.detail);
         if(labels[e.kind])this.float(e.x,e.y+.7,e.z,labels[e.kind],{color,size:big?1.25:1,kind:'tag'});
         if(e.kind==='pulse'||e.kind==='perfect'){
           this.flash(e.x,e.y,e.z,{size:1.7,color,life:.14});
@@ -531,6 +540,7 @@ export class VFX {
   }
   // Remove everything a match left behind.
   clear() {
+    this.impacts.clear();
     for(const d of this.doors)this.dispose(d.gate);this.doors.length=0;
     for (const map of [this.projectiles, this.beams, this.zones, this.drones, this.pickups]) { for (const o of map.values()) this.dispose(o); map.clear(); }
     for (const p of [this.rings, this.flashes, this.debris]) for (const m of p.items) m.visible = false;
@@ -553,6 +563,7 @@ export class VFX {
 
   // ---- per frame ------------------------------------------------------------------------------
   update(dt, snap, ctx, camera, viewH) {
+    this.impacts.update(dt,camera);
     this.time += dt;
     for(let i=this.doors.length-1;i>=0;i--){
       const d=this.doors[i];d.t+=dt;

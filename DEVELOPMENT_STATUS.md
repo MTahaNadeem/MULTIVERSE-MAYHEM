@@ -1,6 +1,30 @@
-# Multiverse Mayhem 2.8 | Advanced combat
+# Multiverse Mayhem 2.9 | Graphics and combat effects
 
-Use **Multiverse-Mayhem-2.8.html** on every laptop. Export the old career before switching files and import it in the new build. Read the [move guide](README.md#advanced-combat-in-28) or open **Change keys → Advanced combat**.
+Open **Multiverse-Mayhem-2.9.html** on all five laptops. Export your career from the previous file before importing it here. See [graphics and comparison screenshots](README.md#graphics-in-29).
+
+- All seven arenas blend their own lighting and atmospheric haze with the existing time of day. Floor patterns are baked into the existing textures when the arena loads.
+- Hits and techniques share one batch of up to 12 simultaneous streak effects. Shorter flashes and capped light intensity help keep fighters visible. Replays clear these effects when seeking.
+- Laptop and Low use directional contact shadows and lighter waterfall mist. Five-fighter matches reduce decorative particle counts locally. Combat decisions and network snapshots stay with the existing host simulation.
+
+## Verification for 2.9
+
+| Green Valley on Low, five fighters | 2.8 | 2.9 |
+|---|---:|---:|
+| Submitted triangles | 543,431 | 517,465 |
+| Draw calls | 233 | 230 |
+| Textures | 104 | 104 |
+
+The same seeded fight ran in Chromium with SwiftShader at 600 × 375 internal resolution. These are final-frame counts from `node tests/performance.cjs`. All 18 rigs passed the pose checks. A short software render cannot predict laptop FPS.
+
+- `node tests/terrain.cjs` checked all seven arena grades, destruction and resets. It also checked the impact pool limit, pause, expiry, replay cleanup and five-player effect budget.
+- All 153 packaged fighter pairings and 30 multi-fighter matches finished in the balanced simulation with no reported issues. Twelve replay matches had zero mismatches. Combat, arenas, modes, cinematics, career, ranked play, connections, frame budgeting and visibility tests passed.
+- Five local Chromium clients ran a controlled 2v3 room with simulated microphones. All ten techniques reached the guests. The team impact appeared in each guest’s effect buffer. Replay controls, unchanged saves, reconnects, terrain recovery and combat state checks passed. The separate voice test covered all ten calls, push-to-talk and individual mute.
+- The local relay test sent 300 snapshot updates per guest. Each connection delivered all 296 or 297 packets retained after coalescing. The exported v2.9 report contained five rows using simulated frame intervals.
+- Five physical laptops, internet latency, real microphones and sustained hardware frame rates still need a private room playtest. Use F3 and save each room report.
+
+## 2.8 | Advanced combat
+
+Read the [move guide](README.md#advanced-combat-in-28) or open **Change keys → Advanced combat**.
 
 - Attack with a diving follow-up, wall relaunch, aimed throw or stationary slam. Coordinate with a teammate to land a heavy follow-up.
 - Defend with an energy-powered combo breaker, a timed perfect block, or a recovery roll or sweep. Desperate mode activates once each round when a surviving fighter drops below 15% health.
@@ -161,8 +185,8 @@ Run `CHROME=/path/to/chromium node tests/sound.cjs` and the network and performa
 | 2.6 | Ranked private matches and fighter statistics | Nine formats scored, five local clients tested |
 | 2.7 | Replay controls and cinematic highlights | Solo replay and five local clients passed |
 | 2.8 | Ten advanced combat mechanics | Simulation and five local clients tested |
+| 2.9 | Lighting, graphics and visual effects | Seven arenas, 18 rigs and five local clients tested |
 | Next | Five-laptop internet playtest, real microphones and high-ping combat timing | Physical test pending |
-| 2.9 | Lighting, graphics and visual effects | Proposed |
 | 3.0 | Menu and UI overhaul | Proposed |
 | 3.1 | Weather and day/night cycles | Proposed |
 | 3.2 | Fighter voices and battle dialogue | Proposed |

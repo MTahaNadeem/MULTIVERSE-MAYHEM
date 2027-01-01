@@ -1,3 +1,4 @@
+import {finishFloor} from './lighting.js';
 import {landmarks,palette} from './landmarks.js';
 import * as T from 'three';
 import {ARENAS} from '../data/arenas.js';
@@ -23,6 +24,7 @@ export function field(scene,id){
     img.data.set([...base.map(v=>v+n),255],4*(y*512+x));
   }
   c.putImageData(img,0,0);
+  finishFloor(c,id);
   const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(31,31);map.anisotropy=4;ground.material.map=map;
   const ring=mesh(new T.RingGeometry(18.84,19,160).rotateX(-Math.PI/2),snow?0x709abb:0xffedba,0,.004,0);
   Object.assign(ring.material,{transparent:true,opacity:.63});
