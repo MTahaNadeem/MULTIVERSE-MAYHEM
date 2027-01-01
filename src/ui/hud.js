@@ -69,12 +69,28 @@ export class HUD {
     if (snap.mp !== 'intro' && this.shown === undefined) this.shown = this.time; this.enter = this.shown === undefined ? 0 : easeOut((this.time - this.shown) / 0.9);
     const fight = snap.mp === 'fight' || snap.mp === 'countdown' || snap.mp === 'roundEnd' || snap.mp === 'matchEnd';
     if (extra.hideHud) { this.drawOverlay(g, W, H, u); return; }
+    // Full state is present on every snapshot, including after a reconnect.
+    if(snap.mp==='fight'&&snap.struggles?.length){
+      g.save();
+      g.textAlign='center';g.font='700 '+2.2*u+'px '+F_UI;
+      snap.struggles.forEach(([a,b,pos,remaining],i)=>{
+        const y=H*.23+i*8*u,x=W*.28,width=W*.44;
+        g.fillStyle='#15160fea';g.fillRect(x-2*u,y-4*u,width+4*u,7*u);
+        g.fillStyle=INK;
+        g.fillText(this.info.names[a]+'   ·   TAP PUNCH   ·   '+this.info.names[b],W/2,y-u,width);
+        g.fillStyle='#72b6cc';g.fillRect(x,y,width,u);
+        g.fillStyle=AMBER;g.fillRect(x,y,width*pos,u);
+        g.fillStyle=INK;g.fillRect(x+width*pos-.2*u,y-.3*u,.4*u,1.6*u);
+        g.fillRect(x,y+1.8*u,width*Math.max(0,remaining/1.8),.2*u);
+      });
+      g.restore();
+    }
     const c = snap.cine;
     if (c) {
       const replay = c.kind === 'replay', victory = c.kind === 'victory';
       const title = replay ? 'FINAL HIT   /   REPLAY' : victory ? c.label :
         c.kind === 'ko' ? 'KNOCKOUT' : c.kind === 'evade' ? 'PERFECT DODGE' :
-        c.kind === 'clash' ? 'POWER CLASH' : c.label;
+        c.kind === 'clash' ? (c.label||'POWER CLASH') : c.label;
       const names = victory ? c.sides.map(i => this.info.names[i]).join('   /   ') :
         replay && c.by >= 0 ? this.info.names[c.by] : '';
       g.save();
@@ -182,7 +198,14 @@ export class HUD {
     g.font = `600 ${2.9 * u}px ${F_UI}`; g.fillStyle = ko ? DIM : INK; const nm = I.names[i] || ''; g.fillText(nm, from, y + 2.3 * u); let nx = from + d * (g.measureText(nm).width + 1.1 * u);
     const ctl = I.controls[i] === 'human' ? I.playerLabels?.[i] || (I.controls.filter((c) => c === 'human').length > 1 ? 'P' + (I.controls.slice(0, i + 1).filter((c) => c === 'human').length) : 'You') : I.controls[i] === 'remote' ? I.playerLabels?.[i] || 'Online' : '';
     g.font = `500 ${2 * u}px ${F_UI}`; if (ctl) { g.fillStyle = this.playerColor(i) || GOLD; g.fillText(ctl, nx, y + 2.3 * u); nx += d * (g.measureText(ctl).width + 1.1 * u); }
-    const tags = []; if (f.tr) tags.push([I.defs[i]?.transform?.name || 'Transformed', AMBER]); if (f.burn) tags.push(['Burning', '#e08a4e']); if (f.st === 'frozen') tags.push(['Frozen', '#b9d3d6']); if (f.wet) tags.push(['Wet', '#8fb0c0']); if (f.rage) tags.push(['Rage', CLAY]); if (f.dil) tags.push(['Slowed', '#b4b9c4']); if (f.inv) tags.push(['Hidden', DIM]);
+    const tags = [];
+    if(f.desperate)tags.push(['Desperate '+Math.ceil(f.desperate)+'s',CLAY]);
+    if(f.wall)tags.push(['Wall combo',AMBER]);
+    else if(f.assist!=null&&I.controls.some((c,j)=>c==='human'&&j!==f.assist&&I.teams[j]===I.teams[f.assist]))
+      tags.push(['Team heavy',AMBER]);
+    if(f.st==='hitstun'&&f.combo>=2&&f.en>=40)tags.push(['Block + Dodge',INK]);
+    if(f.st==='down')tags.push(['Dodge / Heavy',INK]);
+    if (f.tr) tags.push([I.defs[i]?.transform?.name || 'Transformed', AMBER]); if (f.burn) tags.push(['Burning', '#e08a4e']); if (f.st === 'frozen') tags.push(['Frozen', '#b9d3d6']); if (f.wet) tags.push(['Wet', '#8fb0c0']); if (f.rage) tags.push(['Rage', CLAY]); if (f.dil) tags.push(['Slowed', '#b4b9c4']); if (f.inv) tags.push(['Hidden', DIM]);
     for (const [t, c] of ko ? [] : tags.slice(0, 2)) { g.fillStyle = c; g.fillText(t, nx, y + 2.3 * u); nx += d * (g.measureText(t).width + u); }
     if (ko) { g.fillStyle = CLAY; g.fillText('Out', nx, y + 2.3 * u); }
     g.shadowBlur = 0;

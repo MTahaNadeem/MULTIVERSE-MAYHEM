@@ -1,3 +1,4 @@
+import {cue,linkStrike} from './advanced.js';
 // Hit detection for melee and the single damage resolver every attack goes through.
 import { finishers } from './finishers.js';
 import { matchInteractions } from '../data/interactions.js';
@@ -9,6 +10,7 @@ const STUN_BUDGET = 2.6; // seconds of stun allowed in any 3 s window before a f
 // Melee: called every step of an attack's active frames. Each target can be hit once per swing.
 export function meleeCheck(w, att, a) {
   const m = a.m;
+  if(m.grab&&a.connected)return;
   const sc = att.scale();
   const reach = m.reach * (sc > 1 ? 1 + (sc - 1) * 0.8 : 1 - (1 - sc) * 0.5);
   if(a.id==='jumpSlam'&&!a.groundHit){
@@ -41,12 +43,13 @@ export function meleeCheck(w, att, a) {
     const res = applyHit(w, att, t, {
       kind: 'melee', finish, dmg: m.dmg, kb: m.kb, launch: m.launch || 0, stun: m.stun, knockdown: !!m.knockdown,
       guardBreak: !!m.guardBreak, unblockable: !!m.unblockable, grab: !!m.grab, heavy: !!m.heavy,
-      tags, dir: norm(dx, dz), move: a.id,
+      tags, dir: norm(dx, dz), move: a.id, throwDir:a.throwDir,
     });
     if (res.result === 'hit') {
       a.connected = true;
       if(res.dmg>0)a.contacts.set(t.uid,depth);
     }
+    if(m.grab&&res.result==='hit')return;
     if (att.action !== a) return; // a parry interrupts the entire swing
     if (!['hit','dodged','none'].includes(res.result)) a.blocked = true;
   }
@@ -168,7 +171,11 @@ export function applyHit(w, att, tgt, hit) {
   // Block (front 220 degrees). Grabs and damage-over-time ignore it.
   const facingDot = -(Math.sin(tgt.facing) * dir.x + Math.cos(tgt.facing) * dir.z);
   if (tgt.state === 'block' && !hit.unblockable && hit.kind !== 'dot' && facingDot > -0.34) {
-    if (hit.kind === 'melee' && att && tgt.blockTime < PARRY_WINDOW) return parry(w, att, tgt);
+    if(att&&tgt.blockTime<PARRY_WINDOW&&(hit.kind==='melee'||(hit.kind==='projectile'&&!hit.ult))){
+      tgt.energy=Math.min(100,tgt.energy+8);
+      cue(tgt,'perfect');
+      return parry(w,att,tgt);
+    }
     if (hit.guardBreak && tgt.stamina < 30) {
       dmg *= 0.6;
       w.emit('guardBreak', { side: tgt.side });
@@ -198,6 +205,17 @@ export function applyHit(w, att, tgt, hit) {
   }
 
   // Apply after guarding and shield absorption, never to chip damage.
+  if(dmg>0)dmg*=linkStrike(w,att,tgt,hit);
+  if(hit.grab){
+    if(hit.throwDir){
+      hit.kb=16;hit.launch=6;
+      cue(att,'throw',{tgt:tgt.side});
+    }else{
+      hit.kb=1;hit.launch=0;hit.knockdown=true;dmg*=1.1;
+      w.impact(tgt.pos.x,tgt.pos.z,1.6,true);
+      cue(att,'slam',{tgt:tgt.side});
+    }
+  }
   if(hit.finish && dmg>0){dmg*=1.12;hit.kb*=1.18}
   if(w.settings.rule==='onehit' && dmg>0 && hit.kind!=='dot')dmg=tgt.hp;
   const real = dealDamage(w, att, tgt, dmg);
@@ -217,7 +235,7 @@ export function applyHit(w, att, tgt, hit) {
     const lateral=dir.x*Math.cos(tgt.facing)-dir.z*Math.sin(tgt.facing);
     tgt.reaction={kind:hit.launch?'lift':hit.finish||hit.heavy||hit.knockdown?'hard':'light',age:0,
       side:Math.abs(lateral)>.1?Math.sign(lateral):tgt.comboHits%2?1:-1};
-    react(w, att, tgt, hit, dir, extraStun);
+    react(w, att, tgt, hit, hit.throwDir||dir, extraStun);
   }
   w.emit('hit', {
     side: att ? att.side : -1, tgt: tgt.side, dmg: real, finish:real>0&&hit.finish?att.def.id:undefined, crit, counter, kind: hit.kind, move: hit.move,

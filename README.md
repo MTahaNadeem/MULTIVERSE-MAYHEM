@@ -1,8 +1,27 @@
-# Multiverse Mayhem 2.7
+# Multiverse Mayhem 2.8
 
-Download **Multiverse-Mayhem-2.7.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Start with **Automatic** in Settings. Existing graphics preferences are preserved. Automatic adjusts resolution and grass density to your frame rate cap, up to a target of 60 fps. Try **Laptop** on slower machines and restart after changing presets to apply canvas anti-aliasing. Press **F3** to see frame times, draw calls, resolution and connection latency. Guests see their round trip to the host. Hosts see the highest guest ping once heartbeat samples arrive.
+Download **Multiverse-Mayhem-2.8.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Start with **Automatic** in Settings. Existing graphics preferences are preserved. Automatic adjusts resolution and grass density to your frame rate cap, up to a target of 60 fps. Try **Laptop** on slower machines and restart after changing presets to apply canvas anti-aliasing. Press **F3** to see frame times, draw calls, resolution and connection latency. Guests see their round trip to the host. Hosts see the highest guest ping once heartbeat samples arrive.
 
-All five players must use v2.7. Export your career from your old build before moving to the new file, then import it in v2.7.
+All five players must use v2.8. Export your career from your old build before moving to the new file, then import it in v2.8.
+
+## Advanced combat in 2.8
+
+Open **Change keys → Advanced combat** to review the moves. The inputs below use action names so custom bindings and controllers work too. By default, Punch, Heavy, Block, Dodge and Grab use numpad 4, 5, 6, 1 and 2 respectively.
+
+| Move | How to use it | Result |
+|---|---|---|
+| Air dive | Jump, press Punch for an air kick and queue Heavy during the kick. | A clean kick lets you dive into a slam. Misses and blocks stop the chain. |
+| Wall combo | Strike with a melee attack within 0.85 seconds after an opponent slams into the boundary or cover. | One 25% damage bonus and a relaunch. |
+| Throw or slam | Grab within 1.9 metres. Hold a direction to throw or release movement to slam. | A throw launches the enemy in the chosen direction. A stationary slam deals 10% extra damage and leaves a crater. |
+| Combo breaker | Hold Block and press Dodge in hitstun after at least two hits. | Spend 40 energy for a pushback and 0.48 seconds of protection. |
+| Perfect block | Face the attack and start blocking less than 0.12 seconds before impact. | Parry blockable melee and ordinary projectiles, stagger the attacker, gain 8 energy and open a counter window. |
+| Beam struggle | Tap Punch when opposing beams lock. | Each pulse spends 3 energy and adds 6 power. Pulses are limited to one per 0.15 seconds. Watch the shared meter. |
+| Ground recovery | From 0.12 seconds after falling, press Dodge to roll or Heavy to sweep. | The roll costs 22 stamina. The sweep costs 20. |
+| Ultimate clash | Start opposing ultimates within 10 metres and clear sight while both are winding up. | Both casts cancel in a cinematic shockwave. Both players keep 35 ultimate charge. Two beam casts can lock into a beam struggle instead. |
+| Desperate mode | Fall below 15% HP and survive. | Once per round, gain up to 20 energy and 15% extra power for six seconds. |
+| Team strike | An ally lands a clean melee attack. Land a heavy melee strike on the same opponent within 0.8 seconds. | A 55% damage bonus and knockdown with a three-second cooldown per target. |
+
+Grabs cannot trigger team or wall bonuses. Wall follow-ups take priority. Replays mark combo breakers, wall combos, dives, team strikes and ultimate clashes. Keep every laptop on the same build to share the new combat rules.
 
 ## Replay and highlights in 2.7
 
@@ -64,7 +83,7 @@ The third clean hit on that opponent gains 12% damage and 18% knockback. The bon
 
 ## Private room checklist
 
-1. Have everyone open the same v2.7 file. Pick the player with the most stable connection to host.
+1. Have everyone open the same v2.8 file. Pick the player with the most stable connection to host.
 2. Select **Private multiplayer → Create room**. Share the 12-character code privately. Guests can paste the code and press Enter. Back cancels a pending attempt.
 3. Check all five names before starting. Lobby latency is the highest guest round trip for the host and the individual round trip for each guest. A gold indicator means over 180 ms.
 4. Keep the host window active. For choppy rendering try **Laptop** in Settings. Use **F3** to distinguish slow rendering from a high network round trip.
@@ -85,7 +104,7 @@ The room host passes connection setup messages between opted-in participants. Ea
 
 First check that each player sees four connected friends. Take turns holding V, verify silence after release and test muting one player while the others can still hear them. Compare a round with voice on and one with voice off in separate rooms. Note any dropped audio separately.
 
-The report starts automatically when a private fight begins. Everyone needs the same v2.7 file. Keep the game visible and play at least one minute, ideally several rounds. Each guest shares frame rate, worst frame duration and round-trip time with the host about once per second during play. The host keeps the latest 600 samples per player in memory.
+The report starts automatically when a private fight begins. Everyone needs the same v2.8 file. Keep the game visible and play at least one minute, ideally several rounds. Each guest shares frame rate, worst frame duration and round-trip time with the host about once per second during play. The host keeps the latest 600 samples per player in memory.
 
 Return to the host lobby in the same room. Expand **Five-player performance report** above the leaderboard and check that all five players have at least 60 samples. Choose **Export report** before leaving the room. The resulting Mayhem-playtest.json contains display names and measurements. It omits invite codes, network addresses, peer IDs and save files.
 
@@ -119,7 +138,7 @@ The game writes a local copy immediately and confirms the second copy when the b
 
 ## Cinematic combat
 
-Everyone in the room needs **2.7**. Ultimates, perfect dodges, projectile collisions and beam clashes trigger short camera cuts with slowed action. Movement stays relative to your normal follow direction during the cut. Normal attacks leave short trails, and heavy hits trigger a zoom, ground shockwave and camera shake. Use the shake setting to reduce motion.
+Everyone in the room needs **2.8**. Ultimates, perfect dodges, projectile collisions and beam clashes trigger short camera cuts with slowed action. Movement stays relative to your normal follow direction during the cut. Normal attacks leave short trails, and heavy hits trigger a zoom, ground shockwave and camera shake. Use the shake setting to reduce motion.
 
 A round-ending knockout automatically plays in slow motion, followed by a 2.2-second replay from a second angle and a victory shot. The gold bar marks progress through the replay. No additional input is needed. Objective and timer wins go directly to the winners.
 
@@ -141,7 +160,7 @@ Hit the trees and rocks inside the fighting ring with melee strikes, projectiles
 
 Heavy hits and wall slams leave branching cracks. Hard landings, jump slams and blasts create raised crater rims. These marks leave movement level. All arenas retain up to 24 impact sites. Each round starts with fresh cover and ground.
 
-The host sends the damage state with every match snapshot. A guest who reconnects can recover missed destruction. All players must run v2.7.
+The host sends the damage state with every match snapshot. A guest who reconnects can recover missed destruction. All players must run v2.8.
 
 ## Menu and previews
 
@@ -207,7 +226,7 @@ Choose **Private multiplayer**. The host picks the arena and format, then checks
 
 If an initial handshake stalls, the guest retries automatically up to three total attempts within 30 seconds. Full rooms and matches in progress show an immediate reason. If you still cannot connect, check everyone’s version and code, then try another host or network.
 
-Anyone with the invite can join a lobby until the four guest connections fill. Joining during a match is disabled. Use v2.7 on every laptop. Older builds use a different room protocol. Guests see round-trip latency in milliseconds during play. If the connection drops, keep the tab open. The host holds the seat for up to 30 seconds in both the lobby and the fight while the guest retries automatically. In the lobby, wait for friends marked as reconnecting before starting. Choose **Release offline seats** only if they are no longer playing. The fighter stands still and the match continues. Reloading loses the recovery ticket. If recovery fails, rejoin between games with the same code while the host stays in the room. Leaving as host closes the room. If a code fails, check the network, try another host or switch networks. Browser firewalls, NAT and relay availability can affect connectivity.
+Anyone with the invite can join a lobby until the four guest connections fill. Joining during a match is disabled. Use v2.8 on every laptop. Older builds use a different room protocol. Guests see round-trip latency in milliseconds during play. If the connection drops, keep the tab open. The host holds the seat for up to 30 seconds in both the lobby and the fight while the guest retries automatically. In the lobby, wait for friends marked as reconnecting before starting. Choose **Release offline seats** only if they are no longer playing. The fighter stands still and the match continues. Reloading loses the recovery ticket. If recovery fails, rejoin between games with the same code while the host stays in the room. Leaving as host closes the room. If a code fails, check the network, try another host or switch networks. Browser firewalls, NAT and relay availability can affect connectivity.
 
 The online mode uses PeerJS 1.5.5 and WebRTC. The browser contacts the PeerJS cloud for signaling when you create or join a room. ICE uses the library's configured STUN and TURN services. Network peers can learn network addresses. Game assets are loaded locally. No account, paid server or public game deployment is needed. Offline play and same-laptop multiplayer work without a connection.
 
@@ -229,6 +248,6 @@ Change bindings in Settings on laptops without a numpad. Local multiplayer suppo
 
 Extract the source ZIP. On Windows with Python 3, double-click Play-local.cmd. Alternatively run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory and open http://127.0.0.1:8080/. Close the terminal to stop serving.
 
-To rebuild the HTML, install Node.js and run `npm install`, then `node tools/standalone.cjs Multiverse-Mayhem-2.7.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
+To rebuild the HTML, install Node.js and run `npm install`, then `node tools/standalone.cjs Multiverse-Mayhem-2.8.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
 
 Run `node tests/run-sims.mjs --quick --packaged` for the 153 roster pairings and `npm run test:quick` for the team and replay suite. The local network test uses Playwright, peer, and node-turn as optional test dependencies. Serve this folder on 127.0.0.1 port 8951 and run `node tests/five-player.cjs` alongside the built HTML. It uses local signaling and a temporary loopback relay.

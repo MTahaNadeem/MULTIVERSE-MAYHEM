@@ -21,6 +21,8 @@ export class Cinema {
           shot = { kind:'evade', side:e.side, dur:.15, rate:.35 };
         if (e.type === 'clash' || e.type === 'beamClash')
           shot = { kind:'clash', x:e.x, z:e.z, a:e.a, b:e.b, dur:e.type==='clash'?.18:.42, rate:.52 };
+        if(e.type==='technique'&&e.kind==='ultimate')
+          shot={kind:'clash',label:'Ultimate clash',x:e.x,z:e.z,a:e.a,b:e.b,dur:.5,rate:.4};
         if (shot) this.active = { ...shot, start:t };
       }
       const c = this.active;

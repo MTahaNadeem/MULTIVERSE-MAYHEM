@@ -216,6 +216,22 @@ export class VFX {
         }
         break;
       }
+      case 'technique': {
+        const labels={dive:'Dive',throw:'Throw',slam:'Slam',wall:'Wall combo',team:'Team strike',
+          roll:'Recovery',wake:'Wake-up sweep',desperate:'Desperate',breaker:'Combo break',ultimate:'Ultimate clash'};
+        const big=['ultimate','team','breaker'].includes(e.kind);
+        const color=e.kind==='desperate'?'#ff794c':e.kind==='breaker'||e.kind==='pulse'?'#99ddfa':'#ffda87';
+        if(labels[e.kind])this.float(e.x,e.y+.7,e.z,labels[e.kind],{color,size:big?1.25:1,kind:'tag'});
+        if(e.kind==='pulse'||e.kind==='perfect'){
+          this.flash(e.x,e.y,e.z,{size:1.7,color,life:.14});
+          break;
+        }
+        this.ring(e.x,.08,e.z,{r:big?3.5:1.45,color,life:.38});
+        this.burst(e.x,e.y,e.z,{n:big?26:9,color,speed:big?9:4,size:.13,life:.36});
+        if(big)this.light(e.x,e.y,e.z,color,58,.32);
+        if(e.kind==='ultimate')this.explosion({x:e.x,z:e.z,radius:3,color:'#fff0bd'});
+        break;
+      }
       case 'beamClash':
         this.ring(e.x, .06, e.z, {r:6, color:'#fff0bd', life:.7});
         this.light(e.x, 1, e.z, '#fff0bd', 75, .4);

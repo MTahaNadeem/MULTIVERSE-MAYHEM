@@ -13,7 +13,7 @@ export const BTN = {
 // The actions a player can put on any key, in the groups the "Change keys" screen shows.
 export const ACTIONS = [
   ['Moving', [['up', 'Forward'], ['down', 'Back'], ['left', 'Left'], ['right', 'Right'], ['JUMP', 'Jump', 'twice for a double jump'], ['DASH', 'Dash', 'hold to sprint'], ['DODGE', 'Dodge']]],
-  ['Fighting', [['LIGHT', 'Punch'], ['HEAVY', 'Heavy attack'], ['BLOCK', 'Block', 'hold'], ['GRAB', 'Grab']]],
+  ['Fighting', [['LIGHT', 'Punch','tap to push a beam clash'], ['HEAVY', 'Heavy attack','after air kick or while down'], ['BLOCK', 'Block', 'hold + Dodge to break a combo'], ['GRAB', 'Grab','aim to throw, neutral to slam']]],
   ['Abilities', [['AB1', 'Ability 1'], ['AB2', 'Ability 2'], ['AB3', 'Ability 3'], ['AB4', 'Ability 4'], ['ULT', 'Ultimate'], ['TRANSFORM', 'Transform']]],
   ['Other', [['TARGET', 'Next opponent'], ['LOCK', 'Lock camera on opponent'], ['TAUNT', 'Taunt']]],
 ];

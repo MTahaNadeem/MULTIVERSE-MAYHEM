@@ -62,7 +62,20 @@ function editor(app, tab) {
   const alt = h('button', { class: 'btn', type: 'button', onclick: () => { stop?.(); save({ ...NO_NUMPAD[tab] }, 'Now without the number pad.'); draw(); } }, 'I have no number pad');
   const reset = h('button', { class: 'btn', type: 'button', onclick: () => { stop?.(); save({ ...DEFAULT_KB[tab] }, 'Back to the standard keys.'); draw(); } }, 'Reset these keys');
   draw();
-  return h('div', { class: 'keys-edit' }, tabs, say, body, h('div', { class: 'row' }, reset, alt));
+  const guide=h('details',{class:'panel'},h('summary',{},'Advanced combat · 10 moves'),
+    ...[
+      ['Air dive','Jump, tap Punch for an air kick and press Heavy during the kick.'],
+      ['Wall combo','Land a melee follow-up within 0.85 seconds of a wall impact.'],
+      ['Throw','Grab up close. Hold a direction to throw or stand still to slam.'],
+      ['Combo breaker','Hold Block and tap Dodge after two hits while stunned. Costs 40 energy.'],
+      ['Perfect block','Block in the last 0.12 seconds before a frontal melee strike or ordinary projectile.'],
+      ['Beam struggle','Tap Punch during a clash. Each pulse costs 3 energy.'],
+      ['Recovery','While down, tap Dodge to roll or Heavy to sweep.'],
+      ['Ultimate clash','Start opposing ultimates within 10 metres before either fires. Two beams enter a struggle.'],
+      ['Desperate mode','Below 15% health, gain 20 energy and 15% extra power for six seconds, once per round.'],
+      ['Team strike','After an ally lands a melee hit, hit the same opponent with a heavy strike within 0.8 seconds.']
+    ].map(([name,how])=>h('p',{class:'sub'},h('b',{},name+' · '),how)));
+  return h('div', { class: 'keys-edit' }, tabs, guide, say, body, h('div', { class: 'row' }, reset, alt));
 }
 
 export function controlsScreen(app, back, tab = 'kbA') {

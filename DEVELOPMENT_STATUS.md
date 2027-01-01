@@ -1,3 +1,18 @@
+# Multiverse Mayhem 2.8 | Advanced combat
+
+Use **Multiverse-Mayhem-2.8.html** on every laptop. Export the old career before switching files and import it in the new build. Read the [move guide](README.md#advanced-combat-in-28) or open **Change keys → Advanced combat**.
+
+- Attack with a diving follow-up, wall relaunch, aimed throw or stationary slam. Coordinate with a teammate to land a heavy follow-up.
+- Defend with an energy-powered combo breaker, a timed perfect block, or a recovery roll or sweep. Desperate mode activates once each round when a surviving fighter drops below 15% health.
+- Tap Punch to push the beam meter. Overlapping ultimate wind-ups can now trigger a cinematic clash. The host resolves combat and sends fighter state, clash progress and numbered technique events to guests.
+
+## Verification for 2.8
+
+- The combat suite exercised all ten mechanics, aerial follow-ups across 18 fighters, resource limits, missed and guarded attacks, team timing, cooldowns, ultimate range and beam exceptions.
+- Five local Chromium clients played a controlled 2v3 test with simulated microphones. The test set up each technique on the host, then compared the four guest snapshots and checked that each guest received each technique event once. It compared fighter states, health, energy, desperate status, beam meter count and cinematic labels.
+- Twelve seeded matches replayed with zero mismatches. The mode suite completed 22 bouts. The shared highlight test checked camera controls, seeking and unchanged saves.
+- Real latency, balance and voice quality on five separate laptops still need the [internet playtest](README.md#five-laptop-internet-playtest). Try a timed parry and a beam struggle with each player hosting in turn.
+
 # Multiverse Mayhem 2.7 | Shared replays and cinematic highlights
 
 Use **Multiverse-Mayhem-2.7.html** on all five laptops. Export your career from the old file and import it in the new one. [Replay controls and shortcuts](README.md#replay-and-highlights-in-27)
@@ -145,7 +160,20 @@ Run `CHROME=/path/to/chromium node tests/sound.cjs` and the network and performa
 | 2.5 | Ember Caldera, Tide Shrine and Sun Court | Seven arenas tested, three interactions synced with five local clients |
 | 2.6 | Ranked private matches and fighter statistics | Nine formats scored, five local clients tested |
 | 2.7 | Replay controls and cinematic highlights | Solo replay and five local clients passed |
-| Next | Five-laptop internet, shared replays, ranked, arena, combat and voice playtest | Physical test pending |
+| 2.8 | Ten advanced combat mechanics | Simulation and five local clients tested |
+| Next | Five-laptop internet playtest, real microphones and high-ping combat timing | Physical test pending |
+| 2.9 | Lighting, graphics and visual effects | Proposed |
+| 3.0 | Menu and UI overhaul | Proposed |
+| 3.1 | Weather and day/night cycles | Proposed |
+| 3.2 | Fighter voices and battle dialogue | Proposed |
+| 3.3 | Adaptive AI | Proposed |
+| 3.4 | Cooperative missions and bosses | Proposed |
+| 3.5 | Arena transitions and large-scale destruction | Proposed |
+| 3.6 | More cosmetics and customization | Proposed |
+| 3.7 | Private friends and persistent profiles | Proposed |
+| 3.8 | Spectating and tournament broadcasts | Proposed |
+| 3.9 | Network optimization and lag compensation | Proposed |
+| 4.0 | Release polish and validation | Proposed |
 
 # Multiverse Mayhem 2.0 | Private room release
 

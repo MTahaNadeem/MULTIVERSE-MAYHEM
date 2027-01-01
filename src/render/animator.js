@@ -82,7 +82,7 @@ export class FighterAnimator {
     let procW = 0; this.proc = null;
     // ---- choose clips -------------------------------------------------------------------
     if (st === 'attack' && f.mv && MOVE_ANIM[f.mv]) {
-      const A = MOVE_ANIM[f.mv], M = MOVES[f.mv];
+      const A = MOVE_ANIM[f.mv], M = f.dive?{...MOVES[f.mv],startup:.15}:MOVES[f.mv];
       if (A.clip) {
         this.setMode('atk:' + f.mv + ':' + (this.atkCount = (this.lastMv === f.mv && f.at < this.lastAt ? (this.atkCount || 0) + 1 : this.atkCount || 0)), () => {
           ch.stopAllExcept([], 0.1);
