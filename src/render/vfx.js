@@ -220,6 +220,16 @@ export class VFX {
         this.ring(e.x, .06, e.z, {r:6, color:'#fff0bd', life:.7});
         this.light(e.x, 1, e.z, '#fff0bd', 75, .4);
         break;
+      case 'stationWarn':
+        this.float(e.x,1,e.z,'Jump!',{color:'#fff6c2',size:1,kind:'tag',life:1.4});
+        break;
+      case 'stationBurst': {
+        const color=({vent:'#ff8838',sun:'#ffdb69',tide:'#90edff'})[e.kind];
+        this.ring(e.x,.07,e.z,{r:e.radius,color,life:.45});
+        this.burst(e.x,.35,e.z,{n:22,color,speed:6,size:.16,life:.4});
+        if(e.kind==='sun')this.float(e.x,1.25,e.z,'Restored',{color,size:1,kind:'tag'});
+        break;
+      }
       case 'hit':
         if(e.finish && finishers[e.finish]){
           const {name,color}=finishers[e.finish];

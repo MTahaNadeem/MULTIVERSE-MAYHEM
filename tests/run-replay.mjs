@@ -35,7 +35,7 @@ for (let k = 0; k < N; k++) {
   const pool = FIGHTERS.slice().sort(() => rng() - 0.5);
   const humans = teams.length === 4 && teams[3] === 1 && teams[0] === 0 && teams[2] === 0 ? [0, 1, 2] : [0, teams.length > 2 ? 2 : 1].slice(0, k % 3 === 0 ? 2 : 1);
   const slots = teams.map((t, i) => ({ def: pool[i], team: t, control: humans.includes(i) ? 'human' : 'ai', difficulty: 'normal', handicap: teams[3] === 1 && i === 3 && teams[0] === 0 && teams[2] === 0 ? { hp: 3.2, power: 1.35, size: 1.25 } : undefined }));
-  const settings = { mode: ['balanced', 'power', 'chaos'][k % 3], bestOf: 3, seed: 5000 + k * 31 };
+  const settings = { arena: ['volcano','shrine','court','valley'][k % 4], mode: ['balanced', 'power', 'chaos'][k % 3], bestOf: 3, seed: 5000 + k * 31 };
   // scripted player: holds a direction for a while, presses random buttons, sometimes blocks
   const srng = makeRng(77 + k), state = {};
   const script = (i, step) => {

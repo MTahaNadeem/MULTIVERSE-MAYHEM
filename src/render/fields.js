@@ -1,9 +1,11 @@
+import {landmarks,palette} from './landmarks.js';
 import * as T from 'three';
 import {ARENAS} from '../data/arenas.js';
 
 // Keep sky and sunlight continuous during selection. Only build the active landscape.
 export function field(scene,id){
   const group=new T.Group();scene.add(group);
+  const arena=ARENAS.find(a=>a.id===id), theme=palette[id];
   const snow=id==='summit', sand=id==='mesa';
   let seed=815;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -14,7 +16,7 @@ export function field(scene,id){
   const ground=mesh(new T.PlaneGeometry(400,400).rotateX(-Math.PI/2),0xffffff,0,-.012,0);
   const cv=document.createElement('canvas');cv.width=cv.height=512;
   const c=cv.getContext('2d'), img=c.createImageData(512,512);
-  const base=snow?[203,219,232]:sand?[216,154,99]:[102,151,62];
+  const base=theme?.floor ?? (snow?[203,219,232]:sand?[216,154,99]:[102,151,62]);
   for(let y=0;y<512;y++)for(let x=0;x<512;x++){
     const a=x*Math.PI/256,b=y*Math.PI/256;
     const n=(rand()-.5)*(snow?15:34)+7*Math.sin(a*2+Math.cos(b*3))+4*Math.cos(3*b-a)+3*Math.sin(22*b+Math.sin(a)*3);
@@ -24,7 +26,9 @@ export function field(scene,id){
   const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(31,31);map.anisotropy=4;ground.material.map=map;
   const ring=mesh(new T.RingGeometry(18.84,19,160).rotateX(-Math.PI/2),snow?0x709abb:0xffedba,0,.004,0);
   Object.assign(ring.material,{transparent:true,opacity:.63});
-  if(!sand&&!snow){
+  let sync;
+  if(theme) sync=landmarks(group,arena,rand);
+  else if(!sand&&!snow){
     const points=[],colors=[];
     for(let i=0;i<42000;i++){
       const x=rand()*58-29,z=rand()*58-29,h=.025+rand()*.073,k=.6+rand()*.4;
@@ -72,7 +76,7 @@ export function field(scene,id){
         part(new T.ConeGeometry(w*.84,h*.88,9),0xe9f5ff,y+.22);
       }
     }else{
-      const stone=part(new T.DodecahedronGeometry(1),snow?0x687f91:0xb75d38,c.h*.39);
+      const stone=part(new T.DodecahedronGeometry(1),theme?.rock??(snow?0x687f91:0xb75d38),c.h*.39);
       stone.scale.set(c.w*.59,c.h*.65,c.d*.64);stone.rotation.y=i*1.7;
       if(snow){
         const cap=part(stone.geometry.clone(),0xeaf7ff,c.h*.71);
@@ -81,7 +85,8 @@ export function field(scene,id){
     }
     return {holder,obj,kind:c.kind,base:c,size:obj.scale.clone(),shake:0,alive:true};
   });
-  return {id,covers,update(dt){
+  return {id,covers,update(dt,snap){
+    sync?.(snap?.station);
     if(!flakes.parent)return;
     for(let i=0;i<arr.length;i+=3){arr[i]=(arr[i]+27.5+dt*(snow?.55:4))%55-27.5;arr[i+1]=(arr[i+1]+16-dt*(snow?1.4:.22))%16}
     dust.attributes.position.needsUpdate=true;

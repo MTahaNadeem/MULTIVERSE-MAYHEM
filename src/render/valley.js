@@ -703,7 +703,7 @@ export class Valley {
       (this.field?.covers||this.covers).forEach((c,i)=>updateCover(c,i,snap,dt,id));
     }
     if(this.field){
-      this.field.update(dt);
+      this.field.update(dt,snap);
       for(const o of this.group.children)if(!o.isLight&&o!==this.sun.target){o.visible=false;o.userData.fieldHidden=true}
       this.sky.material.uniforms.uTime.value=this.time;this.refreshSky();return;
     }

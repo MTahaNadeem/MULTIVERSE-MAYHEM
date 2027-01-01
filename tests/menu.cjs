@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  p.on('pageerror',e=>errors.push(e.message));
  p.setDefaultTimeout(120000);
  await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));Object.defineProperty(window,'__app',{set(a){window.app=a;a.frame=()=>{}},get(){return window.app}})});
- await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.4.html')+'#menu');
+ await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.5.html')+'#menu');
  await p.waitForSelector('.featured');
  const click=s=>p.evaluate(sel=>document.querySelector(sel).click(),s);
  const shot=async name=>{
@@ -54,7 +54,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert(!await p.evaluate(()=>app.select.versus));
  await click('.sel-right .go');await p.waitForSelector('.versus');
  await click('.sel-right .go');await p.waitForSelector('.locations');
- for(const id of ['grass','mesa','summit','valley']){
+ for(const id of ['volcano','shrine','court','grass','mesa','summit','valley']){
    await click('[data-map="'+id+'"]');
    assert.equal(await p.evaluate(()=>app.settings.field),id);
  }
