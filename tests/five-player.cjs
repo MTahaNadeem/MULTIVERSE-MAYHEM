@@ -9,7 +9,7 @@ await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify(
 await p.addInitScript(i=>localStorage.setItem('mm.career.1',JSON.stringify({
  v:1,xp:800,avatar:i,color:i,pose:i%4,gear:2,heroes:{},history:[],seen:[]
 })),i);
-await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.7.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.8.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
 await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}
   connect(...args){
     window.dials=(window.dials||0)+1;
@@ -168,6 +168,76 @@ for(const [format,rule] of Object.entries(PRIVATE)){
         }),expected);
       }
       console.log('arena synced',expected);
+    }
+    if(full&&format==='squads'){
+      // Drive the actual simulation, then deliver one authoritative frame
+      // per scenario with the normal host event queue and client decoder.
+      for(const kind of ['dive','wall','throw','breaker','perfect','pulse','roll','ultimate','desperate','team']){
+        const expected=await h.evaluate(kind=>{
+          const s=app.session,m=s.match,w=m.world,[a,ally,b]=m.fighters;
+          const original=m.controllers;
+          m.controllers=original.map(()=>null);
+          w.beams=[];w.stationTime=0;
+          m.fighters.forEach((f,i)=>f.reset({x:i===0||i===2?0:6+i,z:i===0?-.65:.65},i===2?Math.PI:0));
+          const events=[];
+          function step(n=1){
+            for(let i=0;i<n;i++){
+              const es=s.simStep();events.push(...es);s.push(m.snapshot(),es);
+              if(es.some(e=>e.type==='technique'&&e.kind===kind))break;
+            }
+          }
+          function input(bits){
+            const ctrl=original[0],old=ctrl.source;
+            ctrl.buf=null;ctrl.source=()=>({held:bits,pressed:bits,mx:0,mz:0});
+            ctrl.update(1/60);ctrl.source=old;
+          }
+          switch(kind){
+            case 'dive':a.pos.y=1;input(1);input(2);break;
+            case 'wall':w.wallSlam(b,null);a.startAttack('jab');break;
+            case 'throw':a.intent.mx=1;a.startAttack('grab');break;
+            case 'breaker':a.stunFor(.5);a.comboHits=2;input(24);break;
+            case 'perfect':b.startAttack('jab');step(3);a.startBlock(.3);break;
+            case 'pulse':
+              for(const f of [a,b]){
+                f.pos.z=f===a?-4:4;
+                const ab={duration:2,range:15,radius:.5,damage:180,tags:['energy'],color:'#ffeedd',mech:'beam',castTime:.2,recovery:.3};
+                f.setState('cast',{kind:'cast',key:0,ab,fired:true,channel:2,t2:0});
+                w.spawnBeam(f,ab,f.action,false);
+              }
+              step();input(1);break;
+            case 'roll':a.stunFor(.5,'down');a.stateTime=.2;input(8);break;
+            case 'ultimate':
+              for(const f of [a,b]){
+                f.ult=100;f.startCast('ult');
+                f.action.ab={...f.action.ab,mech:'aoe'};
+              }
+              break;
+            case 'desperate':a.hp=a.maxHp*.12;break;
+            case 'team':
+              Object.assign(ally.pos,{x:0,z:2});ally.facing=Math.PI;
+              a.startAttack('jab');ally.startAttack('heavy');break;
+          }
+          step(48);m.controllers=original;
+          if(!events.some(e=>e.type==='technique'&&e.kind===kind))throw Error('Missing '+kind);
+          app.net.host.lastSend=0;app.net.tick();
+          const snap=s.display;
+          return [app.net.host.seq,Math.round(snap.t*100),snap.f.map(f=>[f.st,Math.round(f.hp*100),Math.round(f.en*100),!!f.desperate]),snap.struggles?.length||0,snap.cine?.label||''];
+        },kind);
+        await Promise.all([g,...extra].map(async page=>{
+          await page.waitForFunction(q=>app.net.room.peers().some(x=>x.presence.mms?.q===q),expected[0],{timeout:20000});
+          assert.deepEqual(await page.evaluate(kind=>{
+            const c=app.net.client,old=c.hud.onEvent.bind(c.hud);
+            let received=0;
+            c.hud.onEvent=(e,...args)=>{if(e.type==='technique'&&e.kind===kind)received++;old(e,...args)};
+            app.net.tick(.02,{});c.hud.onEvent=old;
+            if(received!==1)throw Error(kind+' received '+received);
+            const snap=c.snap;
+            c.hud.draw(app.g,app.W,app.H,snap,app.view);
+            return [c.lastQ,Math.round(snap.t*100),snap.f.map(f=>[f.st,Math.round(f.hp*100),Math.round(f.en*100),!!f.desperate]),snap.struggles?.length||0,snap.cine?.label||''];
+          },kind),expected);
+        }));
+        console.log('Technique synced',kind);
+      }
     }
     if(format==='custom'){
       for (const kind of ['ult','evade','clash','ko','replay','victory']) {

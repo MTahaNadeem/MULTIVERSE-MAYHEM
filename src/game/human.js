@@ -1,3 +1,4 @@
+import {escapeCombo,recover,pushBeam} from '../sim/advanced.js';
 // Player controller: turns one input frame per simulation step into fighter actions. It has
 // no randomness, so a match replays exactly from its seed plus the recorded input frames.
 import { BTN } from '../input/input.js';
@@ -22,6 +23,12 @@ export class HumanController {
     // holding dash after the burst keeps sprinting
     f.intent.sprint = !!(held & BTN.DASH) && (inp.mx || inp.mz) !== 0;
 
+    if(((pressed&BTN.LIGHT)&&pushBeam(f))||
+       ((pressed&BTN.DODGE)&&(held&BTN.BLOCK)&&escapeCombo(f))||
+       ((pressed&(BTN.DODGE|BTN.HEAVY))&&recover(f,!!(pressed&BTN.DODGE)))){
+      this.buf=null;return;
+    }
+
     // newest press goes into a short buffer so inputs during recovery are not lost
     const actionBits = pressed & ~(BTN.TARGET | BTN.PAUSE | BTN.BLOCK | BTN.LOCK);
     if (actionBits) this.buf = { bits: actionBits, t: BUFFER };
@@ -40,6 +47,7 @@ export class HumanController {
     // chaining inside an attack string
     if (f.state === 'attack' && f.action?.kind === 'move' && !f.action.queue.length) {
       const cur = f.action.id;
+      if((bits&BTN.HEAVY)&&cur==='airKick'){f.action.queue.push('jumpSlam');return true}
       if ((bits & BTN.GRAB) && cur === 'cross') { f.action.queue.push('sweep'); return true; }
       if ((bits & BTN.LIGHT) && STRING[cur]) { f.action.queue.push(STRING[cur]); return true; }
       if ((bits & BTN.HEAVY) && (cur === 'jab' || cur === 'cross')) { f.action.queue.push(cur === 'jab' ? 'uppercut' : 'heavy'); return true; }

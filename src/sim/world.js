@@ -1,3 +1,4 @@
+import {collideUltimates} from './advanced.js';
 import {advanceArena} from './arena-actions.js';
 // The arena simulation: fighters, projectiles, beams, area zones, clones, drones, cover,
 // pickups and chaos events. Pure data + logic so it runs the same in the browser and in Node.
@@ -99,6 +100,7 @@ export class World {
       const due = this.scheduled.filter((s) => s.at <= this.time);
       if (due.length) { this.scheduled = this.scheduled.filter((s) => s.at > this.time); for (const s of due) s.fn(); }
     }
+    collideUltimates(this);
     for (const f of this.fighters) f.update(dt);
     for (const f of this.fighters) this.resolveFighter(f);
     this.separate();
@@ -214,6 +216,10 @@ export class World {
   }
   wallSlam(f, c) {
     f.flags.slamCd = true;
+    f.flags.wallUntil=this.time+.85;
+    f.launched=false;
+    f.stunFor(.55);
+    f.vel.y=Math.max(2,f.vel.y);
     this.schedule(0.5, () => { f.flags.slamCd = false; });
     if (c) this.damageCover(c, 70);
     this.emit('wallSlam', { side: f.side, x: f.pos.x, z: f.pos.z, cover: c ? c.uid : null });
@@ -717,6 +723,10 @@ export class World {
         tm: f.team, tg: f.target ? f.target.side : this.targetOf(f)?.side ?? -1,
         mv: a ? (a.kind === 'move' ? a.id : a.kind === 'cast' ? a.ab.mech : a.kind) : null,
         at: a ? (a.kind === 'cast' ? (a.fired ? a.ab.castTime + a.t2 : a.t) : a.t ?? 0) : 0,
+        ...(f.flags.desperateUntil>this.time?{desperate:f.flags.desperateUntil-this.time}:{}),
+        ...(f.flags.wallUntil>this.time?{wall:true}:{}),
+        ...(f.flags.setup?.until>this.time?{assist:f.flags.setup.side}:{}),
+        ...(a?.id==='jumpSlam'&&a.m.startup<.2?{dive:true}:{}),
         ...(a?.finisher ? {fin:true}:{}),
         ...(a?.cancel ? {cancel:true}:{}),
         ...(f.reaction ? {rx:[f.reaction.kind,f.reaction.age,f.reaction.side]}:{}),
@@ -730,7 +740,14 @@ export class World {
         cds: f.abilities.map((ab, i) => [f.cooldowns[i] || 0, ab.cooldown, f.energy >= ab.energyCost]),
       };
     });
+    const struggles=[];
+    for(const ray of this.beams){
+      const c=ray.clash;
+      if(c&&c.a===ray&&!ray.dead&&!c.b.dead)
+        struggles.push([ray.owner.side,c.b.owner.side,c.pos,c.dur-c.t]);
+    }
     return {
+      ...(struggles.length?{struggles}:{}),
       t: this.time, phase: this.phase, f: F,
       p: this.projectiles.map((p) => ({ id: p.uid, x: p.x, y: p.y, z: p.z, vx: p.vx, vz: p.vz, r: p.r, c: p.color, k: p.kind, s: p.owner.side ?? p.owner.owner?.side ?? -1 })),
       b: this.beams.map((b) => ({ id: b.uid, x: b.ox, y: b.oy, z: b.oz, dx: b.dx, dz: b.dz, len: b.len, r: b.r, c: b.color, cl: !!b.clash, s: b.owner.side })),

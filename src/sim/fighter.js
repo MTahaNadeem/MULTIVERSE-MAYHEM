@@ -1,3 +1,4 @@
+import {cue} from './advanced.js';
 // Fighter: state machine, timers, buffs and movement. Controllers (AI or player) only write
 // `intent` and call the start* methods; the fighter decides whether the action is possible.
 import { finishers } from './finishers.js';
@@ -56,6 +57,7 @@ export class Fighter {
   height() { return this.baseHeight * this.scale(); }
   powerMult() {
     let p = this.basePower;
+    if(this.flags.desperateUntil>this.world.time)p*=1.15;
     if (this.transformed) p *= this.transformAb?.power ?? 1.25;
     const sc = this.scale();
     p *= sc > 1 ? 1 + (sc - 1) * 0.45 : 1 - (1 - sc) * 0.6;
@@ -119,14 +121,21 @@ export class Fighter {
     if (!this.canAct()) return false;
     return this._beginAttack(id, queue);
   }
-  _beginAttack(id, queue, previous = null) {
-    const m = MOVES[id];
-    if (!m || this.stamina < m.stamina * 0.5) return false;
-    this.stamina = Math.max(0,this.stamina - m.stamina);
+  _beginAttack(id, queue, previous = null, prepaid=false) {
+    let m = MOVES[id];
+    const dive=previous?.id==='airKick'&&id==='jumpSlam';
+    if(dive){
+      if(!previous.contacts.size||this.pos.y<.2)return false;
+      m={...m,jump:false,air:false,startup:.15,lunge:10,reach:2.6};
+    }
+    if (!m || (!prepaid&&this.stamina < m.stamina * 0.5)) return false;
+    if(!prepaid)this.stamina = Math.max(0,this.stamina - m.stamina);
     // Only successive clean contacts on the same fighter advance a chain.
     const prior = previous?.contacts;
     const finisher = !!finishers[this.def.id] && !!prior && [...prior.values()].some(n=>n===2);
     this.setState('attack', { prior, contacts:new Map(), finisher, kind: 'move', id, m, t: 0, hits: new Set(), queue, connected: false, blocked: false, jumped: false, whiffSent: false, active: false });
+    if(m.grab&&Math.hypot(this.intent.mx,this.intent.mz)>.2)this.action.throwDir=norm(this.intent.mx,this.intent.mz);
+    if(dive){this.vel.y=-13;cue(this,'dive')}
     this.stats.attacks++; if (m.grab) this.stats.grabs++;
     this.log(id);
     this.world.emit('attackStart', { side: this.side, move: id });
@@ -238,6 +247,11 @@ export class Fighter {
     this.stateTime += fdt;
 
     if (this.state !== 'ko' && w.phase === 'fight') {
+      if(!this.flags.desperateUntil&&this.hp>0&&this.hp<this.maxHp*.15){
+        this.flags.desperateUntil=w.time+6;
+        this.energy=Math.min(100,this.energy+20);
+        cue(this,'desperate');
+      }
       const busy = this.state === 'block' || this.state === 'attack';
       this.stamina = Math.min(100, this.stamina + (busy ? 6 : 20) * fdt);
       this.energy = Math.min(100, this.energy + this.energyRegen * (this.transformed ? 1.3 : 1) * fdt);

@@ -267,6 +267,11 @@ export class AudioEngine {
       }
       case 'swing': this.whoosh(0, 0.8); break;
       case 'block': this.block(p); break;
+      case 'technique':
+        if(e.kind==='ultimate'){this.zap(p,2);this.punch(1.6,p)}
+        else if(['wall','team','slam','throw','breaker'].includes(e.kind))this.punch(1.15,p);
+        else if(e.kind==='pulse'||e.kind==='desperate')this.tone({f:e.kind==='pulse'?330:165,f2:660,dur:.18,vol:.1,pan:p});
+        break;
       case 'parry': this.parry(p); break;
       case 'explosion': this.explosion(Math.min(1.5, (e.radius || 2) / 2.5), p); break;
       case 'implode': this.explosion(1.2, p); break;

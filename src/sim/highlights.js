@@ -1,6 +1,10 @@
 // Highlight detection from a match's event log. Each highlight is a time window with a score;
 // the Reel Studio picks the best ones that fit a template length.
 const RULES = {
+  technique:e=>{
+    const label={ultimate:'Ultimate clash',team:'Team strike',wall:'Wall combo',breaker:'Combo break',dive:'Aerial dive'}[e.kind];
+    return label?{score:e.kind==='ultimate'?88:58,pre:1.5,post:1.2,label}:null;
+  },
   perfectDodge:()=>({score:52,pre:1,post:1,label:'Perfect dodge'}),
   parry:()=>({score:42,pre:1,post:1,label:'Parry'}),
   roundEnd:e=>e.final?{score:85,pre:2,post:1,label:'Deciding round'}:null,
