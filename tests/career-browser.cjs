@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'), assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path'),os=require('node:os');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mm-career-'));
-const url='file://'+path.resolve('Multiverse-Mayhem-2.5.html')+'#menu';
+const url='file://'+path.resolve('Multiverse-Mayhem-2.6.html')+'#menu';
 const errors=[];
 let browser;
 async function boot(){
@@ -49,6 +49,7 @@ const read=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mm.career.1')));
   await p.locator('.career-link').evaluate(b=>b.click());await click(p,'Locker');await click(p,'Brawler wraps');
   assert.deepEqual(await fight(),[2,1,6,true]);
   const expected=await read(p);assert.equal(expected.games,2);
+  assert.equal(expected.rankGames,0);
   await p.waitForSelector('#career-sync[data-state=saved]',{state:'attached'});
   // Force recovery from the committed copy and close immediately without a sleep.
   await p.evaluate(()=>localStorage.removeItem('mm.career.1'));
@@ -65,10 +66,25 @@ const read=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('mm.career.1')));
   q.once('dialog',d=>d.accept());
   await q.locator('.career input[type=file]').setInputFiles(file);
   await q.waitForFunction(()=>JSON.parse(localStorage.getItem('mm.career.1')).name==='Player One');
-  for(const tab of ['Profile','Locker','Mastery','Badges','History']){
+  for(const tab of ['Profile','Ranked','Locker','Mastery','Badges','History']){
     await click(q,tab);if(process.env.SHOTS)await q.waitForTimeout(800);
     if(process.env.SHOTS)await q.screenshot({animations:'disabled',path:path.join(process.env.SHOTS,tab+'.jpg')});
   }
+  assert.deepEqual(await read(q),expected);
+  // Import a populated profile and verify the actual Ranked dashboard.
+  const {award}=await import('../src/game/career.js');
+  const id=expected.history[0].id;
+  award(expected,{key:'ranked-test',mode:'Duel',ranked:true,
+    rows:[{who:'me',id,won:true,delta:25,damage:807,combo:6,kos:1}]},'me');
+  await click(q,'Profile');
+  q.once('dialog',d=>d.accept());
+  await q.locator('.career input[type=file]').setInputFiles({
+    name:'ranked.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(expected))
+  });
+  await q.waitForFunction(()=>JSON.parse(localStorage.getItem('mm.career.1')).rankGames===1);
+  await click(q,'Ranked');
+  const dashboard=await q.locator('.career').innerText();
+  for(const item of ['Bronze · 25','1 W · 0 L','100%','807','W +25'])assert(dashboard.toLowerCase().includes(item.toLowerCase()),item);
   assert.deepEqual(await read(q),expected);
   assert.deepEqual(errors,[]);
   console.log('Profile, local victories, wardrobe, browser restart, export/import and all career tabs passed');

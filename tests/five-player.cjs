@@ -9,7 +9,7 @@ await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify(
 await p.addInitScript(i=>localStorage.setItem('mm.career.1',JSON.stringify({
  v:1,xp:800,avatar:i,color:i,pose:i%4,gear:2,heroes:{},history:[],seen:[]
 })),i);
-await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.5.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.6.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
 await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}
   connect(...args){
     window.dials=(window.dials||0)+1;
@@ -87,12 +87,15 @@ for(const [format,rule] of Object.entries(PRIVATE)){
     await Promise.all([g,...extra].map(p=>p.waitForFunction(id=>app.net.meta.cfg.arena===id,scene[1],{timeout:15000})));
   }
   await h.evaluate(label=>[...document.querySelectorAll('.chip')].find(b=>b.textContent===label).click(),rule.label);
+  const ranked=full&&['squads','last','tag','cup'].includes(format);
+  if(ranked)await h.evaluate(()=>[...document.querySelectorAll('.chip')].find(b=>b.textContent==='Ranked').click());
   if(format==='custom')await h.evaluate(()=>{
     const controls=document.querySelectorAll('.custom-rules select');
     ['1.5','2','60'].forEach((v,i)=>{controls[i].value=v;controls[i].dispatchEvent(new Event('change'))});
   });
   try {
     await Promise.all([g,...extra].map(page=>page.waitForFunction(k=>app.net.meta.cfg.format===k,format,{timeout:32000})));
+    await Promise.all([g,...extra].map(page=>page.waitForFunction(v=>app.net.meta.cfg.ranked===v,ranked,{timeout:15000})));
     await h.waitForFunction(()=>app.net.room.offlineCount()===0,null,{timeout:32000});
   }catch(error){
     for(const page of [h,g,...extra])console.log(await page.evaluate(()=>[app.net?.meta?.cfg.format,app.net?.room.peers().length,app.net?.room.rtt,window.dials]));
@@ -233,12 +236,20 @@ for(const [format,rule] of Object.entries(PRIVATE)){
   }while(await h.evaluate(()=>app.net.view==='play'));
   await g.waitForFunction(()=>app.net.view==='lobby'&&app.net.meta.cfg.result,null,{timeout:10000});
   const receipt=await h.evaluate(()=>app.net.receipt);
+  assert.equal(receipt.ranked,ranked);
+  if(ranked)assert.equal(receipt.rows.length,5);
   for(const p of [h,g,...extra]){
     const who=p===h?'h:kbA':await p.evaluate(()=>app.net.room.peers().find(x=>x.isMe).peer);
     const row=receipt.rows.find(r=>r.who===who);
     if(!row)continue;
     await p.waitForFunction(key=>JSON.parse(localStorage.getItem('mm.career.1')).seen.includes(key),receipt.key,{timeout:10000});
     const data=await p.evaluate(()=>JSON.parse(localStorage.getItem('mm.career.1')));
+    assert.equal(data.history[0].ranked,ranked);
+    assert.equal(data.history[0].delta,ranked?row.delta:0);
+    assert.equal(data.rating,data.history.reduce((n,r)=>n+r.delta,0));
+    assert.equal(data.rankGames,data.history.filter(r=>r.ranked).length);
+    assert.equal(data.rankWins,data.history.filter(r=>r.ranked&&r.won).length);
+    if(ranked)assert(data.rankHeroes[row.id].games>=1);
     assert.equal(data.history[0].won,row.won);
     assert.equal(data.history[0].id,row.id);
     assert.equal(data.games,data.history.length);

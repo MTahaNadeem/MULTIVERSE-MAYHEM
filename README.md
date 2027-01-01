@@ -1,8 +1,19 @@
-# Multiverse Mayhem 2.5
+# Multiverse Mayhem 2.6
 
-Download **Multiverse-Mayhem-2.5.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Start with **Automatic** in Settings. Existing graphics preferences are preserved. Automatic adjusts resolution and grass density to your frame rate cap, up to a target of 60 fps. Try **Laptop** on slower machines and restart after changing presets to apply canvas anti-aliasing. Press **F3** to see frame times, draw calls, resolution and connection latency. Guests see their round trip to the host. Hosts see the highest guest ping once heartbeat samples arrive.
+Download **Multiverse-Mayhem-2.6.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Start with **Automatic** in Settings. Existing graphics preferences are preserved. Automatic adjusts resolution and grass density to your frame rate cap, up to a target of 60 fps. Try **Laptop** on slower machines and restart after changing presets to apply canvas anti-aliasing. Press **F3** to see frame times, draw calls, resolution and connection latency. Guests see their round trip to the host. Hosts see the highest guest ping once heartbeat samples arrive.
 
-All five players must use v2.5. Export your career from your old build before moving to the new file, then import it in v2.5.
+All five players must use v2.6. Export your career from your old build before moving to the new file, then import it in v2.6.
+
+## Private ranked matches in 2.6
+
+1. Open **Private multiplayer**, create a room and share the code. Casual is the default.
+2. Pick a competitive format. With five laptops, choose **5-way free-for-all**, **2v3 Team Battle**, **Last Man Standing**, **Tag Team** or **Private Tournament**. Smaller groups can play 1v1, 2v2 or three- and four-way free-for-all.
+3. Under **Match stakes**, choose **Ranked**. Every seat needs a separate connected player, including one host. The game selects Balanced mode. Guests can see the stakes before play. Switching to an unsupported format returns the room to Casual.
+4. Finish the match or series and wait for the result to save. Open **Career → Ranked** for division progress, peak rating, record, streaks, damage, KOs, best combo and fighter breakdowns. Recent form shows up to ten ranked results from the last 50 career matches.
+
+Your previous rating carries over. Ranked statistics start with your first v2.6 ranked result. Casual matches still award XP and mastery, leaving ranked points and streaks alone. Each completed ranked series counts once, including for a Tag Team member who stayed on the bench.
+
+A win starts at +25 and a loss at −10. For each 25 points of difference between your starting rating and the average on the other side of the result, the adjustment is about one point, rounded and capped at ±8. Stronger opposition increases the reward or reduces the loss. Ratings stop at zero. With multiple losing players, each compares their rating with the winning side. This ladder is for trusted friends. A host who closes the game early can prevent results from arriving.
 
 ## Interactive arenas in 2.5
 
@@ -33,7 +44,7 @@ The third clean hit on that opponent gains 12% damage and 18% knockback. The bon
 
 ## Private room checklist
 
-1. Have everyone open the same v2.5 file. Pick the player with the most stable connection to host.
+1. Have everyone open the same v2.6 file. Pick the player with the most stable connection to host.
 2. Select **Private multiplayer → Create room**. Share the 12-character code privately. Guests can paste the code and press Enter. Back cancels a pending attempt.
 3. Check all five names before starting. Lobby latency is the highest guest round trip for the host and the individual round trip for each guest. A gold indicator means over 180 ms.
 4. Keep the host window active. For choppy rendering try **Laptop** in Settings. Use **F3** to distinguish slow rendering from a high network round trip.
@@ -54,7 +65,7 @@ The room host passes connection setup messages between opted-in participants. Ea
 
 First check that each player sees four connected friends. Take turns holding V, verify silence after release and test muting one player while the others can still hear them. Compare a round with voice on and one with voice off in separate rooms. Note any dropped audio separately.
 
-The report starts automatically when a private fight begins. Everyone needs the same v2.5 file. Keep the game visible and play at least one minute, ideally several rounds. Each guest shares frame rate, worst frame duration and round-trip time with the host about once per second during play. The host keeps the latest 600 samples per player in memory.
+The report starts automatically when a private fight begins. Everyone needs the same v2.6 file. Keep the game visible and play at least one minute, ideally several rounds. Each guest shares frame rate, worst frame duration and round-trip time with the host about once per second during play. The host keeps the latest 600 samples per player in memory.
 
 Return to the host lobby in the same room. Expand **Five-player performance report** above the leaderboard and check that all five players have at least 60 samples. Choose **Export report** before leaving the room. The resulting Mayhem-playtest.json contains display names and measurements. It omits invite codes, network addresses, peer IDs and save files.
 
@@ -76,11 +87,11 @@ Open **Career** at the top right of the home screen. Save a name and avatar, the
 | Jade colour | 250 total XP |
 | Champion armour and Entrance pose | 500 total XP |
 | Royal gold colour | 750 total XP |
-| Private rating | 25 for a win, lose up to 10 for a loss. Bronze, Silver, Gold, Platinum and Diamond start at 0, 100, 200, 300 and 400. |
+| Private rating | Ranked only. Wins add 17–33 and losses cost up to 18. Bronze, Silver, Gold, Platinum and Diamond start at 0, 100, 200, 300 and 400. |
 
 One profile per browser. The first local player earns rewards on a shared laptop. Training, AI viewing, replays and quitting early do not award XP. Multi-bout private formats award one result per participating player at the end of the series, combining their stats across bouts. Players who only spectate receive no result. Team wins count for participants even if they were knocked out.
 
-The leaderboard compares the current room's players by saved rating, then wins and XP. It uses locally saved profiles and trusts the host to report results. Friends see your avatar, loadout, level, XP, rating, wins and room results. Your full save stays local. Keep the host open until everyone receives the result.
+The leaderboard compares the current room's players by saved rating, then ranked wins and XP. It uses locally saved profiles and trusts the host to report results. Friends see your avatar, loadout, level, XP, rating, total wins, ranked record and room results. Your full save stays local. Keep the host open until everyone receives the result.
 
 The game writes a local copy immediately and confirms the second copy when the browser database commits. It checks both at startup and can restore a missing or damaged local copy. Both copies live in the same browser profile. They do not protect against clearing site data, disk failure or quitting before confirmation. Play in one tab per profile to avoid conflicting writes.
 
@@ -88,7 +99,7 @@ The game writes a local copy immediately and confirms the second copy when the b
 
 ## Cinematic combat
 
-Everyone in the room needs **2.5**. Ultimates, perfect dodges, projectile collisions and beam clashes trigger short camera cuts with slowed action. Movement stays relative to your normal follow direction during the cut. Normal attacks leave short trails, and heavy hits trigger a zoom, ground shockwave and camera shake. Use the shake setting to reduce motion.
+Everyone in the room needs **2.6**. Ultimates, perfect dodges, projectile collisions and beam clashes trigger short camera cuts with slowed action. Movement stays relative to your normal follow direction during the cut. Normal attacks leave short trails, and heavy hits trigger a zoom, ground shockwave and camera shake. Use the shake setting to reduce motion.
 
 A round-ending knockout automatically plays in slow motion, followed by a 2.2-second replay from a second angle and a victory shot. The gold bar marks progress through the replay. No additional input is needed. Objective and timer wins go directly to the winners.
 
@@ -110,7 +121,7 @@ Hit the trees and rocks inside the fighting ring with melee strikes, projectiles
 
 Heavy hits and wall slams leave branching cracks. Hard landings, jump slams and blasts create raised crater rims. These marks leave movement level. All arenas retain up to 24 impact sites. Each round starts with fresh cover and ground.
 
-The host sends the damage state with every match snapshot. A guest who reconnects can recover missed destruction. All players must run v2.5.
+The host sends the damage state with every match snapshot. A guest who reconnects can recover missed destruction. All players must run v2.6.
 
 ## Menu and previews
 
@@ -176,7 +187,7 @@ Choose **Private multiplayer**. The host picks the arena and format, then checks
 
 If an initial handshake stalls, the guest retries automatically up to three total attempts within 30 seconds. Full rooms and matches in progress show an immediate reason. If you still cannot connect, check everyone’s version and code, then try another host or network.
 
-Anyone with the invite can join a lobby until the four guest connections fill. Joining during a match is disabled. Use v2.5 on every laptop. Older builds use a different room protocol. Guests see round-trip latency in milliseconds during play. If the connection drops, keep the tab open. The host holds the seat for up to 30 seconds in both the lobby and the fight while the guest retries automatically. In the lobby, wait for friends marked as reconnecting before starting. Choose **Release offline seats** only if they are no longer playing. The fighter stands still and the match continues. Reloading loses the recovery ticket. If recovery fails, rejoin between games with the same code while the host stays in the room. Leaving as host closes the room. If a code fails, check the network, try another host or switch networks. Browser firewalls, NAT and relay availability can affect connectivity.
+Anyone with the invite can join a lobby until the four guest connections fill. Joining during a match is disabled. Use v2.6 on every laptop. Older builds use a different room protocol. Guests see round-trip latency in milliseconds during play. If the connection drops, keep the tab open. The host holds the seat for up to 30 seconds in both the lobby and the fight while the guest retries automatically. In the lobby, wait for friends marked as reconnecting before starting. Choose **Release offline seats** only if they are no longer playing. The fighter stands still and the match continues. Reloading loses the recovery ticket. If recovery fails, rejoin between games with the same code while the host stays in the room. Leaving as host closes the room. If a code fails, check the network, try another host or switch networks. Browser firewalls, NAT and relay availability can affect connectivity.
 
 The online mode uses PeerJS 1.5.5 and WebRTC. The browser contacts the PeerJS cloud for signaling when you create or join a room. ICE uses the library's configured STUN and TURN services. Network peers can learn network addresses. Game assets are loaded locally. No account, paid server or public game deployment is needed. Offline play and same-laptop multiplayer work without a connection.
 
@@ -198,6 +209,6 @@ Change bindings in Settings on laptops without a numpad. Local multiplayer suppo
 
 Extract the source ZIP. On Windows with Python 3, double-click Play-local.cmd. Alternatively run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory and open http://127.0.0.1:8080/. Close the terminal to stop serving.
 
-To rebuild the HTML, install Node.js and run `npm install`, then `node tools/standalone.cjs Multiverse-Mayhem-2.5.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
+To rebuild the HTML, install Node.js and run `npm install`, then `node tools/standalone.cjs Multiverse-Mayhem-2.6.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
 
 Run `node tests/run-sims.mjs --quick --packaged` for the 153 roster pairings and `npm run test:quick` for the team and replay suite. The local network test uses Playwright, peer, and node-turn as optional test dependencies. Serve this folder on 127.0.0.1 port 8951 and run `node tests/five-player.cjs` alongside the built HTML. It uses local signaling and a temporary loopback relay.

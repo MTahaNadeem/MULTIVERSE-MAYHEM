@@ -1,3 +1,21 @@
+# Multiverse Mayhem 2.6 | Private ranked matches
+
+Export your career before changing files. Open **Multiverse-Mayhem-2.6.html** on every laptop, then import the save. Previous ratings, mastery and progression carry over. The separate ranked record starts from zero because old results did not distinguish opted-in ranked matches.
+
+## Playing with friends
+
+Select **Private multiplayer → Create room**. Pick a competitive format and switch **Match stakes** from **Casual** to **Ranked**. Guests see the stakes before play. Ranked locks Balanced mode and requires one human per laptop in every slot. [Formats and scoring](README.md#private-ranked-matches-in-26)
+
+- Ratings depend on the starting strength of the opposing side. The host calculates one result per series. Tag teammates who stay on the bench get the team outcome with zero combat stats.
+- **Career → Ranked** shows division progress, peak, wins, losses, win rate, streaks, KOs, damage, best combo, recent form and individual fighter records. The room leaderboard uses saved ratings, ranked wins and XP.
+- Casual play awards XP and mastery without changing rating or ranked streaks. Saves stay on each laptop. The host and local profiles are trusted, so this is suitable for a private friend group.
+
+## Verification for 2.6
+
+- The ranked suite checks all nine eligible formats, eligibility restrictions, stronger and weaker opponents, the rating floor, old profiles, duplicate results and save round trips.
+- The five-client test uses local WebRTC, simulated microphones and accelerated match endings. It compares host results against each player's saved history, rating changes and ranked totals.
+- Real internet connections and five separate laptops remain on the [playtest checklist](README.md#five-laptop-internet-playtest).
+
 # Multiverse Mayhem 2.5 | Interactive arenas
 
 All five laptops need **Multiverse-Mayhem-2.5.html**. Export your career in the old file, then import it in this one. Private rooms use a new version prefix to keep older clients out of matches with unfamiliar terrain.
@@ -109,8 +127,8 @@ Run `CHROME=/path/to/chromium node tests/sound.cjs` and the network and performa
 | 2.3 | Private voice, push-to-talk and per-listener mute | Five local clients tested with simulated microphones |
 | 2.4 | Combat chains, dodge cancels and animation polish for 18 fighters | 18 rigs and five local clients passed |
 | 2.5 | Ember Caldera, Tide Shrine and Sun Court | Seven arenas tested, three interactions synced with five local clients |
-| Next | Five-laptop internet, arena, combat and voice playtest | Physical test pending |
-| 2.6 | Ranked matches and statistics | Proposed |
+| 2.6 | Ranked private matches and fighter statistics | Nine formats scored, five local clients tested |
+| Next | Five-laptop internet, ranked, arena, combat and voice playtest | Physical test pending |
 | 2.7 | Replay controls and cinematic highlights | Proposed |
 
 # Multiverse Mayhem 2.0 | Private room release

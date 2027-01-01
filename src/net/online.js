@@ -1,3 +1,4 @@
+import {competitive,rankedIssue,scoreRows} from '../game/ranked.js';
 import {voiceChat} from './voice.js';
 import {playtest} from './playtest.js';
 import {career,card,collect,record,save} from '../game/career.js';
@@ -87,7 +88,7 @@ function connectionBadge(net) {
     Number.isFinite(net.room.rtt)?net.room.rtt+' ms':net.role==='host'?'Room open':'Connected');
 }
 function hostGame(app, room, code, nick) {
-  const net = app.net = { role: 'host', report:playtest(room,true), room, code, nick, matchNo: 0, view: 'lobby', sig: '', cfg: { arena:app.settings.field||'valley', format: 'ffa5', health:1,damage:1,seconds:90, heroes: 5, mode: 'balanced', bestOf: 3, slots: [] } };
+  const net = app.net = { role: 'host', report:playtest(room,true), room, code, nick, matchNo: 0, view: 'lobby', sig: '', cfg: { arena:app.settings.field||'valley', format: 'ffa5', ranked:false, health:1,damage:1,seconds:90, heroes: 5, mode: 'balanced', bestOf: 3, slots: [] } };
   fitHostSlots(net);
   net.cfg.slots[0].who = 'h:kbA';
   // Only the lobby reacts to the room: during a match the slots are fixed, and players' input
@@ -126,14 +127,14 @@ function board(net){
 function reward(net,receipt,who){
   const r=record(receipt,who);
   if(!r)return;
-  net.earned='+'+r.xp+' XP  ·  '+(r.won?'Win':'Loss')+(r.delta?'  ·  '+(r.delta>0?'+':'')+r.delta+' rating':'');
+  net.earned=(r.ranked?'Ranked · ':'')+'+'+r.xp+' XP  ·  '+(r.won?'Win':'Loss')+(r.delta?'  ·  '+(r.delta>0?'+':'')+r.delta+' rating':'');
   toast(r.saved?net.earned:'Progress in memory only. Export your save.',4000);
   if(net.role==='client')net.room.presence({mmp:{name:net.nick,pick:net.pick,card:card(career())}});
 }
 
 function metaFor(net, st, extra = {}) {
   const c = net.cfg, F = FORMATS[c.format], hc = F.handicap ? F.handicap(c.heroes) : {};
-  return { v: 1, board:board(net), receipt:net.receipt, name: net.nick, st, n: net.matchNo, cfg: { format:c.format,custom:c.format==='custom'?[c.health,c.damage,c.seconds]:null, result:net.lastResult||'', arena:c.arena, mode: c.mode, bestOf: ['pairs','last','waves','tag','cup','raid'].includes(c.format)?1:c.bestOf, ids: c.slots.map((s) => s.id), teams: c.slots.map((s) => s.team), who: c.slots.map((s) => (s.who.startsWith('h:') ? 'h' : s.who)), labels: c.slots.map(s=>playersOf(net).find(p=>p.peer===s.who)?.name || ''), hc: c.slots.map((s, i) => hc[i] || null), ...extra } };
+  return { v: 1, board:board(net), receipt:net.receipt, name: net.nick, st, n: net.matchNo, cfg: { ranked:c.ranked, format:c.format,custom:c.format==='custom'?[c.health,c.damage,c.seconds]:null, result:net.lastResult||'', arena:c.arena, mode: c.mode, bestOf: ['pairs','last','waves','tag','cup','raid'].includes(c.format)?1:c.bestOf, ids: c.slots.map((s) => s.id), teams: c.slots.map((s) => s.team), who: c.slots.map((s) => (s.who.startsWith('h:') ? 'h' : s.who)), labels: c.slots.map(s=>playersOf(net).find(p=>p.peer===s.who)?.name || ''), hc: c.slots.map((s, i) => hc[i] || null), ...extra } };
 }
 // Sent only when it changes: presence reaches newcomers by itself, and the room's send budget
 // (about 40 a second for presence and events together) is needed for the match snapshots.
@@ -165,15 +166,21 @@ function hostLobby(app) {
       h('p', { class: 'sub' }, ps.length ? `In the room: you, ${ps.map((p) => p.name+(p.offline?' (reconnecting)':'')).join(', ')}` : 'Waiting for players… They open this game, choose Private multiplayer and enter the code.'),
       net.room.offlineCount()?h('button',{class:'btn small',onclick:()=>net.room.releaseOffline()},'Release offline seats'):null),
     h('div', { class: 'panel' }, h('p',{class:'label'},'Arena'),chips(ARENAS.filter(a=>a.ready).map(a=>[a.id,a.name]),c.arena,v=>{c.arena=v;publishMeta(net);app.audio.ui('switch')}),h('p', { class: 'label',style:{marginTop:'16px'} }, 'Format'),
-      chips(ONLINE_FORMATS.map((k) => [k, FORMATS[k].label]), c.format, (v) => { c.format = v; fitHostSlots(net); rerender(); }),
+      chips(ONLINE_FORMATS.map((k) => [k, FORMATS[k].label]), c.format, (v) => { c.format = v; if(!competitive.has(v))c.ranked=false; fitHostSlots(net); rerender(); }),
       F.help?h('p',{class:'sub'},F.help):null,
       c.format==='custom'?h('div',{class:'row custom-rules'},
         ...[['health','Health',[.5,1,1.5,2]],['damage','Damage',[.5,1,1.5,2]],['seconds','Time',[30,60,90,180]]].map(([key,label,values])=>
           field(label,select(values.map(n=>[n,n+(key==='seconds'?' s':'×')]),c[key],v=>{c[key]=Number(v);publishMeta(net)})))):null,
       c.format==='coop' ? h('div', { style: { marginTop: '10px' } }, chips([[2, '2 heroes'], [3, '3 heroes'], [4, '4 heroes'], [5, '5 heroes']], c.heroes, (v) => { c.heroes = v; fitHostSlots(net); rerender(); })) : null),
+    h('div',{class:'panel'},h('p',{class:'label'},'Match stakes'),
+      competitive.has(c.format)?chips([[false,'Casual'],[true,'Ranked']],c.ranked,v=>{
+        c.ranked=v;if(v)c.mode='balanced';rerender();
+      },'Match stakes'):null,
+      h('p',{class:'sub'},c.ranked?(rankedIssue(c,ps)||'Ranked · Results change everyone’s rating. One player per laptop.'):
+        competitive.has(c.format)?'Casual · Earn XP without risking rating.':'Casual only · Ranked is available in duels, free-for-all, team battles, Last Man Standing, Tag Team and tournaments.')),
     h('div', { class: 'slots' }, c.slots.map(slotCard)),
     h('div', { class: 'panel row', style: { gap: '24px' } },
-      h('div', {}, h('p', { class: 'label' }, 'Mode'), chips(Object.entries(MODES), c.mode, (v) => { c.mode = v; publishMeta(net); })),
+      h('div', {}, h('p', { class: 'label' }, 'Mode'), chips(Object.entries(MODES).filter(([k])=>!c.ranked||k==='balanced'), c.mode, (v) => { c.mode = v; publishMeta(net); })),
       ['pairs','last','waves','tag','cup','raid'].includes(c.format)?null:h('div', {}, h('p', { class: 'label' }, 'Rounds'), chips([[1, 'Best of 1'], [3, 'Best of 3'], [5, 'Best of 5']], c.bestOf, (v) => { c.bestOf = v; publishMeta(net); }))),
     net.earned?h('p',{class:'label'},net.earned):null,
     net.report.panel(),
@@ -187,6 +194,10 @@ function startHostMatch(app) {
   const net = app.net, c = net.cfg, F = FORMATS[c.format], hc = F.handicap ? F.handicap(c.heroes) : {};
   if(net.room.offlineCount()){toast('Wait for reconnecting friends or release their seats.');return}
   if (playersOf(net).some(p=>!c.slots.some(s=>s.who===p.peer))) { toast('Choose a larger format to seat every friend.'); return; }
+  if(c.ranked){
+    const issue=rankedIssue(c,playersOf(net));
+    if(issue){toast(issue);return}
+  }
   const devs = c.slots.filter((s) => s.who.startsWith('h:')).map((s) => s.who);
   if (new Set(devs).size !== devs.length) { toast('Each of your local players needs their own controls.'); return; }
   const names = Object.fromEntries(playersOf(net).map(p=>[p.peer,p.name]));
@@ -226,11 +237,16 @@ function startHostMatch(app) {
         const hp=app.session.match.fighters.map(f=>f.hp/f.maxHp);
         const winners=tournament.finish(result.summary.winner,hp);
         if(!winners){queueMicrotask(begin);return}
-        net.receipt={key,mode:F.label,ranked:rows.some(r=>r.who.startsWith('p-')) && rows.length>1,
+        // A relay can finish while a teammate is still on the bench.
+        if(c.ranked)for(const {who,id} of c.slots){
+          if(!rows.some(r=>r.who===who))rows.push({who,id,kos:0,damage:0,combo:0});
+        }
+        net.receipt={key,mode:F.label,ranked:c.ranked,
           rows:rows.map(r=>({...r,won:winners.some(w=>w.who===r.who)}))};
+        if(c.ranked)scoreRows(net.receipt.rows,looks);
         if(owner)reward(net,net.receipt,owner);
         publishMeta(net,'play',net.metaExtra);
-        net.lastResult=F.label+' · '+winners.map(label).join(' & ')+' won';
+        net.lastResult=(c.ranked?'Ranked · ':'')+F.label+' · '+winners.map(label).join(' & ')+' won';
         if(PRIVATE[c.format])queueMicrotask(back);
         else app.resultsScreen(result,back);
       },onQuit:back
@@ -267,7 +283,7 @@ function readMeta(p) {
     board:Array.isArray(m.board)?m.board.slice(0,5).map(p=>({name:cleanName(p?.name),...card(p)})):[],
     receipt:m.receipt,
     name: cleanName(m.name), st: m.st === 'play' ? 'play' : 'lobby', n: Number.isInteger(m.n) ? m.n : 0,
-    cfg: { looks:c.ids.map((_,i)=>card(c.looks?.[i])),format:Object.hasOwn(FORMATS,c.format)?c.format:'ffa5', result:String(c.result||'').slice(0,180),
+    cfg: { ranked:c.ranked===true, looks:c.ids.map((_,i)=>card(c.looks?.[i])),format:Object.hasOwn(FORMATS,c.format)?c.format:'ffa5', result:String(c.result||'').slice(0,180),
       custom:Array.isArray(c.custom)&&c.custom.length===3&&c.custom.every(Number.isFinite)?c.custom:null,
       arena:ARENAS.find(a=>a.ready&&a.id===c.arena)?.id||'valley',mode: MODES[c.mode] ? c.mode : 'balanced', bestOf: [1, 3, 5].includes(c.bestOf) ? c.bestOf : 3, ids: c.ids, teams: c.teams, who: c.who.map((w) => (typeof w === 'string' ? w : 'a')), hc, seed: Number.isInteger(c.seed) ? c.seed : 1, labels: Array.isArray(c.labels) ? c.labels.map((l) => (typeof l === 'string' ? l.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 10) : '')) : [] },
   };
@@ -307,7 +323,7 @@ function clientLobby(app) {
   app.show(h('div', { class: 'screen' },
     h('div', { class: 'top' }, h('button', { class: 'btn ghost small', onclick: () => { leaveNet(app); onlineScreen(app); } }, '← Leave'), h('h2', {}, 'Room ' + net.code.toUpperCase()),connectionBadge(net)),
     h('div', { class: 'panel' }, meta ? h('div', {},
-      h('h3',{},FORMATS[meta.cfg.format].label),
+      h('h3',{},(meta.cfg.ranked?'Ranked · ':'Casual · ')+FORMATS[meta.cfg.format].label),
       h('p',{class:'sub'},FORMATS[meta.cfg.format].help||''),
       meta.cfg.custom?h('p',{},'Health ×'+meta.cfg.custom[0]+' · Damage ×'+meta.cfg.custom[1]+' · '+meta.cfg.custom[2]+' s'):null,
       meta.cfg.result?h('p',{class:'sub'},meta.cfg.result):null,
