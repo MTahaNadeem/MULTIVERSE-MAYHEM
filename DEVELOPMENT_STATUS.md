@@ -1,6 +1,22 @@
-# Multiverse Mayhem 2.9 | Graphics and combat effects
+# Multiverse Mayhem 3.0 | Cinematic interface
 
-Open **Multiverse-Mayhem-2.9.html** on all five laptops. Export your career from the previous file before importing it here. See [graphics and comparison screenshots](README.md#graphics-in-29).
+Open **Multiverse-Mayhem-3.0.html** on every laptop. Export your old career first and import it in 3.0. [Screenshots and controls](README.md#interface-in-30)
+
+- The main menu follows the active choice with an eased camera move. Pointer movement shifts the view slightly. Reduced motion turns off automatic camera drift and menu transitions.
+- The roster shows fighter portraits, segmented stats, ability previews, transformations and a two-column move panel. Press **H** to inspect the model, drag to rotate and scroll to zoom. Press **Esc** to restore the panels.
+- The slate, ivory and orange styling carries through the title, arena picker, private rooms, settings, career, pause, replay and result screens. Health bars have quarter marks and the clock has a dark backing.
+
+## Verification for 3.0
+
+- The standalone Chromium test checked menu keys, reduced motion, inspection, all 18 model selections, rapid switching, combo and ability previews, transformation, versus confirmation and all seven map choices. It checked selection panel placement at 800 × 500, 1100 × 650, 1366 × 768 and 1920 × 1080.
+- Thirteen regression suites passed across combat, connections, camera cues, game modes, rankings, arenas, saves and rendering budgets. Twelve replay matches had zero mismatches.
+- Five local Chromium clients joined private rooms with simulated microphones. The host and guests matched on ten techniques, shared replay controls, reconnect recovery and combat state. A separate relay check delivered every retained packet and exported five report rows.
+- The career browser test covered two local wins, equipped items, restart recovery, save export and import, ranked data and all six tabs.
+- Physical laptop FPS, gamepad feel, microphones and connections across separate internet networks remain for the five-laptop test.
+
+## 2.9 | Graphics and combat effects
+
+See [graphics and comparison screenshots](README.md#graphics-in-29).
 
 - All seven arenas blend their own lighting and atmospheric haze with the existing time of day. Floor patterns are baked into the existing textures when the arena loads.
 - Hits and techniques share one batch of up to 12 simultaneous streak effects. Shorter flashes and capped light intensity help keep fighters visible. Replays clear these effects when seeking.
@@ -186,8 +202,8 @@ Run `CHROME=/path/to/chromium node tests/sound.cjs` and the network and performa
 | 2.7 | Replay controls and cinematic highlights | Solo replay and five local clients passed |
 | 2.8 | Ten advanced combat mechanics | Simulation and five local clients tested |
 | 2.9 | Lighting, graphics and visual effects | Seven arenas, 18 rigs and five local clients tested |
+| 3.0 | Cinematic menu, selection, inspection and shared interface | 18 selections, four layouts and five local clients tested |
 | Next | Five-laptop internet playtest, real microphones and high-ping combat timing | Physical test pending |
-| 3.0 | Menu and UI overhaul | Proposed |
 | 3.1 | Weather and day/night cycles | Proposed |
 | 3.2 | Fighter voices and battle dialogue | Proposed |
 | 3.3 | Adaptive AI | Proposed |

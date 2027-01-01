@@ -25,6 +25,8 @@ export class StageCamera {
     this.s = { tx: 0, ty: 1, tz: 0, az: 0, pitch: 0.1, dist: 8, fov: 34, shift: 0, shiftY: 0 }; this.v = Object.fromEntries(KEYS.map((k) => [k, 0]));
     this.goal = { ...this.s }; this.fresh = true;
     this.pos = new THREE.Vector3(); this.target = new THREE.Vector3(); this.fov = 34; this.shift = 0; this.shiftY = 0;
+    this.reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.pan=0; this.lift=0; this.lookX=0; this.lookY=0;
     this.smooth = 0.75; this.sway = 1;
   }
   // Start from a camera that is already somewhere (the match camera, say).
@@ -40,13 +42,16 @@ export class StageCamera {
     const w = 2 / T, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
     for (const k of KEYS) {
       let goal = g[k]; if (k === 'az') goal = s.az + wrap(g.az - s.az);
-      if (this.fresh) { s[k] = goal; v[k] = 0; continue; }
+      if (this.fresh || this.reduced.matches) { s[k] = goal; v[k] = 0; continue; }
       const c = s[k] - goal, m = (v[k] + w * c) * dt;
       v[k] = (v[k] - w * m) * e; s[k] = goal + (c + m) * e;
     }
     this.fresh = false; s.az = wrap(s.az);
     // a hand-held breath, never quite still
-    const t = this.time, k = this.sway, az = s.az + Math.sin(t * 0.23) * 0.022 * k, pitch = s.pitch + Math.sin(t * 0.31 + 1) * 0.008 * k, dist = s.dist * (1 + Math.sin(t * 0.17) * 0.012 * k);
+    const still=this.reduced.matches, blend=1-Math.exp(-dt*4.6);
+    this.pan=still?0:this.pan+(this.lookX-this.pan)*blend;
+    this.lift=still?0:this.lift+(this.lookY-this.lift)*blend;
+    const t = this.time, k = still?0:this.sway, az = s.az + this.pan + Math.sin(t * 0.23) * 0.022 * k, pitch = s.pitch + this.lift + Math.sin(t * 0.31 + 1) * 0.008 * k, dist = s.dist * (1 + Math.sin(t * 0.17) * 0.012 * k);
     this.target.set(s.tx, s.ty, s.tz);
     this.pos.set(s.tx + Math.sin(az) * Math.cos(pitch) * dist, s.ty + Math.sin(pitch) * dist, s.tz + Math.cos(az) * Math.cos(pitch) * dist);
     this.pos.y = Math.max(this.pos.y, heightAt(this.pos.x, this.pos.z) + 0.35);
@@ -393,7 +398,7 @@ export class Stage {
   // ---- per frame --------------------------------------------------------------------------------------------
   update(dt) {
     this.time += dt;
-    if (this.tour) this.tourGoal(dt);
+    if (this.tour) this.tourGoal(this.cam.reduced.matches?0:dt);
     this.cam.update(dt);
     const cp = this.cam.pos;
     for (const a of this.actors) if (a) a.update(dt, cp);
@@ -413,8 +418,8 @@ export class Stage {
 export const SHOTS = {
   title: { az: -0.02, pitch: 0.085, dist: 14.5, h: 1.5, fov: 40, shift: 0.17, narrow: 0.1 },
   menu: { az: -0.12, pitch: 0.035, dist: 5.6, h: 0.62, fov: 34, shift: 0.17 },
-  play: { az: -0.3, pitch: 0.02, dist: 4.9, h: 0.62, fov: 34, shift: 0.17 },
-  online: { az: 0.3, pitch: 0.08, dist: 6.8, h: 0.66, fov: 35, shift: 0.16 },
+  play: { az: -0.3, pitch: 0.02, dist: 4.25, h: 0.55, fov: 32, shift: 0.14 },
+  online: { az: 0.3, pitch: 0.08, dist: 5.25, h: 0.56, fov: 32, shift: 0.14 },
   local: { az: -0.42, pitch: 0.04, dist: 5.9, h: 0.6, fov: 34, shift: 0.17 },
   roster: { az: 0.04, pitch: 0.035, dist: 3.8, h: 0.74, fov: 31, shift: 0.17 },
   training: { az: 0.42, pitch: 0.01, dist: 5, h: 0.6, fov: 34, shift: 0.17 },
@@ -423,6 +428,7 @@ export const SHOTS = {
   studio: { az: -0.06, pitch: 0.02, dist: 2.6, h: 0.86, fov: 29, shift: 0.18 },
   settings: { az: 0.36, pitch: 0.11, dist: 9, h: 0.8, fov: 36, shift: 0.16 },
   exit: { az: 0.02, pitch: 0.07, dist: 9.5, h: 1.0, fov: 37, shift: 0.16 },
+  inspect: { az: 0.12, pitch: 0.015, dist: 4.6, h: 0.51, fov: 31, shift: 0 },
   select: { az: -0.1, pitch: 0.045, dist: 5.85, h: 0.51, fov: 32, shift: 0, shiftY: 0.085 },
   pair: { az: -0.04, pitch: 0.035, dist: 7.4, h: 0.55, fov: 32, shift: 0, shiftY: 0.03 },
   far: { az: 0.34, pitch: 0.13, dist: 11, h: 0.9, fov: 38, shift: 0.17 },
