@@ -5,7 +5,7 @@ import { TEAM_COLORS } from '../render/view.js';
 const F_UI = '"Barlow Condensed", "Arial Narrow", Arial, sans-serif';
 const F_BIG = 'Anton, Impact, "Arial Black", sans-serif';
 const F_UR = '"Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Segoe UI", Tahoma, sans-serif';
-const INK = '#f4efe4', DIM = 'rgba(244,239,228,.66)', COAL = 'rgba(18,20,15,.62)', LINE = 'rgba(244,239,228,.2)', GOLD = '#c9a45c', AMBER = '#e0b25a', CLAY = '#d8643c';
+const INK = '#fff9ed', DIM = 'rgba(244,239,228,.66)', COAL = 'rgba(9,17,23,.84)', LINE = 'rgba(244,239,228,.2)', GOLD = '#ffc18a', AMBER = '#ffad68', CLAY = '#fc623a';
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const easeOut = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
 const PLAYER_COLORS = ['#e0b25a', '#8fb8b0', '#a9bf6a', '#d98a66', '#bfa2c0', '#93b4c9', '#d3b98a', '#c98a84'];
@@ -213,6 +213,9 @@ export class HUD {
     const hy = y + 3.5 * u, hh = 1.7 * u, low = hp < 0.25; g.fillStyle = COAL; g.fillRect(bx - 0.18 * u, hy - 0.18 * u, bw + 0.36 * u, hh + 0.36 * u);
     let q = seg(a.trail); g.fillStyle = CLAY; g.fillRect(q[0], hy, q[1], hh);
     q = seg(a.hp); g.fillStyle = low ? (Math.sin(this.time * 7) > 0 ? '#e58a5e' : CLAY) : INK; g.fillRect(q[0], hy, q[1], hh); if (!low) { g.fillStyle = 'rgba(107,90,67,.32)'; g.fillRect(q[0], hy + hh * 0.62, q[1], hh * 0.38); }
+    // Quarter marks remain legible through damage trails and team colours.
+    g.fillStyle='rgba(10,21,28,.55)';
+    for(let tick=1;tick<4;tick++)g.fillRect(bx+bw*tick/4,hy,Math.max(1,.13*u),hh);
     if (f.sh > 0) { const k = Math.min(1, f.sh * 0.35); q = seg(Math.min(1, k)); g.fillStyle = 'rgba(143,184,176,.85)'; g.fillRect(q[0], hy, q[1], 0.36 * u); }
     // energy, stamina
     const ey = hy + hh + 0.75 * u, line = (yy, h, k, c, part) => { const L = bw * part; g.fillStyle = COAL; g.fillRect(right ? bx + bw - L : bx, yy, L, h); g.fillStyle = c; g.fillRect(right ? bx + bw - L * k : bx, yy, L * k, h); };
@@ -243,6 +246,9 @@ export class HUD {
   drawTimer(g, snap, cx, top, u) {
     const t = Math.max(0, Math.ceil(snap.timer ?? 0)), late = t <= 10 && snap.mp === 'fight', need = Math.ceil((this.info.bestOf || 3) / 2), wins = snap.wins || [], y = top + 3 * u;
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; soft(g, u);
+    skew(g,cx-4.7*u,y-3.1*u,9.4*u,6.3*u,.8*u);
+    g.fillStyle=COAL;g.fill();g.shadowBlur=0;
+    g.fillStyle=late?CLAY:AMBER;g.fillRect(cx-2.1*u,y+3.05*u,4.2*u,.17*u);
     g.font = `500 ${(late ? 6.8 + 0.5 * Math.max(0, Math.sin(this.time * 6.28)) : 6.4) * u}px ${F_UI}`; g.fillStyle = late || snap.sd ? '#e58a5e' : INK; g.fillText(this.settings.training ? '∞' : String(t), cx, y);
     g.font = `500 ${1.9 * u}px ${F_UI}`; g.fillStyle = DIM; g.fillText(this.settings.training ? 'Training' : snap.sd ? 'Sudden death' : `Round ${snap.round || 1}`, cx, y + 4.4 * u); g.shadowBlur = 0;
     if (!this.settings.training && need > 0) {

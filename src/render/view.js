@@ -279,6 +279,7 @@ export class BattleView {
 
   resize(w, h, pixelRatio) {
     this.size = { w, h };
+    if(this.stage?.active)this.stage.reframe();
     const ceiling=this.qualityKey==='auto'?Math.sqrt(1280*720/Math.max(1,w*h)):Infinity;
     const pr = pixelRatio ?? Math.min(window.devicePixelRatio || 1, this.q.pixelRatio, ceiling) * this.auto.scale;
     this.renderer.setPixelRatio(pr);

@@ -1,6 +1,7 @@
 // Character selection. The fighter in the middle is the real 3D model that will fight, standing on
 // the same rock as in the main menu; this file is the writing round it, the portrait strip and
 // the controls (mouse, keyboard and gamepad).
+import {reveal} from './presentation.js';
 import {finishers} from '../sim/finishers.js';
 import { h, toast } from './dom.js';
 import { store } from '../game/store.js';
@@ -48,25 +49,27 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
   function go(i, dir, how = {}) {
     const n = roster.length; i = ((i % n) + n) % n; if (versus || switching) return;
     if (dir === undefined) dir = i >= at ? 1 : -1; const same = i === at && shown;
-    at = i; if (!same) { costume = 0; turned = false; }
+    at = i; if (!same) { left.scrollTop=0;reveal(left,dir*18); costume = 0; turned = false; }
     paint(); if (!same) app.audio.ui('switch', { pan: dir * 0.25 });
     present(dir, how);
   }
   // The model on the rock follows the selection; while its files load, the last one stays.
   async function present(dir = 1, how = {}) {
+    root.setAttribute('aria-busy','true');
     const d = def(), mine = (wait = {}); status.textContent = ''; const slow = setTimeout(() => { if (wait === mine) status.textContent = `Loading ${d.name}…`; }, 250);
     try {
       const a = await stage.show(d, { dir, list: ['stand', 'neck', 'guard', 'shoulders', 'stand', 'knuckles', 'bounce'], ...how }); if (!alive || wait !== mine) return;
       if (a) { if(!a.enter){a.n=0;a.play('stand')} a.f.tr = turned; orbit.actor = a; shown = d.id; status.textContent = ''; near(); }
     } catch (e) { console.error('fighter', d.id, e); if (wait === mine) status.textContent = `${d.name} could not be shown: ${e.message}`; }
-    finally { clearTimeout(slow); if (wait === mine) wait = null; }
+    finally { clearTimeout(slow); if (wait === mine) {wait = null;root.removeAttribute('aria-busy')} }
   }
   // Have the neighbours built before they are asked for.
   function near() { const ask = () => { if (!alive) return; const n = roster.length; [1, -1, 2].reduce((p, k) => p.then(() => (alive ? app.view.pool.warm(roster[(at + k + n) % n]).catch(() => {}) : null)).then(() => new Promise((r) => setTimeout(r, 90))), Promise.resolve()); }; clearTimeout(near.t); near.t = setTimeout(ask, 380); }
 
   function paint() {
     const d = cur(), s = d.stats, pct = (k, v) => { const [lo, hi] = STAT_RANGES[k]; return Math.round(10 + 90 * ((v - lo) / (hi - lo))); };
-    number.textContent = `${String(at + 1).padStart(2, '0')} / ${String(roster.length).padStart(2, '0')}`; name.textContent = d.name; name.classList.toggle('long', d.name.length > 12);
+    number.textContent = `Fighter   /   ${String(at + 1).padStart(2, '0')} / ${String(roster.length).padStart(2, '0')}`; name.textContent = d.name; name.classList.toggle('long', d.name.length > 12);
+    moves.querySelector('.active')?.classList.remove('active');
     style.textContent = `${d.style} · ${cap(d.personality)}`; desc.textContent = d.description || '';
     stats.replaceChildren(...[['Strength', 'power'], ['Speed', 'speed'], ['Defence', 'defense'], ['Intelligence', 'intelligence']].map(([l, k]) => { const v = pct(k, s[k]); return h('div', { class: 'stat' }, h('span', {}, l), h('i', {}, h('b', { style: { transform: `scaleX(${v / 100})` } })), h('em', {}, String(v))); }));
     const line = (a, cls = '') => {
@@ -81,14 +84,14 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
       }},h('kbd',{},key),h('b', {}, a.name)));
     };
     skills.replaceChildren(h('p', { class: 'eyebrow' }, 'Special abilities'), h('ul', {}, d.abilities.map((a) => line(a))), h('p', { class: 'eyebrow' }, 'Ultimate'), h('ul', {}, line(d.ultimate, 'ult')));
-    left.classList.remove('in'); void left.offsetWidth; left.classList.add('in');
+    left.classList.add('in');
     const cs = costumesOf(d);
     costumes.replaceChildren(...(cs.length > 1 ? cs.map((c, i) => h('button', { class: 'dye', type: 'button', 'aria-pressed': String(i === costume), title: c.name, 'aria-label': c.name, onclick: () => { costume = i; app.audio.ui('move'); paint(); present(1, { quiet: false, enter: 'strike' }); }, style: { '--c': c.chip || d.look?.body || '#777' } })) : [h('span', { class: 'plain' }, 'The model’s own textures')]), h('span', { class: 'plain' }, cs.length > 1 ? cs[costume].name : ''));
     form.hidden = form.previousElementSibling.hidden = !d.transform; const second = modelSlots.get(d.id)?.form;
     form.replaceChildren(d.transform ? h('button', { class: 'text', type: 'button', 'aria-pressed': String(turned), title:d.transform.desc, onmouseenter:()=>{desc.textContent=d.transform.desc||d.description}, onmouseleave:()=>{desc.textContent=d.description}, onclick: () => transform() }, d.transform.name, h('small', {}, turned ? 'Showing' : second ? 'Second model' : 'Power mode')) : h('span', { class: 'plain' }, 'None'));
     ready.textContent = browse ? 'Choose this fighter' : seats.length > 1 && seat < seats.length - 1 ? 'Ready' : last;
     tiles.forEach((t, i) => { const on = i === at; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); });
-    const t = tiles[at]; strip.scrollTo({ left: t.offsetLeft - strip.clientWidth / 2 + t.offsetWidth / 2, behavior: shown ? 'smooth' : 'auto' });
+    const t = tiles[at]; strip.scrollTo({ left: t.offsetLeft - strip.clientWidth / 2 + t.offsetWidth / 2, behavior: shown && !stage.cam.reduced.matches ? 'smooth' : 'auto' });
     paintSeats();
   }
   function paintSeats() {
@@ -101,7 +104,9 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
   function transform() {
     const a = stage.lead; if (!a||wait||switching||shown!==cur().id) return; turned = !turned; a.f.tr = turned; a.play(turned?'power':'stand'); app.audio.ui(turned ? 'power' : 'move'); a.fv.ch.setFlash(cur().transform.color || '#ffffff', 0.8); paint();
   }
-  moves.append(...PREVIEWS.map(([k, l]) => h('button', { class: 'move', type: 'button', onclick: () => { const a = stage.lead; if (!a || a.enter) return; a.play(k);
+  moves.append(...PREVIEWS.map(([k, l]) => h('button', { class: 'move', type: 'button', onclick: () => { const a = stage.lead; if (!a || a.enter || wait || switching || shown!==cur().id) return;
+    for(const button of moves.children)button.classList.toggle('active',button.textContent===l);
+    a.play(k);
     if(k==='chain')toast((finishers[cur().id]?.name||'Combo')+' · Punch → Punch → Punch',2000);
     app.audio.ui('move'); if (k !== 'guard' && k !== 'cheer' && k !== 'block') app.audio.whoosh?.(0, 0.6); } }, l)));
 
@@ -132,6 +137,7 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
   }
   function finish() { cleanup(); done(picks.map((p) => ({ ...p }))); }
   function leave() {
+    if(root.classList.contains('inspecting')){toggleView();return}
     if (versus) { reopen(seats.length - 1); return; }
     if (seat > 0) { reopen(seat - 1); return; }
     cleanup(); app.audio.ui('back'); back();
@@ -140,12 +146,23 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
 
   // ---- turning, zooming, keys --------------------------------------------------------------------------
   const orbit = new Orbit(app, pad, stage);
+  const inspect=h('button',{type:'button',class:'inspect','aria-pressed':'false',onclick:toggleView},'Inspect  ·  H');
+  root.append(inspect);
+  function toggleView(){
+    if(versus||switching)return;
+    const clean=root.classList.toggle('inspecting');
+    inspect.setAttribute('aria-pressed',String(clean));
+    inspect.textContent=clean?'Return  ·  H':'Inspect  ·  H';
+    orbit.zoom=orbit.want=0;
+    stage.frameShot(clean?'inspect':'select',.42);
+    if(clean)inspect.focus({preventScroll:true});else inspect.blur();
+  }
   strip.addEventListener('wheel', (e) => { e.preventDefault(); const now = performance.now(); if (now - (strip.w || 0) > 90) { strip.w = now; go(at + Math.sign(e.deltaY || e.deltaX), Math.sign(e.deltaY || e.deltaX)); } }, { passive: false });
   app.show(root, {
     cls: 'select', shot: null, back: leave, ownOk: true,
     on: (a) => {
       const f = document.activeElement, side = f && right.contains(f);
-      if (a === 'ok') { if ((side && f !== ready)||skills.contains(f)) { f.click(); return true; } confirm(); return true; }
+      if (a === 'ok') { if(f===inspect||root.classList.contains('inspecting')){toggleView();return true} if ((side && f !== ready)||skills.contains(f)) { f.click(); return true; } confirm(); return true; }
       if (versus) { if (a === 'left' || a === 'right') return true; return false; }
       if ((a === 'left' || a === 'right') && !(side && (costumes.contains(f) || moves.contains(f)))) { go(at + (a === 'right' ? 1 : -1), a === 'right' ? 1 : -1); return true; }
       if (a === 'prev' || a === 'next') { go(at + (a === 'next' ? 5 : -5), a === 'next' ? 1 : -1); return true; }
@@ -155,7 +172,7 @@ export function selectScreen(app, { seats, title = 'Choose your fighter', done, 
       return false;
     },
     stick: (x, y, dt) => orbit.stick(x, y, dt),
-    key: (e) => { const n = 'Digit'.length; if (/^Digit[1-8]$/.test(e.code)) { moves.children[+e.code.slice(n) - 1]?.click(); return true; } return false; },
+    key: (e) => { if(e.code==='KeyH'){if(!e.repeat)toggleView();return true} const n = 'Digit'.length; if (/^Digit[1-8]$/.test(e.code)) { moves.children[+e.code.slice(n) - 1]?.click(); return true; } return false; },
   });
   app.screenTick = (dt) => orbit.tick(dt);
   stage.fill = 0.4; stage.frameShot('select', 0.9);

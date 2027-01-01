@@ -1,3 +1,4 @@
+import { glyph, reveal } from './presentation.js';
 import { career,level,icons } from '../game/career.js';
 import { careerScreen } from './career.js';
 // Title, main menu, mode lists and arena choice. They are words over the living valley: every
@@ -20,8 +21,8 @@ function list(app, { title, items, back, cls = '', first = 0, foot }) {
   const rows = items.map(([label, text, shot, fn], i) => h('button', { class: 'nav', 'data-index':String(i+1).padStart(2,'0'), type: 'button', 'data-first': i === first ? '' : null,
     onpointerenter: (e) => { if (e.pointerType === 'mouse' && document.activeElement !== e.currentTarget && !document.body.classList.contains('keys')) { e.currentTarget.focus({ preventScroll: true }); app.audio.ui('move'); } },
     onfocus: () => { rows.forEach((row,j)=>row.classList.toggle('chosen',j===i));
-      about.textContent = text; clearTimeout(t); t = setTimeout(() => { if (rows[i].isConnected) stage.frameShot(shot, .76); }, 130); },
-    onclick: () => { clearTimeout(t); app.audio.ui('ok'); fn(); } }, label));
+      about.textContent = text; reveal(about,-12); clearTimeout(t); t = setTimeout(() => { if (rows[i].isConnected) stage.frameShot(shot, .48); }, 90); },
+    onclick: () => { clearTimeout(t); app.audio.ui('ok'); fn(); } }, glyph(shot), h('span',{},label)));
   const root = h('div', { class: 'menu ' + cls }, mark(), h('nav', { 'aria-label': title || 'Main menu', 'data-loop': '' }, title ? h('h2', {}, title) : null, rows), about, foot || null, hints(['↑ ↓', 'Move'], ['Enter', 'Select'], ...(back ? [['Esc', 'Back']] : [])));
   app.show(root, { cls: 'menu', back, focus: rows[first] });
   return root;
@@ -39,7 +40,7 @@ export function titleScreen(app) {
 export function mainMenu(app, first = app.menuAt || 0) {
   app.menuWorld(); const stage = app.view.stage; stage.fill = 0.34;
   const at = (i, fn) => () => { app.menuAt = i; fn(); };
-  const home=list(app, { cls:'home', first, foot: h('p', { class: 'fine' }, `18 FIGHTERS    /    7 ARENAS    /    v2.9`), items: [
+  const home=list(app, { cls:'home', first, foot: h('p', { class: 'fine' }, `${store.roster().length} fighters    /    ${ARENAS.filter(a=>a.ready).length} arenas    /    v3.0`), items: [
     ['Play', 'Fight alone or with a team against the computer.', 'play', at(0, () => playMenu(app))],
     ['Private multiplayer', 'Create or join a five-player room with an invite code.', 'online', at(1, () => import('../net/online.js').then((m) => m.onlineScreen(app)))],
     ['Local multiplayer', 'Two to four players on this computer.', 'local', at(2, () => localMenu(app))],
@@ -53,9 +54,9 @@ export function mainMenu(app, first = app.menuAt || 0) {
   ] });
   const fighter=app.heroDef();
   const profile=career();
-  home.append(h('button',{class:'career-link',onclick:()=>careerScreen(app)},h('small',{},'Career   /   Lv '+level(profile.xp)),icons[profile.avatar]+'  '+(profile.name||app.settings.nick||'Player')));
+  home.append(h('button',{class:'career-link',onclick:()=>careerScreen(app)},h('small',{},'Career   /   Lv '+level(profile.xp)),h('b',{},icons[profile.avatar]+'  '+(profile.name||app.settings.nick||'Player')),h('i',{title:profile.xp+' XP',style:{'--progress':(profile.xp%250)/2.5+'%'}})));
   home.append(h('button',{class:'featured',type:'button',onclick:at(3,()=>app.browse()),'aria-label':'Change fighter'},
-    h('small',{},'Selected fighter'),h('strong',{},fighter.name),h('span',{},fighter.style)));
+    h('small',{},'Your fighter   /   Change  ›'),h('strong',{},fighter.name),h('span',{},fighter.style)));
   app.audio.scene?.('menu');
 }
 
@@ -100,7 +101,7 @@ export async function arenaScreen(app, { cfg, back }) {
     const map=maps[index];title.textContent=map.name;detail.textContent=map.description;
     counter.textContent='Arena '+(index+1)+' / '+maps.length;
     cfg.settings={...cfg.settings,arena:map.id};app.settings.field=map.id;store.saveSettings(app.settings);
-    valley.landscape(map.id);app.audio.setField(map.id);if(delta)app.audio.ui('switch');
+    valley.landscape(map.id);app.audio.setField(map.id);if(delta){ reveal(title,-18);reveal(detail,-10);app.audio.ui('switch'); }
   }
   const keys = Object.keys(MOODS); let mood = Math.max(0, keys.indexOf(app.settings.mood || 'gold')), busy = false;
   const when = h('b', { class: 'when' }), set = (i) => { mood = (i + keys.length) % keys.length; const k = keys[mood]; when.textContent = MOODS[k].label; app.settings.mood = k; store.saveSettings(app.settings); valley.setMood(k, 2.2); app.audio.ui('move'); };

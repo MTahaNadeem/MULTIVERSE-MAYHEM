@@ -143,6 +143,19 @@ export class App {
   // Put a screen up. cls names the look (title, menu, select, arena, sheet); back is what Esc or B does.
   show(content, { ingame = false, cls = 'sheet', back = null, focus = null, on, key, stick, ownOk, shot = 'far' } = {}) {
     const list = [content].flat(); this.ui.replaceChildren(...list);
+    const cam=this.view?.stage?.cam;
+    if(cam){
+      cam.lookX=cam.lookY=0;
+      if(cls==='menu'){
+        const menu=list[0];
+        menu.addEventListener('pointermove',e=>{
+          if(e.pointerType!=='mouse')return;
+          cam.lookX=(e.clientX/innerWidth-.5)*.135;
+          cam.lookY=(e.clientY/innerHeight-.5)*.05;
+        });
+        menu.addEventListener('pointerleave',()=>{cam.lookX=cam.lookY=0});
+      }
+    }
     this.ui.scrollTop = 0;
     document.body.dataset.screen = ingame ? 'ingame' : cls; document.body.classList.toggle('ingame', ingame);
     this.screenTick = null; this.nav.any = null; this.nav.set({ root: this.ui, back, on, key, stick, ownOk });
