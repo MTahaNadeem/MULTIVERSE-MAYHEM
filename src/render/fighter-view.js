@@ -96,6 +96,16 @@ export class FighterView {
     this.blob.position.set(0, -f.y + 0.02, 0);
     const bs = (0.95 + (this.def.look?.bulk ?? 1) * 0.25) * sc * Math.max(0.35, 1 - h * 0.25);
     this.blob.scale.set(bs, 1, bs); this.blob.material.opacity = 0.85 * Math.max(0.15, 1 - h * 0.3);
+    // Reuse the contact quad for a soft sun projection on shadowless presets.
+    const sun=this.view.arena?.sunDir;
+    if(sun && !this.view.q.shadows){
+      const length=Math.min(1.9, .57/Math.max(.25,sun.y))*bs;
+      this.blob.rotation.y=Math.atan2(sun.x,sun.z);
+      this.blob.scale.z+=length;
+      this.blob.position.addScaledVector(sun,-.36*length);
+      this.blob.position.y=.02-f.y;
+      this.blob.material.opacity*=.83;
+    }
     // invisibility and KO fade
     const want = f.inv ? 0.18 : 1;
     this.opacity += (want - this.opacity) * Math.min(1, dt * 6);

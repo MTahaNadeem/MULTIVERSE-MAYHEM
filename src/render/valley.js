@@ -4,6 +4,7 @@
 // Breakable boulders and trees are the simulation's cover objects.
 import * as THREE from 'three';
 import { loadGLTF } from './character.js';
+import { lightLandscape } from './lighting.js';
 import { TOON } from './toon.js';
 import { propFilter } from './prop-visibility.js';
 
@@ -189,6 +190,9 @@ function buildTerrain(size, seg, R, sinkInside = 0) {
     const rv = riverDist(x, z).d;
     c.lerp(SAND, (1 - sstep(4.5, 8, rv)) * 0.8).lerp(MUD, (1 - sstep(2.5, 4.5, rv)) * 0.6);
     c.lerp(SNOW, sstep(150, 190, y + nn * 30) * sstep(0.1, 0.0, slope - 0.45));
+    // Broad pools of shade beyond the centre keep the combat floor bright.
+    const shade=sstep(6,28,r)*sstep(.27,.71,nn);
+    c.r*=1-.36*shade; c.g*=1-.29*shade; c.b*=1-.13*shade;
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -318,6 +322,8 @@ export class Valley {
       else if(o.userData.fieldHidden){o.visible=true;delete o.userData.fieldHidden}
     }
     if(!this.field)this.reset();
+    this.applyMood();
+    if(this.renderer)this.cubeCam.update(this.renderer,this.skyScene);
   }
   constructor(scene, arena, q, renderer) {
     this.scene = scene; this.def = arena; this.q = q; this.R = arena.radius || 19;
@@ -381,6 +387,7 @@ export class Valley {
     this.scene.backgroundIntensity = m.bright; this.scene.fog.color.copy(m.fog).multiplyScalar(0.5 + m.bright * 0.5); this.scene.fog.density = m.fogK; this.scene.environmentIntensity = m.env;
     u.uSun.value.copy(m.dir); u.uGlow.value.copy(m.glow); u.uZenith.value.copy(m.zenith); u.uHorizon.value.copy(m.horizon); u.uGround.value.copy(m.below);
     TOON.rimColor.value.copy(m.rim); TOON.rimStrength.value = m.rimK; TOON.shadowTint.value.copy(m.shadow);
+    lightLandscape(this, TOON);
   }
 
   refreshSky() {
@@ -423,7 +430,7 @@ export class Valley {
     mat.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGP; varying vec3 vGN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGP = position; vGN = normal;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGP; varying vec3 vGN;').replace('#include <map_fragment>', `
-        vec3 gn = normalize(vGN); float steep = smoothstep(0.80, 0.52, gn.y); vec3 flatC = texture2D(map, vMapUv).rgb;
+        vec3 gn = normalize(vGN); float steep = 1.0 - smoothstep(0.52, 0.80, gn.y); vec3 flatC = texture2D(map, vMapUv).rgb;
         if (steep > 0.0) {
           vec2 wuv = abs(gn.x) > abs(gn.z) ? vGP.zy : vGP.xy; vec3 a = texture2D(map, wuv * 0.16).rgb, b = texture2D(map, wuv.yx * vec2(0.031, 0.043)).rgb;
           float wob = (b.r - 0.6) * 5.0 + sin(wuv.x * 0.21) * 0.7, y = vGP.y * 0.62 + wob, l = fract(y), band = smoothstep(0.0, 0.1, l) * (1.0 - smoothstep(0.82, 1.0, l) * 0.55), tone = fract(sin(floor(y) * 12.99) * 43.7);
@@ -434,7 +441,7 @@ export class Valley {
     const near = buildTerrain(320, q.terrainSeg || 256, this.R);
     const nearMesh = new THREE.Mesh(near, mat); nearMesh.receiveShadow = true; this.group.add(nearMesh);
     const farMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
-    const far = new THREE.Mesh(buildTerrain(2400, q.pixelRatio < 1 ? 144 : 220, this.R, 158), farMat); far.receiveShadow = false; far.userData.noAO = true; this.group.add(far);
+    const far = new THREE.Mesh(buildTerrain(2400, q.pixelRatio < 1 ? 88 : 168, this.R, 158), farMat); far.receiveShadow = false; far.userData.noAO = true; this.group.add(far);
     this.groundMeshes = [nearMesh, far];
   }
 
@@ -543,9 +550,9 @@ export class Valley {
     pool.position.set(30, -0.5, -46); this.group.add(pool);
     const mistTex = softDisc('rgba(255,255,255,0.9)');
     this.mist = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < (this.q.shadows ? 14 : 6); i++) {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, opacity: 0.0, depthWrite: false, color: '#eef7ff' }));
-      sp.userData = { t: i / 14, x: 30.5 + (this.rand() - 0.5) * 5, z: -48.5 + (this.rand() - 0.5) * 3 };
+      sp.userData = { t: i / (this.q.shadows ? 14 : 6), x: 30.5 + (this.rand() - 0.5) * 5, z: -48.5 + (this.rand() - 0.5) * 3 };
       this.group.add(sp); this.mist.push(sp);
     }
   }
