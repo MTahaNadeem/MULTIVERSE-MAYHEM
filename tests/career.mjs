@@ -4,7 +4,7 @@ const p=fresh(),rows=[];
 for(let i=0;i<3;i++)collect(rows,[{who:'me',id:'hero'},{who:'a',id:'bot'}],
  {kos:[2,1],stats:[{dmgDealt:150,maxCombo:6},{}]});
 assert.deepEqual(rows,[{who:'me',id:'hero',kos:6,damage:450,combo:6}]);
-const result={key:'first',mode:'Room',ranked:true,rows:[{...rows[0],won:true}]};
+const result={key:'first',mode:'Room',ranked:true,rows:[{...rows[0],delta:25,won:true}]};
 assert(!award(p,result,'observer'));
 assert.equal(award(p,result,'me').xp,225);
 assert(!award(p,result,'me'));
@@ -16,7 +16,7 @@ assert.equal(p.streak,5);assert.equal(rank(p.rating),'Silver');
 assert.equal(level(p.xp),5);
 assert.equal(card({...p,gear:2}).gear,2);
 assert.equal(badges(p).filter(b=>b[2]).length,5);
-result.rows[0].won=false;
+result.rows[0].won=false;result.rows[0].delta=-10;
 award(p,{...result,key:'loss'},'me');
 assert.equal(p.rating,115);assert.equal(p.streak,0);assert.equal(p.best,5);
 for(let i=0;i<60;i++)award(p,{...result,key:'offline'+i,ranked:false},'me');

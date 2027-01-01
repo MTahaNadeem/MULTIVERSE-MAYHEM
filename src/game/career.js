@@ -10,10 +10,10 @@ export const rank=rating=>['Bronze','Silver','Gold','Platinum','Diamond'][Math.m
 export const mastery=xp=>1+Math.floor(xp/150);
 export const number=(x,max=99999999)=>Number.isSafeInteger(x)&&x>=0?Math.min(x,max):0;
 export const title=s=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,20):'';
-export const fresh=()=>({v:1,name:'',avatar:0,gear:0,color:0,pose:0,xp:0,wins:0,games:0,streak:0,best:0,peak:0,rating:0,kos:0,damage:0,combo:0,heroes:{},history:[],seen:[]});
+export const fresh=()=>({v:1,name:'',avatar:0,gear:0,color:0,pose:0,xp:0,wins:0,games:0,streak:0,best:0,peak:0,rating:0,kos:0,damage:0,combo:0,rankGames:0,rankWins:0,rankStreak:0,rankBest:0,rankDamage:0,rankKos:0,rankCombo:0,rankHeroes:{},heroes:{},history:[],seen:[]});
 export const requirements={gear:[0,100,500],color:[0,0,0,250,750],pose:[0,0,100,500]};
 export function card(p={}){
-  const xp=number(p?.xp), out={xp,rating:number(p?.rating),wins:number(p?.wins),avatar:number(p?.avatar,icons.length-1)};
+  const xp=number(p?.xp), out={xp,rankGames:number(p?.rankGames),rankWins:number(p?.rankWins),rating:number(p?.rating),wins:number(p?.wins),avatar:number(p?.avatar,icons.length-1)};
   for(const [key,steps] of Object.entries(requirements)){
     const i=number(p?.[key],steps.length-1);
     out[key]=xp>=steps[i]?i:0;
@@ -32,9 +32,13 @@ export function decode(raw){
   if(p.wins>p.games||p.streak>p.best||p.best>p.wins)throw Error('Invalid statistics');
   Object.assign(p,card(raw),{name:title(raw.name)});
   for(const [id,xp] of Object.entries(raw.heroes).slice(0,128))if(validId(id))p.heroes[id]=number(xp);
+  if(p.rankWins>p.rankGames||p.rankGames>p.games||p.rankStreak>p.rankBest||p.rankBest>p.rankWins)throw Error('Invalid ranked totals');
+  for(const [id,r] of Object.entries(raw.rankHeroes||{}).slice(0,128)){
+    if(validId(id)&&number(r?.games))p.rankHeroes[id]={games:number(r.games),wins:number(r.wins,r.games),damage:number(r.damage),kos:number(r.kos)};
+  }
   p.seen=raw.seen.filter(x=>typeof x==='string'&&x.length<=64).slice(0,128);
   p.history=raw.history.filter(r=>r&&validId(r.id)).slice(0,50).map(r=>({
-    id:r.id,won:r.won===true,mode:title(r.mode),at:number(r.at,9e12),xp:number(r.xp),kos:number(r.kos),damage:number(r.damage),delta:Math.max(-20,Math.min(30,Number(r.delta)||0))
+    id:r.id,ranked:r.ranked===true,won:r.won===true,mode:title(r.mode),at:number(r.at,9e12),xp:number(r.xp),kos:number(r.kos),damage:number(r.damage),delta:Math.max(-20,Math.min(33,Number(r.delta)||0))
   }));
   return p;
 }
@@ -82,13 +86,25 @@ export function award(p,receipt,who){
   if(!r||!validId(r.id)||typeof r.won!=='boolean')return;
   const won=r.won,kos=number(r.kos,100),damage=number(r.damage,1000000);
   const xp=100+(won?75:0)+Math.min(kos,5)*10;
-  const delta=receipt.ranked===true?(won?25:-Math.min(10,p.rating)):0;
+  const ranked=receipt.ranked===true;
+  let delta=0;
+  if(ranked){
+    if(!Number.isInteger(r.delta)||(won?(r.delta<17||r.delta>33):(r.delta>0||r.delta< -18)))return;
+    delta=Math.max(-p.rating,r.delta)||0;
+    p.rankGames++;p.rankWins+=Number(won);
+    p.rankStreak=won?p.rankStreak+1:0;
+    p.rankBest=Math.max(p.rankBest,p.rankStreak);
+    p.rankDamage+=damage;p.rankKos+=kos;
+    p.rankCombo=Math.max(p.rankCombo,number(r.combo,999));
+    const stats=p.rankHeroes[r.id]??={games:0,wins:0,damage:0,kos:0};
+    stats.games++;stats.wins+=Number(won);stats.damage+=damage;stats.kos+=kos;
+  }
   p.rating+=delta;p.peak=Math.max(p.peak,p.rating);p.xp+=xp;p.games++;p.wins+=Number(won);p.kos+=kos;p.damage+=damage;
   p.streak=won?p.streak+1:0;p.best=Math.max(p.best,p.streak);
   p.combo=Math.max(p.combo,number(r.combo,999));
   p.heroes[r.id]=(p.heroes[r.id]||0)+xp;
   p.seen=[receipt.key,...p.seen].slice(0,128);
-  const entry={at:Date.now(),mode:title(receipt.mode),id:r.id,won,kos,damage,xp,delta};
+  const entry={ranked,at:Date.now(),mode:title(receipt.mode),id:r.id,won,kos,damage,xp,delta};
   p.history=[entry,...p.history].slice(0,50);
   return entry;
 }
