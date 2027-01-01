@@ -28,6 +28,27 @@ export const ARENAS = [
   { id:'mesa',name:'Red Canyon',description:'A windswept sand basin surrounded by red sandstone towers.',ready:true,radius:19,covers:[rock(-11,3,2.4),rock(11,-3,2.4),rock(-4,-10,1.9),rock(4,10,1.9),rock(-8,12,2),rock(8,-12,2)],puddles:[],spawns:[{x:-5,z:0},{x:5,z:0}] },
   { id:'summit',name:'Frost Peak',description:'Snow falls over a high clearing ringed by pines and alpine peaks.',ready:true,radius:19,covers:[pine(-11,-4,5),pine(11,4,5),pine(-5,12,6),pine(5,-12,6),rock(-3,-10,2),rock(3,10,2),rock(-12,6,2.3),rock(12,-6,2.3)],puddles:[],spawns:[{x:-5,z:0},{x:5,z:0}] },
   {
+    id:'volcano', name:'Ember Caldera', ready:true, radius:19,
+    description:'Vents launch grounded fighters. Jump or dodge as the amber circle closes.',
+    station:{kind:'vent',period:5,radius:3.1,sites:[[0,0],[8,-4],[-8,4],[0,-9],[0,9]]},
+    covers:[rock(-10,-6,2.3),rock(10,6,2.3),rock(6,-12,1.8),rock(-6,12,1.8),rock(-13,1,2),rock(13,-1,2)],
+    puddles:[],spawns:[{x:-5,z:0},{x:5,z:0}]
+  },
+  {
+    id:'shrine', name:'Tide Shrine', ready:true, radius:19,
+    description:'Blue surges push fighters away, extinguish fire and leave them wet for four seconds.',
+    station:{kind:'tide',period:6,radius:4,sites:[[0,-5],[0,5],[-9,0],[9,0]]},
+    covers:[rock(-7,-8,2.1),rock(7,8,2.1),rock(-7,8,1.7),rock(7,-8,1.7),rock(0,13,2),rock(0,-13,2)],
+    puddles:[],spawns:[{x:-4,z:0},{x:4,z:0}]
+  },
+  {
+    id:'court', name:'Sun Court', ready:true, radius:19,
+    description:'Hold the gold seal uncontested for 1.25 seconds to restore 30 energy and 25 stamina.',
+    station:{kind:'sun',period:9,radius:2.8,sites:[[0,0],[-8,-6],[8,6],[8,-6],[-8,6]]},
+    covers:[rock(-12,0,2.2),rock(12,0,2.2),rock(-3,-11,1.9),rock(3,11,1.9)],
+    puddles:[],spawns:[{x:-5,z:0},{x:5,z:0}]
+  },
+  {
     id: 'rooftop', name: 'Neon Rooftop (retired)', radius: 13, rain: true, ready: false,
     description: 'Rain-soaked helipad above a city that never sleeps.',
     spawns: [{ x: -6, z: 0 }, { x: 6, z: 0 }],
@@ -46,7 +67,7 @@ export const ARENAS = [
   { id: 'metropolis', name: 'Destroyed Metropolis', ready: false },
   { id: 'desert', name: 'Desert Arena', ready: false },
   { id: 'snow', name: 'Snow Mountains', ready: false },
-  { id: 'volcano', name: 'Volcanic Battlefield', ready: false },
+
   { id: 'station', name: 'Space Station', ready: false },
   { id: 'stadium', name: 'Abandoned Stadium', ready: false },
   { id: 'lab', name: 'Underground Laboratory', ready: false },

@@ -1,3 +1,4 @@
+import {advanceArena} from './arena-actions.js';
 // The arena simulation: fighters, projectiles, beams, area zones, clones, drones, cover,
 // pickups and chaos events. Pure data + logic so it runs the same in the browser and in Node.
 import { applyHit, dotHit } from './combat.js';
@@ -15,6 +16,7 @@ export class World {
     this.time = 0; this.phase = 'intro'; this.events = [];
     this.fighters = [];
     this.projectiles = []; this.beams = []; this.zones = []; this.clones = []; this.drones = []; this.pickups = [];
+    this.stationTime=0;this.station=null;
     this.scars=[]; this.scarId=0;
     this.covers = arena.covers.map((c, i) => ({ ...c, uid: 'c' + i, maxHp: c.hp, destroyed: false, ox: c.x, oz: c.z }));
     this.puddles = arena.puddles || [];
@@ -81,6 +83,7 @@ export class World {
   resetRound(spawns) {
     this.projectiles = []; this.beams = []; this.zones = []; this.clones = []; this.drones = []; this.pickups = [];
     this.scheduled = []; this.gravityMult = 1; this.timeSinceHit = 0;
+    this.stationTime=0;this.station=null;
     this.scars=[];
     for (const c of this.covers) { c.brokenAt=null; c.destroyed = false; c.hp = c.maxHp; c.x = c.ox; c.z = c.oz; }
     this.chaos.pickupT = 6; this.chaos.eventT = 13; this.chaos.lowGravT = 0;
@@ -107,6 +110,7 @@ export class World {
     this.updateDrones(dt);
     this.updatePickups(dt);
     if (this.chaos.on && this.phase === 'fight') this.stepChaos(dt);
+    advanceArena(this,dt);
     this.recordHistory();
   }
 
@@ -733,6 +737,7 @@ export class World {
       z: this.zones.map((z) => ({ id: z.uid, k: z.kind, s: z.sub, x: z.x, z: z.z, r: z.radius ?? z.r, t: z.t, d: z.dur ?? z.delay, c: z.color, a: z.a, b: z.b, o: z.owner ? z.owner.side : -1, u: !!z.ult })),
       cl: this.clones.map((c) => ({ id: c.uid, x: c.pos.x, z: c.pos.z, face: c.facing, stride: c.stride, o: c.owner.side, t: c.t })),
       dr: this.drones.map((d) => ({ id: d.uid, x: d.pos.x, y: d.pos.y, z: d.pos.z, c: d.color, o: d.owner.side })),
+      ...(this.station ? {station:{...this.station}} : {}),
       scars:this.scars.slice(),
       broken:this.covers.map(c=>c.destroyed?Math.round(c.brokenAt*100)/100:null),
       cv: this.covers.map((c) => (c.destroyed ? null : [c.x, c.z, c.hp / c.maxHp])),

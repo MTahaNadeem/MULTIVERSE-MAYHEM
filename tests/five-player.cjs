@@ -9,7 +9,7 @@ await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify(
 await p.addInitScript(i=>localStorage.setItem('mm.career.1',JSON.stringify({
  v:1,xp:800,avatar:i,color:i,pose:i%4,gear:2,heroes:{},history:[],seen:[]
 })),i);
-await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.4.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-2.5.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
 await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}
   connect(...args){
     window.dials=(window.dials||0)+1;
@@ -81,6 +81,11 @@ const {PRIVATE}=await import('../src/net/modes.js');
 for(const [format,rule] of Object.entries(PRIVATE)){
   if(process.env.FORMATS && !process.env.FORMATS.split(',').includes(format))continue;
   console.log('testing',format);
+  const scene=({squads:['Ember Caldera','volcano'],hill:['Tide Shrine','shrine'],last:['Sun Court','court']})[format];
+  if(scene){
+    await h.evaluate(label=>[...document.querySelectorAll('.chip')].find(b=>b.textContent===label).click(),scene[0]);
+    await Promise.all([g,...extra].map(p=>p.waitForFunction(id=>app.net.meta.cfg.arena===id,scene[1],{timeout:15000})));
+  }
   await h.evaluate(label=>[...document.querySelectorAll('.chip')].find(b=>b.textContent===label).click(),rule.label);
   if(format==='custom')await h.evaluate(()=>{
     const controls=document.querySelectorAll('.custom-rules select');
@@ -107,8 +112,13 @@ for(const [format,rule] of Object.entries(PRIVATE)){
     // room, including after transport recovery. Stop before injecting cues.
     await h.evaluate(()=>window.syncTimer=setInterval(()=>app.net.tick(),100));
     try{
-      await Promise.all([g,...extra].map(p=>p.waitForFunction(n=>app.net.n===n&&
-        app.net.room.peers().some(x=>x.presence.mms?.n===n),info[0],{timeout:32000})));
+      // A reconnect can clear presence between arrival and the next frame.
+      // Wait for the client to consume a snapshot before pausing broadcasts.
+      await Promise.all([g,...extra].map(p=>p.waitForFunction(n=>{
+        if(app.net.n!==n||!app.net.client)return false;
+        app.net.tick(.02,{});
+        return app.net.client.matchNo===n&&!!app.net.client.snap;
+      },info[0],{timeout:32000})));
     }finally{await h.evaluate(()=>clearInterval(window.syncTimer))}
     const guest=await g.evaluate(()=>{
       app.net.tick(.02,{});
@@ -127,6 +137,35 @@ for(const [format,rule] of Object.entries(PRIVATE)){
       assert.deepEqual(other,info);
     }
     assert.deepEqual(guest,info);assert.equal(info[2],format);
+    if(scene){
+      const expected=await h.evaluate(()=>{
+        const s=app.session,m=s.match,w=m.world,rule=w.arena.station;
+        const [x,z]=rule.sites[0],f=m.fighters[0];
+        Object.assign(f.pos,{x,y:0,z});f.energy=20;f.iframes=0;
+        w.stationTime=rule.period-.81;w.station=null;
+        if(rule.kind==='sun'){
+          w.stationTime=1.4;
+          w.station={index:0,phase:'ready',owner:0,progress:.999};
+        }
+        const ev=s.simStep(),snap=m.snapshot();
+        s.push(snap,ev);app.net.host.lastSend=0;app.net.tick();
+        return [w.arena.id,snap.station.phase,snap.station.index,snap.f[0].wet,Math.round(snap.f[0].en*100)];
+      });
+      assert.equal(expected[0],scene[1]);
+      assert.equal(expected[1],scene[1]==='court'?'spent':'active');
+      assert.equal(expected[3],scene[1]==='shrine');
+      if(scene[1]==='court')assert(expected[4]>=5000);
+      for(const p of [g,...extra]){
+        await p.waitForFunction(ph=>app.net.room.peers().some(x=>x.presence.mms?.s.station?.phase===ph),expected[1],{timeout:12000});
+        assert.deepEqual(await p.evaluate(()=>{
+          app.net.tick(.02,{});
+          const snap=app.net.client.snap,a=app.view.arena;
+          a.update(.03,snap,app.view.camera.position);
+          return [a.field.id,snap.station.phase,snap.station.index,snap.f[0].wet,Math.round(snap.f[0].en*100)];
+        }),expected);
+      }
+      console.log('arena synced',expected);
+    }
     if(format==='custom'){
       for (const kind of ['ult','evade','clash','ko','replay','victory']) {
         const expected=await h.evaluate(kind=>{

@@ -1,5 +1,5 @@
 // Sparse wildlife and stone ticks. No continuous noise layer.
-const cues = {valley:[0,1,2],grass:[3,4,0],mesa:[5,7],summit:[6,7]};
+const cues = {volcano:[7,5],shrine:[0,4,1],court:[3,5,2],valley:[0,1,2],grass:[3,4,0],mesa:[5,7],summit:[6,7]};
 export class WorldSound {
   constructor(c,bus,samples) {
     this.c=c;this.samples=samples;

@@ -236,8 +236,14 @@ export class AudioEngine {
     if(e.type==='matchEnd')this.announce('victory');
     if (e.type === 'hit') this.heat = Math.min(1.25, this.heat + (e.ult ? 0.4 : e.heavy || e.crit ? 0.14 : 0.06)); else if (e.type === 'explosion' || e.type === 'cast') this.heat = Math.min(1.25, this.heat + 0.08);
     const p = e.x != null ? pan(e.x, e.z) : 0;
+    if(e.type==='stationWarn'||e.type==='stationBurst'){
+      const vent=e.kind==='vent', warning=e.type==='stationWarn';
+      const notes=warning?(vent?[147,196]:[440,660]):vent?[98,65]:e.kind==='sun'?[523,659,784]:[698,523,349];
+      notes.forEach((f,i)=>this.tone({f,type:'triangle',dur:.36,vol:.12,at:i*(warning?.22:.07),pan:p}));
+      if(vent&&!warning)this.punch(.8,p);
+    }
     if(e.type==='roundStart'){
-      const notes=({grass:[392,494,587],summit:[659,988,1319],mesa:[147,220,294]})[this.field]||[330,415,494];
+      const notes=({volcano:[98,147,196],shrine:[440,659,880],court:[330,494,659],grass:[392,494,587],summit:[659,988,1319],mesa:[147,220,294]})[this.field]||[330,415,494];
       notes.forEach((f,i)=>this.tone({f,type:'triangle',vol:.11,dur:.62,at:i*.105,send:.42}));
     }
     if(e.type==='dash')this.hiss({f:3600,f2:190,dur:.17,vol:.13,q:1.2,pan:p});

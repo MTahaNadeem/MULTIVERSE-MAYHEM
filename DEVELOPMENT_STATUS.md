@@ -1,3 +1,23 @@
+# Multiverse Mayhem 2.5 | Interactive arenas
+
+All five laptops need **Multiverse-Mayhem-2.5.html**. Export your career in the old file, then import it in this one. Private rooms use a new version prefix to keep older clients out of matches with unfamiliar terrain.
+
+| Arena | Mechanic | Test with friends |
+|---|---|---|
+| [Ember Caldera](docs/volcano25.jpg) | A rotating vent launches grounded fighters every five seconds. | Leave one fighter inside and jump with another just before the white arc closes. Compare the launch on both screens. |
+| [Tide Shrine](docs/shrine25.jpg) | Surges throw fighters outward, clear burning and apply wet for four seconds. | Take a surge while burning. Check the displacement and status on every laptop. |
+| [Sun Court](docs/court25.jpg) | The first uncontested 1.25-second hold claims 30 energy and 25 stamina. | Interrupt the hold with an opponent. Step away and verify one reward before the seal moves. |
+
+The host resolves interactions during fighting time and includes the current site, phase, owner and progress in snapshots. Warning and burst events use the existing numbered event stream. Each round resets the clock and cover. The [arena guide](README.md#interactive-arenas-in-25) lists controls and timings.
+
+## Verification for 2.5
+
+- Chromium loaded all seven maps from the standalone file. Breakable cover, rubble and crater resets passed. The sound test exercised warning and burst cues, 26 sampled clips, muting and announcer playback.
+- Five local Chromium clients agreed on the active vent in Team Battle, the surge and wet status in King of the Hill, and the claimed seal and energy in Last Man Standing. These targeted checks advance the simulation to the trigger.
+- A separate local relay test delivered 300 updates to each of four guests and verified the five-player report export. The report uses simulated frame samples.
+- Twelve scripted matches replayed identically. Tests passed for arena rules, destruction, combat, powers, modes, cinematics, progression, connection recovery, scenery visibility and performance budgets.
+- Pending the [five-laptop internet playtest](README.md#five-laptop-internet-playtest). Repeat the checks above on separate connections with real microphones, then export the report.
+
 # Multiverse Mayhem 2.4 | Combat and animation
 
 All players need **Multiverse-Mayhem-2.4.html**. Export your career before switching files. See the [combat inputs](README.md#combat-in-24) and [five-laptop checklist](README.md#five-laptop-internet-playtest).
@@ -88,8 +108,8 @@ Run `CHROME=/path/to/chromium node tests/sound.cjs` and the network and performa
 | 2.2 | Green Valley rendering | Local benchmark and five-endpoint report passed |
 | 2.3 | Private voice, push-to-talk and per-listener mute | Five local clients tested with simulated microphones |
 | 2.4 | Combat chains, dodge cancels and animation polish for 18 fighters | 18 rigs and five local clients passed |
-| Next | Five-laptop internet, combat and voice playtest | Physical test pending |
-| 2.5 | New arenas and interactive environments | Proposed |
+| 2.5 | Ember Caldera, Tide Shrine and Sun Court | Seven arenas tested, three interactions synced with five local clients |
+| Next | Five-laptop internet, arena, combat and voice playtest | Physical test pending |
 | 2.6 | Ranked matches and statistics | Proposed |
 | 2.7 | Replay controls and cinematic highlights | Proposed |
 

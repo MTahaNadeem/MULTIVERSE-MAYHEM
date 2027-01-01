@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
     localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'lite',attract:false}));
     Object.defineProperty(window,'__app',{get(){return window.app},set(a){window.app=a;a.frame=()=>{}}});
   });
-  await page.goto('file://'+path.resolve('Multiverse-Mayhem-2.4.html')+'#menu');
+  await page.goto('file://'+path.resolve('Multiverse-Mayhem-2.5.html')+'#menu');
   await page.waitForSelector('.featured',{timeout:150000});
   const result=await page.evaluate(async()=>{
     const a=app.audio;await a.start();await a.samples.ready;
@@ -22,9 +22,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
       emit(type,opts);calls.push(a.lastCall);
     }
     a.scene('fight');
-    for(const field of ['grass','summit','valley','mesa']){
+    for(const field of ['volcano','shrine','court','grass','summit','valley','mesa']){
       a.setField(field);a.world.next=0;a.update(.02);
       if(!a.world.current)throw Error(field);
+    }
+    for(const kind of ['vent','tide','sun']){
+      if(kind!=='sun')emit('stationWarn',{kind,x:1,z:0});
+      emit('stationBurst',{kind,x:1,z:0});
     }
     emit('hit',{dmg:100,heavy:true});
     a.setVolumes({voice:0});a.announce('fight');
