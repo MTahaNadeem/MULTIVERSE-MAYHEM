@@ -9,7 +9,7 @@ await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify(
 await p.addInitScript(i=>localStorage.setItem('mm.career.1',JSON.stringify({
  v:1,xp:800,avatar:i,color:i,pose:i%4,gear:2,heroes:{},history:[],seen:[]
 })),i);
-await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.0.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
+await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.1.html')+'#menu');await p.waitForFunction(()=>window.app&&!document.querySelector('#bootmsg'));
 await p.evaluate(i=>{let Original=window.Peer;window.Peer=class extends Original{constructor(id){super(id,{host:'127.0.0.1',port:9345,path:'/games',secure:false,config:{iceServers:[{urls:'turn:127.0.0.1:3478',username:'local',credential:'test'}],iceTransportPolicy:'relay'}});window.testPeer=this}
   connect(...args){
     window.dials=(window.dials||0)+1;
@@ -82,6 +82,13 @@ for(const [format,rule] of Object.entries(PRIVATE)){
   if(process.env.FORMATS && !process.env.FORMATS.split(',').includes(format))continue;
   console.log('testing',format);
   const scene=({squads:['Ember Caldera','volcano'],hill:['Tide Shrine','shrine'],last:['Sun Court','court']})[format];
+  if(full&&format==='squads'){
+    await h.evaluate(()=>{
+      for(const label of ['Moonlight','Storm'])
+        [...document.querySelectorAll('.chip')].find(b=>b.textContent===label).click();
+    });
+    await Promise.all([g,...extra].map(p=>p.waitForFunction(()=>app.net.meta.cfg.mood==='night'&&app.net.meta.cfg.weather==='Storm')));
+  }
   if(scene){
     await h.evaluate(label=>[...document.querySelectorAll('.chip')].find(b=>b.textContent===label).click(),scene[0]);
     await Promise.all([g,...extra].map(p=>p.waitForFunction(id=>app.net.meta.cfg.arena===id,scene[1],{timeout:15000})));
@@ -140,6 +147,17 @@ for(const [format,rule] of Object.entries(PRIVATE)){
       assert.deepEqual(other,info);
     }
     assert.deepEqual(guest,info);assert.equal(info[2],format);
+    if(full&&format==='squads'){
+      const readSky=()=>{
+        const s=app.net.client?.snap||app.session.match.snapshot(),a=app.view.arena;
+        a.syncWeather(s);
+        return [s.wx,a.climate,a.sun.color.getHex(),a.scene.fog.color.getHex(),a.weather.u.typeId.value,a.weather.mesh.visible];
+      };
+      const sky=await h.evaluate(readSky);
+      assert.equal(sky[1].from,'night');assert.equal(sky[1].strength,1);assert.equal(sky[4],3);
+      for(const peer of [g,...extra])assert.deepEqual(await peer.evaluate(readSky),sky);
+      console.log('Weather, light and ember positions share the same inputs on five clients');
+    }
     if(scene){
       const expected=await h.evaluate(()=>{
         const s=app.session,m=s.match,w=m.world,rule=w.arena.station;
@@ -352,7 +370,7 @@ for(const [format,rule] of Object.entries(PRIVATE)){
       const expected=await h.evaluate(t=>{
         if(t!=='highlight')[...document.querySelectorAll('.review button')].find(b=>b.textContent===t).click();
         const s=app.session;
-        return [s.playback.cut,Math.round(s.match.time*100),s.playback.label];
+        return [s.playback.cut,Math.round(s.match.time*100),s.playback.label,s.match.snapshot().wx];
       },action);
       await Promise.all(viewers.map(async page=>{
         await page.waitForFunction(c=>{
@@ -363,7 +381,7 @@ for(const [format,rule] of Object.entries(PRIVATE)){
         const actual=await page.evaluate(()=>{
           const s=app.net.client.snap,r=s.playback;
           app.screenTick();
-          return [r.cut,Math.round(s.t*100),r.label,r.speed,r.paused,r.clean,app.view.director.follow,app.net.input===null];
+          return [r.cut,Math.round(s.t*100),r.label,s.wx,r.speed,r.paused,r.clean,app.view.director.follow,app.net.input===null];
         });
         assert.deepEqual(actual,[...expected,.5,true,true,1,true]);
       }));
@@ -415,7 +433,9 @@ const restored=await g.evaluate(()=>{
   return [snap.scars,arena.damage.marks.size,arena.field.covers[0].alive,arena.field.covers[4].alive];
 });
 assert.deepEqual(restored,[expected,expected.length,false,false]);
-console.log('Guest recovered missed terrain changes');
+assert.deepEqual(await g.evaluate(()=>[app.net.client.snap.wx,app.view.arena.climate.time]),
+  await h.evaluate(()=>{const s=app.session.match.snapshot();return [s.wx,Math.round(s.t*100)/100]}));
+console.log('Guest recovered missed terrain changes and weather clock');
 await g.evaluate(()=>app.net.tick(.02,{kbA:{x:1,y:0,held:1,pressed:0,lx:0,ly:0}}));
 await h.waitForFunction(()=>app.net.host.inputFor(1).held===1,null,{timeout:5000});
 assert.equal(await h.evaluate(()=>app.net.room.peers().length),5);

@@ -1,3 +1,5 @@
+import {LIGHTS,WEATHER} from '../data/climate.js';
+import {MOODS} from '../render/valley.js';
 import {competitive,rankedIssue,scoreRows} from '../game/ranked.js';
 import {voiceChat} from './voice.js';
 import {playtest} from './playtest.js';
@@ -88,7 +90,7 @@ function connectionBadge(net) {
     Number.isFinite(net.room.rtt)?net.room.rtt+' ms':net.role==='host'?'Room open':'Connected');
 }
 function hostGame(app, room, code, nick) {
-  const net = app.net = { role: 'host', report:playtest(room,true), room, code, nick, matchNo: 0, view: 'lobby', sig: '', cfg: { arena:app.settings.field||'valley', format: 'ffa5', ranked:false, health:1,damage:1,seconds:90, heroes: 5, mode: 'balanced', bestOf: 3, slots: [] } };
+  const net = app.net = { role: 'host', report:playtest(room,true), room, code, nick, matchNo: 0, view: 'lobby', sig: '', cfg: { weather:app.settings.weather||'Dynamic',mood:app.settings.mood||'gold',arena:app.settings.field||'valley', format: 'ffa5', ranked:false, health:1,damage:1,seconds:90, heroes: 5, mode: 'balanced', bestOf: 3, slots: [] } };
   fitHostSlots(net);
   net.cfg.slots[0].who = 'h:kbA';
   // Only the lobby reacts to the room: during a match the slots are fixed, and players' input
@@ -134,7 +136,7 @@ function reward(net,receipt,who){
 
 function metaFor(net, st, extra = {}) {
   const c = net.cfg, F = FORMATS[c.format], hc = F.handicap ? F.handicap(c.heroes) : {};
-  return { v: 1, board:board(net), receipt:net.receipt, name: net.nick, st, n: net.matchNo, cfg: { ranked:c.ranked, format:c.format,custom:c.format==='custom'?[c.health,c.damage,c.seconds]:null, result:net.lastResult||'', arena:c.arena, mode: c.mode, bestOf: ['pairs','last','waves','tag','cup','raid'].includes(c.format)?1:c.bestOf, ids: c.slots.map((s) => s.id), teams: c.slots.map((s) => s.team), who: c.slots.map((s) => (s.who.startsWith('h:') ? 'h' : s.who)), labels: c.slots.map(s=>playersOf(net).find(p=>p.peer===s.who)?.name || ''), hc: c.slots.map((s, i) => hc[i] || null), ...extra } };
+  return { v: 1, board:board(net), receipt:net.receipt, name: net.nick, st, n: net.matchNo, cfg: { mood:c.mood,weather:c.weather,ranked:c.ranked, format:c.format,custom:c.format==='custom'?[c.health,c.damage,c.seconds]:null, result:net.lastResult||'', arena:c.arena, mode: c.mode, bestOf: ['pairs','last','waves','tag','cup','raid'].includes(c.format)?1:c.bestOf, ids: c.slots.map((s) => s.id), teams: c.slots.map((s) => s.team), who: c.slots.map((s) => (s.who.startsWith('h:') ? 'h' : s.who)), labels: c.slots.map(s=>playersOf(net).find(p=>p.peer===s.who)?.name || ''), hc: c.slots.map((s, i) => hc[i] || null), ...extra } };
 }
 // Sent only when it changes: presence reaches newcomers by itself, and the room's send budget
 // (about 40 a second for presence and events together) is needed for the match snapshots.
@@ -165,7 +167,13 @@ function hostLobby(app) {
       h('button',{class:'btn small',onclick:async()=>{try{await navigator.clipboard.writeText(net.code.toUpperCase());toast('Room code copied')}catch{toast('Select the code above to copy it.')}}},'Copy code'),
       h('p', { class: 'sub' }, ps.length ? `In the room: you, ${ps.map((p) => p.name+(p.offline?' (reconnecting)':'')).join(', ')}` : 'Waiting for players… They open this game, choose Private multiplayer and enter the code.'),
       net.room.offlineCount()?h('button',{class:'btn small',onclick:()=>net.room.releaseOffline()},'Release offline seats'):null),
-    h('div', { class: 'panel' }, h('p',{class:'label'},'Arena'),chips(ARENAS.filter(a=>a.ready).map(a=>[a.id,a.name]),c.arena,v=>{c.arena=v;publishMeta(net);app.audio.ui('switch')}),h('p', { class: 'label',style:{marginTop:'16px'} }, 'Format'),
+    h('div', { class: 'panel' }, h('p',{class:'label'},'Arena'),chips(ARENAS.filter(a=>a.ready).map(a=>[a.id,a.name]),c.arena,v=>{c.arena=v;publishMeta(net);app.audio.ui('switch')}),
+      h('p',{class:'label'},'Starting light'),
+      chips(LIGHTS.map(k=>[k,MOODS[k].label]),c.mood,v=>{c.mood=v;publishMeta(net)},'Starting light'),
+      h('p',{class:'label'},'Weather'),
+      chips(WEATHER.map(k=>[k,k]),c.weather,v=>{c.weather=v;publishMeta(net)},'Weather'),
+      h('p',{class:'sub'},'Dynamic alternates clear and stormy skies. Fixed holds the starting light with no storms.'),
+      h('p', { class: 'label',style:{marginTop:'16px'} }, 'Format'),
       chips(ONLINE_FORMATS.map((k) => [k, FORMATS[k].label]), c.format, (v) => { c.format = v; if(!competitive.has(v))c.ranked=false; fitHostSlots(net); rerender(); }),
       F.help?h('p',{class:'sub'},F.help):null,
       c.format==='custom'?h('div',{class:'row custom-rules'},
@@ -234,7 +242,7 @@ function startHostMatch(app) {
     publishMeta(net,'play',net.metaExtra);
     app.startMatch({
       slots:lineup.map((s,i)=>({def:fighter(s.id),team:s.team,control:s.who==='a'?'ai':remote[i]?'remote':'human',difficulty:s.difficulty,handicap:mods[i]})),
-      settings:{looks:net.metaExtra.looks,arena:c.arena,mode:c.mode,bestOf,seed,rule:c.format,banner:caption,roundTime,startHP},
+      settings:{weather:c.weather,mood:c.mood,looks:net.metaExtra.looks,arena:c.arena,mode:c.mode,bestOf,seed,rule:c.format,banner:caption,roundTime,startHP},
       devices:lineup.map(s=>s.who.startsWith('h:')?s.who.slice(2):null),
       remote:true,playerLabels:labels,
       remoteInput:side=>net.host.inputFor(side),onSimEvent:e=>net.host?.onSimEvent(e),
@@ -302,7 +310,7 @@ function readMeta(p) {
     board:Array.isArray(m.board)?m.board.slice(0,5).map(p=>({name:cleanName(p?.name),...card(p)})):[],
     receipt:m.receipt,
     name: cleanName(m.name), st: m.st === 'play' ? 'play' : 'lobby', n: Number.isInteger(m.n) ? m.n : 0,
-    cfg: { replay:c.replay===true, ranked:c.ranked===true, looks:c.ids.map((_,i)=>card(c.looks?.[i])),format:Object.hasOwn(FORMATS,c.format)?c.format:'ffa5', result:String(c.result||'').slice(0,180),
+    cfg: { mood:LIGHTS.includes(c.mood)?c.mood:'gold',weather:WEATHER.includes(c.weather)?c.weather:'Dynamic',replay:c.replay===true, ranked:c.ranked===true, looks:c.ids.map((_,i)=>card(c.looks?.[i])),format:Object.hasOwn(FORMATS,c.format)?c.format:'ffa5', result:String(c.result||'').slice(0,180),
       custom:Array.isArray(c.custom)&&c.custom.length===3&&c.custom.every(Number.isFinite)?c.custom:null,
       arena:ARENAS.find(a=>a.ready&&a.id===c.arena)?.id||'valley',mode: MODES[c.mode] ? c.mode : 'balanced', bestOf: [1, 3, 5].includes(c.bestOf) ? c.bestOf : 3, ids: c.ids, teams: c.teams, who: c.who.map((w) => (typeof w === 'string' ? w : 'a')), hc, seed: Number.isInteger(c.seed) ? c.seed : 1, labels: Array.isArray(c.labels) ? c.labels.map((l) => (typeof l === 'string' ? l.replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 10) : '')) : [] },
   };
@@ -346,7 +354,7 @@ function clientLobby(app) {
       h('p',{class:'sub'},FORMATS[meta.cfg.format].help||''),
       meta.cfg.custom?h('p',{},'Health ×'+meta.cfg.custom[0]+' · Damage ×'+meta.cfg.custom[1]+' · '+meta.cfg.custom[2]+' s'):null,
       meta.cfg.result?h('p',{class:'sub'},meta.cfg.result):null,
-      h('p', {}, `Host: ${meta.name} · ${ARENAS.find(a=>a.id===meta.cfg.arena)?.name} · ${MODES[meta.cfg.mode]} · best of ${meta.cfg.bestOf}`),
+      h('p', {}, `Host: ${meta.name} · ${ARENAS.find(a=>a.id===meta.cfg.arena)?.name} · ${MOODS[meta.cfg.mood].label} · ${meta.cfg.weather} · ${MODES[meta.cfg.mode]} · best of ${meta.cfg.bestOf}`),
       h('div', { class: 'slots', style: { marginTop: '10px' } }, meta.cfg.ids.map((id, i) => h('div', { class: 'slot', style: { '--tc': TEAM_COLORS[meta.cfg.teams[i] % 8] } },
         h('div', { class: 'teamtag' }, `TEAM ${meta.cfg.teams[i] + 1}`), h('b', {}, fighter(id).name),
         h('span', { class: 'muted' }, meta.cfg.who[i] === 'a' ? 'AI' : meta.cfg.who[i] === 'h' ? meta.name + ' (host)' : meta.cfg.who[i] === me ? 'You' : meta.cfg.labels?.[i] || names[meta.cfg.who[i]] || 'Player')))),

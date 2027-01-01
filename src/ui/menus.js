@@ -1,3 +1,4 @@
+import {LIGHTS,WEATHER,climates} from '../data/climate.js';
 import { glyph, reveal } from './presentation.js';
 import { career,level,icons } from '../game/career.js';
 import { careerScreen } from './career.js';
@@ -40,7 +41,7 @@ export function titleScreen(app) {
 export function mainMenu(app, first = app.menuAt || 0) {
   app.menuWorld(); const stage = app.view.stage; stage.fill = 0.34;
   const at = (i, fn) => () => { app.menuAt = i; fn(); };
-  const home=list(app, { cls:'home', first, foot: h('p', { class: 'fine' }, `${store.roster().length} fighters    /    ${ARENAS.filter(a=>a.ready).length} arenas    /    v3.0`), items: [
+  const home=list(app, { cls:'home', first, foot: h('p', { class: 'fine' }, `${store.roster().length} fighters    /    ${ARENAS.filter(a=>a.ready).length} arenas    /    v3.1`), items: [
     ['Play', 'Fight alone or with a team against the computer.', 'play', at(0, () => playMenu(app))],
     ['Private multiplayer', 'Create or join a five-player room with an invite code.', 'online', at(1, () => import('../net/online.js').then((m) => m.onlineScreen(app)))],
     ['Local multiplayer', 'Two to four players on this computer.', 'local', at(2, () => localMenu(app))],
@@ -98,12 +99,23 @@ export async function arenaScreen(app, { cfg, back }) {
     if(busy)return;
     index=(index+delta+maps.length)%maps.length;
     locations.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
+    changeWeather(0);
     const map=maps[index];title.textContent=map.name;detail.textContent=map.description;
     counter.textContent='Arena '+(index+1)+' / '+maps.length;
     cfg.settings={...cfg.settings,arena:map.id};app.settings.field=map.id;store.saveSettings(app.settings);
     valley.landscape(map.id);app.audio.setField(map.id);if(delta){ reveal(title,-18);reveal(detail,-10);app.audio.ui('switch'); }
   }
-  const keys = Object.keys(MOODS); let mood = Math.max(0, keys.indexOf(app.settings.mood || 'gold')), busy = false;
+  const forecast=h('button',{class:'forecast',type:'button','aria-label':'Change weather',onclick:()=>changeWeather(1)});
+  let setting=Math.max(0,WEATHER.indexOf(app.settings.weather));
+  function changeWeather(step){
+    setting=(setting+step+WEATHER.length)%WEATHER.length;
+    const value=WEATHER[setting];
+    const effect=climates[maps[index].id][0];
+    forecast.textContent=value+'  ·  '+(setting===3?'Still sky':setting===1?'Day cycle':effect)+'   ›';
+    forecast.title='W · Dynamic cycles weather and light. Clear and Storm cycle light. Fixed locks the starting light.';
+    if(step){app.settings.weather=value;store.saveSettings(app.settings);app.audio.ui('move')}
+  }
+  const keys = LIGHTS; let mood = Math.max(0, keys.indexOf(app.settings.mood || 'gold')), busy = false;
   const when = h('b', { class: 'when' }), set = (i) => { mood = (i + keys.length) % keys.length; const k = keys[mood]; when.textContent = MOODS[k].label; app.settings.mood = k; store.saveSettings(app.settings); valley.setMood(k, 2.2); app.audio.ui('move'); };
   const fight = h('button', { class: 'go', 'data-first': '', onclick: () => begin() }, 'Fight');
   const pad = h('div', { class: 'sel-stage' }); let last = null;
@@ -112,13 +124,13 @@ export async function arenaScreen(app, { cfg, back }) {
   const root = h('div', { class: 'arena' }, pad, h('div', { class: 'sel-top' }, h('button', { class: 'back', 'aria-label': 'Back', onclick: () => leave() }, '‹'), h('div', {}, h('p', { class: 'eyebrow' }, 'Arena'))),
     h('div',{class:'locations',role:'group','aria-label':'Choose arena'},locations),
     h('div', { class: 'place' }, h('div',{class:'time'},h('button',{class:'step','aria-label':'Previous arena',onclick:()=>choose(-1)},'‹'),counter,h('button',{class:'step','aria-label':'Next arena',onclick:()=>choose(1)},'›')), title,detail,
-      h('div', { class: 'time' }, h('button', { class: 'step', 'aria-label': 'Earlier light', onclick: () => set(mood - 1) }, '‹'), when, h('button', { class: 'step', 'aria-label': 'Later light', onclick: () => set(mood + 1) }, '›')), fight),
+      h('div', { class: 'time' }, h('button', { class: 'step', 'aria-label': 'Earlier light', onclick: () => set(mood - 1) }, '‹'), when, h('button', { class: 'step', 'aria-label': 'Later light', onclick: () => set(mood + 1) }, '›')), forecast, fight),
     hints(['Drag', 'Look round'], ['← →', 'Arena'], ['↑ ↓','Light'], ['Enter', 'Fight'], ['Esc', 'Back']));
   choose(0);
   const leave = () => { if (busy) return; valley.landscape();app.audio.setField('valley');stage.tour = null; valley.setMood('gold', 1.6); app.stageHero(true); back(); };
-  const begin = () => { if (busy) return; busy = true; app.audio.ui('fight'); root.classList.add('out'); app.startMatch(cfg); };
+  const begin = () => { if (busy) return; busy = true; cfg.settings={...cfg.settings,weather:WEATHER[setting],mood:keys[mood]};app.audio.ui('fight'); root.classList.add('out'); app.startMatch(cfg); };
   when.textContent = MOODS[keys[mood]].label; valley.setMood(keys[mood], 2.2);
-  app.show(root, { cls: 'arena', back: leave, focus: fight, on: (a) => { if(a==='left'||a==='right'){choose(a==='left'?-1:1);return true} if(a==='up'||a==='down'){set(mood+(a==='up'?1:-1));return true} return false; }, stick: (x, y, dt) => { if (stage.tour) { stage.tour.free = 2.5; stage.tour.yaw += x * dt * 1.6; stage.tour.pitch = Math.max(-0.4, Math.min(0.9, stage.tour.pitch + y * dt)); } } });
+  app.show(root, { cls: 'arena', back: leave, focus: fight, key:e=>{if(e.code!=='KeyW')return false;if(!e.repeat)changeWeather(1);return true}, on: (a) => { if(a==='left'||a==='right'){choose(a==='left'?-1:1);return true} if(a==='up'||a==='down'){set(mood+(a==='up'?1:-1));return true} return false; }, stick: (x, y, dt) => { if (stage.tour) { stage.tour.free = 2.5; stage.tour.yaw += x * dt * 1.6; stage.tour.pitch = Math.max(-0.4, Math.min(0.9, stage.tour.pitch + y * dt)); } } });
   stage.startTour();
   // set the fighters down once the camera has left them
   setTimeout(() => { if (root.isConnected && stage.tour && !busy) stage.field(spotsFor(cfg)).catch((e) => console.error(e)); }, 1500);

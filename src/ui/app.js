@@ -324,9 +324,9 @@ export class App {
     this.view.ensureWorld(); const stage = this.view.stage; stage.active = true;
     this.mode = 'loading'; this.lastCfg = cfg; this.failed = false;
     const token = this.loadToken = {}, defs = cfg.slots.map((x) => x.def);
-    cfg.settings={arena:this.settings.field||'valley',...cfg.settings};
+    cfg.settings={arena:this.settings.field||'valley',mood:this.settings.mood||'gold',weather:this.settings.weather||'Dynamic',...cfg.settings};
     this.view.arena.landscape(cfg.settings.arena);this.audio.setField(cfg.settings.arena);
-    this.view.arena.setMood(this.settings.mood || 'gold', 1.6);
+    this.view.arena.setMood(cfg.settings.mood || 'gold', 1.6);
     // everyone takes their place in the meadow while the camera is on its way there
     if (stage.mode !== 'field' || stage.actors.length !== defs.length || defs.some((d, i) => stage.actors[i]?.fv.poolKey !== this.view.pool.key(d))) {
       const line = h('p', { class: 'loadline' }, 'Loading ' + [...new Set(defs.map((d) => d.name))].join(', '));

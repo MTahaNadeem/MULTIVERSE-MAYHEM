@@ -1,8 +1,33 @@
-# Multiverse Mayhem 3.0
+# Multiverse Mayhem 3.1
 
-Download **Multiverse-Mayhem-3.0.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Start with **Automatic** in Settings. Existing graphics preferences are preserved. Automatic adjusts resolution and grass density to your frame rate cap, up to a target of 60 fps. Try **Laptop** on slower machines and restart after changing presets to apply canvas anti-aliasing. Press **F3** to see frame times, draw calls, resolution and connection latency. Guests see their round trip to the host. Hosts see the highest guest ping once heartbeat samples arrive.
+Download **Multiverse-Mayhem-3.1.html** on each laptop. Open the saved file in current desktop Chrome or Edge with hardware acceleration enabled. The game does not require a public website. Start with **Automatic** in Settings. Existing graphics preferences are preserved. Automatic adjusts resolution and grass density to your frame rate cap, up to a target of 60 fps. Try **Laptop** on slower machines and restart after changing presets to apply canvas anti-aliasing. Press **F3** to see frame times, draw calls, resolution and connection latency. Guests see their round trip to the host. Hosts see the highest guest ping once heartbeat samples arrive.
 
-All five players must use v3.0. Export your career from your old build before moving to the new file, then import it in v3.0.
+All five players must use v3.1. Export your career from your old build before moving to the new file, then import it in v3.1.
+
+## Weather and daylight in 3.1
+
+In **Private multiplayer**, the host picks **Starting light** and **Weather** beside the arena choices. Guests see both settings in the lobby. For local matches, use the arena screen’s light arrows and click the weather button or press **W**. Try Moonlight and Storm on Ember Caldera to start surrounded by rising embers.
+
+| Weather | During the fight |
+|---|---|
+| Dynamic | Clear skies give way to the arena’s weather and clear again every 28 seconds. The match seed shifts the start of the storm. |
+| Clear | The sky changes through the day with no weather particles. |
+| Storm | The arena’s weather stays at full strength as the light changes. |
+| Fixed | Lock the starting light with clear weather. |
+
+Each 80 seconds of match time takes you through golden hour, dusk, moonlight, dawn and midday. Lighting and weather are visual only. Your damage, movement, targeting and hitboxes stay the same. Replays use the original clock, including when you seek.
+
+| Green Valley · rain | Frost Peak · snow |
+|---|---|
+| ![Moonlit rain in Green Valley](docs/weather-3.1/valley-dark.jpg) | ![Snowfall on Frost Peak](docs/weather-3.1/summit-wet.jpg) |
+| **Ember Caldera · embers** | **Tide Shrine · sea squall** |
+| ![Embers at night](docs/weather-3.1/volcano-dark.jpg) | ![Rain and mist by the shrine](docs/weather-3.1/shrine-wet.jpg) |
+| **Red Canyon · sandstorm** | **Open Meadow · blowing leaves** |
+| ![Sandstorm among the mesas](docs/weather-3.1/mesa-wet.jpg) | ![Windblown leaves in the meadow](docs/weather-3.1/grass-wet.jpg) |
+
+[Sun Court · golden dust at night](docs/weather-3.1/court-dark.jpg)
+
+Laptop and Low draw fewer particles. Automatic reduces particle density as the rendering budget falls. Reduced motion hides the weather particles locally while keeping the shared lighting and fog.
 
 ## Interface in 3.0
 
@@ -22,7 +47,7 @@ The opening menu keeps the selected fighter on the live stage. Hover over a mode
 | 1 through 8 | Preview a stance, strike, block, special, victory or combo. |
 | Ability name or transformation | Preview that fighter’s power or form. |
 
-The operating system’s reduced-motion preference removes menu transitions and camera sway. Fighter animations and combat remain active. For private multiplayer, everyone needs the same 3.0 build.
+The operating system’s reduced-motion preference removes menu transitions and camera sway. Fighter animations and combat remain active. For private multiplayer, everyone needs the same 3.1 build.
 
 ## Graphics in 2.9
 
@@ -115,7 +140,7 @@ The third clean hit on that opponent gains 12% damage and 18% knockback. The bon
 
 ## Private room checklist
 
-1. Have everyone open the same v3.0 file. Pick the player with the most stable connection to host.
+1. Have everyone open the same v3.1 file. Pick the player with the most stable connection to host.
 2. Select **Private multiplayer → Create room**. Share the 12-character code privately. Guests can paste the code and press Enter. Back cancels a pending attempt.
 3. Check all five names before starting. Lobby latency is the highest guest round trip for the host and the individual round trip for each guest. A gold indicator means over 180 ms.
 4. Keep the host window active. For choppy rendering try **Laptop** in Settings. Use **F3** to distinguish slow rendering from a high network round trip.
@@ -136,7 +161,7 @@ The room host passes connection setup messages between opted-in participants. Ea
 
 First check that each player sees four connected friends. Take turns holding V, verify silence after release and test muting one player while the others can still hear them. Compare a round with voice on and one with voice off in separate rooms. Note any dropped audio separately.
 
-The report starts automatically when a private fight begins. Everyone needs the same v3.0 file. Keep the game visible and play at least one minute, ideally several rounds. Each guest shares frame rate, worst frame duration and round-trip time with the host about once per second during play. The host keeps the latest 600 samples per player in memory.
+The report starts automatically when a private fight begins. Everyone needs the same v3.1 file. Keep the game visible and play at least one minute, ideally several rounds. Each guest shares frame rate, worst frame duration and round-trip time with the host about once per second during play. The host keeps the latest 600 samples per player in memory.
 
 Return to the host lobby in the same room. Expand **Five-player performance report** above the leaderboard and check that all five players have at least 60 samples. Choose **Export report** before leaving the room. The resulting Mayhem-playtest.json contains display names and measurements. It omits invite codes, network addresses, peer IDs and save files.
 
@@ -170,7 +195,7 @@ The game writes a local copy immediately and confirms the second copy when the b
 
 ## Cinematic combat
 
-Everyone in the room needs **3.0**. Ultimates, perfect dodges, projectile collisions and beam clashes trigger short camera cuts with slowed action. Movement stays relative to your normal follow direction during the cut. Normal attacks leave short trails, and heavy hits trigger a zoom, ground shockwave and camera shake. Use the shake setting to reduce motion.
+Everyone in the room needs **3.1**. Ultimates, perfect dodges, projectile collisions and beam clashes trigger short camera cuts with slowed action. Movement stays relative to your normal follow direction during the cut. Normal attacks leave short trails, and heavy hits trigger a zoom, ground shockwave and camera shake. Use the shake setting to reduce motion.
 
 A round-ending knockout automatically plays in slow motion, followed by a 2.2-second replay from a second angle and a victory shot. The gold bar marks progress through the replay. No additional input is needed. Objective and timer wins go directly to the winners.
 
@@ -192,7 +217,7 @@ Hit the trees and rocks inside the fighting ring with melee strikes, projectiles
 
 Heavy hits and wall slams leave branching cracks. Hard landings, jump slams and blasts create raised crater rims. These marks leave movement level. All arenas retain up to 24 impact sites. Each round starts with fresh cover and ground.
 
-The host sends the damage state with every match snapshot. A guest who reconnects can recover missed destruction. All players must run v3.0.
+The host sends the damage state with every match snapshot. A guest who reconnects can recover missed destruction. All players must run v3.1.
 
 ## Menu and previews
 
@@ -258,7 +283,7 @@ Choose **Private multiplayer**. The host picks the arena and format, then checks
 
 If an initial handshake stalls, the guest retries automatically up to three total attempts within 30 seconds. Full rooms and matches in progress show an immediate reason. If you still cannot connect, check everyone’s version and code, then try another host or network.
 
-Anyone with the invite can join a lobby until the four guest connections fill. Joining during a match is disabled. Use v3.0 on every laptop. Older builds use a different room protocol. Guests see round-trip latency in milliseconds during play. If the connection drops, keep the tab open. The host holds the seat for up to 30 seconds in both the lobby and the fight while the guest retries automatically. In the lobby, wait for friends marked as reconnecting before starting. Choose **Release offline seats** only if they are no longer playing. The fighter stands still and the match continues. Reloading loses the recovery ticket. If recovery fails, rejoin between games with the same code while the host stays in the room. Leaving as host closes the room. If a code fails, check the network, try another host or switch networks. Browser firewalls, NAT and relay availability can affect connectivity.
+Anyone with the invite can join a lobby until the four guest connections fill. Joining during a match is disabled. Use v3.1 on every laptop. Older builds use a different room protocol. Guests see round-trip latency in milliseconds during play. If the connection drops, keep the tab open. The host holds the seat for up to 30 seconds in both the lobby and the fight while the guest retries automatically. In the lobby, wait for friends marked as reconnecting before starting. Choose **Release offline seats** only if they are no longer playing. The fighter stands still and the match continues. Reloading loses the recovery ticket. If recovery fails, rejoin between games with the same code while the host stays in the room. Leaving as host closes the room. If a code fails, check the network, try another host or switch networks. Browser firewalls, NAT and relay availability can affect connectivity.
 
 The online mode uses PeerJS 1.5.5 and WebRTC. The browser contacts the PeerJS cloud for signaling when you create or join a room. ICE uses the library's configured STUN and TURN services. Network peers can learn network addresses. Game assets are loaded locally. No account, paid server or public game deployment is needed. Offline play and same-laptop multiplayer work without a connection.
 
@@ -280,6 +305,6 @@ Change bindings in Settings on laptops without a numpad. Local multiplayer suppo
 
 Extract the source ZIP. On Windows with Python 3, double-click Play-local.cmd. Alternatively run `python3 -m http.server 8080 --bind 127.0.0.1` in this directory and open http://127.0.0.1:8080/. Close the terminal to stop serving.
 
-To rebuild the HTML, install Node.js and run `npm install`, then `node tools/standalone.cjs Multiverse-Mayhem-3.0.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
+To rebuild the HTML, install Node.js and run `npm install`, then `node tools/standalone.cjs Multiverse-Mayhem-3.1.html`. Source assets are in assets/characters. Keep src/data/fighters.js in sync with the fighter definitions when editing their moves. The original RAR remains the backup for unmodified source models. See ROSTER-CREDITS.md.
 
 Run `node tests/run-sims.mjs --quick --packaged` for the 153 roster pairings and `npm run test:quick` for the team and replay suite. The local network test uses Playwright, peer, and node-turn as optional test dependencies. Serve this folder on 127.0.0.1 port 8951 and run `node tests/five-player.cjs` alongside the built HTML. It uses local signaling and a temporary loopback relay.

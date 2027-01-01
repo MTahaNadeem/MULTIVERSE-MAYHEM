@@ -1,6 +1,23 @@
-# Multiverse Mayhem 3.0 | Cinematic interface
+# Multiverse Mayhem 3.1 | Dynamic weather and daylight
 
-Open **Multiverse-Mayhem-3.0.html** on every laptop. Export your old career first and import it in 3.0. [Screenshots and controls](README.md#interface-in-30)
+Use **Multiverse-Mayhem-3.1.html** on all five laptops. Export your career first and import it in the new build. [Weather controls and seven screenshots](README.md#weather-and-daylight-in-31)
+
+- Every arena has a weather effect and five lighting phases. A day lasts 80 match seconds. Dynamic weather repeats every 28 match seconds with a seed-dependent offset.
+- The host chooses the starting light and Dynamic, Clear, Storm or Fixed weather. The local arena picker also supports W. These options affect rendering only.
+- Each snapshot carries one integer for the forecast. Clients reconstruct the light, fog, wind and particle motion from that number and the match clock. Quality controls change particle density locally.
+
+## Verification for 3.1
+
+- `node tests/climate31.mjs` checked 140 arena, light and weather combinations through the snapshot codec, including time rounding and rewinds.
+- `node tests/weather31.cjs` rendered day, storm and night in all seven arenas. It checked effect selection, resolution scaling, time jumps, menu reset, reduced motion and shader errors.
+- Thirteen regression suites passed. Twelve replay matches had zero mismatches.
+- The local menu test selected moonlight and storm using the keyboard and mouse, then checked the first live frame. All 18 model selections and four viewport checks passed.
+- Five local Chromium clients matched forecast state, sun color, fog color and particle type in Ember Caldera. The shared replay retained the forecast code while seeking. A reconnect on Frost Peak recovered both the host clock and forecast. A separate relay test delivered all retained updates and exported five report rows.
+- The separate five-laptop internet test remains pending. Compare the same replay time on each machine and export the built-in performance reports.
+
+## 3.0 | Cinematic interface
+
+[Screenshots and controls](README.md#interface-in-30)
 
 - The main menu follows the active choice with an eased camera move. Pointer movement shifts the view slightly. Reduced motion turns off automatic camera drift and menu transitions.
 - The roster shows fighter portraits, segmented stats, ability previews, transformations and a two-column move panel. Press **H** to inspect the model, drag to rotate and scroll to zoom. Press **Esc** to restore the panels.
@@ -203,8 +220,8 @@ Run `CHROME=/path/to/chromium node tests/sound.cjs` and the network and performa
 | 2.8 | Ten advanced combat mechanics | Simulation and five local clients tested |
 | 2.9 | Lighting, graphics and visual effects | Seven arenas, 18 rigs and five local clients tested |
 | 3.0 | Cinematic menu, selection, inspection and shared interface | 18 selections, four layouts and five local clients tested |
+| 3.1 | Dynamic weather and day/night cycles | 140 forecast combinations and five local clients tested |
 | Next | Five-laptop internet playtest, real microphones and high-ping combat timing | Physical test pending |
-| 3.1 | Weather and day/night cycles | Proposed |
 | 3.2 | Fighter voices and battle dialogue | Proposed |
 | 3.3 | Adaptive AI | Proposed |
 | 3.4 | Cooperative missions and bosses | Proposed |

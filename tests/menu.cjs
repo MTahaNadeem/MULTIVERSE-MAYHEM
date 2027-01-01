@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  p.on('pageerror',e=>errors.push(e.message));
  p.setDefaultTimeout(120000);
  await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));Object.defineProperty(window,'__app',{set(a){window.app=a;a.frame=()=>{}},get(){return window.app}})});
- await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.0.html')+'#menu');
+ await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.1.html')+'#menu');
  await p.waitForSelector('.featured');
  const click=s=>p.evaluate(sel=>document.querySelector(sel).click(),s);
  const shot=async name=>{
@@ -17,7 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    console.log(name);
  };
  await p.waitForFunction(()=>app.view.stage.shotName==='play');await shot('home30');
- assert.match(await p.locator('.fine').innerText(),/18 fighters +\/ +7 arenas +\/ +v3.0/i);
+ assert.match(await p.locator('.fine').innerText(),/18 fighters +\/ +7 arenas +\/ +v3.1/i);
  assert.equal(await p.locator('.nav svg').count(),10);
  await p.keyboard.press('ArrowDown');
  assert.equal(await p.locator('.nav.chosen').textContent(),'Private multiplayer');
@@ -102,6 +102,24 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    await click('[data-map="'+id+'"]');
    assert.equal(await p.evaluate(()=>app.settings.field),id);
  }
- await shot('map30');assert.deepEqual(errors,[]);
+ await shot('map31');
+ for(const mode of ['Clear','Storm','Fixed','Dynamic']){
+   await p.keyboard.press('w');
+   assert.equal(await p.evaluate(()=>app.settings.weather),mode);
+ }
+ await click('[aria-label="Later light"]');
+ await click('[aria-label="Later light"]');
+ assert.equal(await p.evaluate(()=>app.settings.mood),'night');
+ await click('.forecast');await click('.forecast');
+ await click('.arena .go');
+ await p.waitForFunction(()=>app.mode==='live'&&app.session?.match);
+ const first=await p.evaluate(()=>{
+   const s=app.session.match.snapshot(),v=app.view;
+   v.frame(1/60,1);
+   return [s.wx,v.arena.climate.from,v.arena.climate.strength,v.arena.weather.mesh.visible];
+ });
+ assert.deepEqual(first.slice(1),['night',1,true]);
+ assert.deepEqual(errors,[]);
+ console.log('Starting light, weather keyboard and mouse controls, and first live frame passed');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -4,12 +4,18 @@
 // Breakable boulders and trees are the simulation's cover objects.
 import * as THREE from 'three';
 import { loadGLTF } from './character.js';
+import {conditions} from '../data/climate.js';
+import {Weather} from './weather.js';
 import { lightLandscape } from './lighting.js';
 import { TOON } from './toon.js';
 import { propFilter } from './prop-visibility.js';
 
 // Times of day. Everything here can be eased from one to the next while the game runs.
 export const MOODS = {
+  night: { label:'Moonlight',night:1,sunDir:[.32,.63,-.72],sun:'#a6c8ff',sunK:1.48,sky:'#87a3e2',ground:'#393457',hemi:.91,fog:'#334779',fogK:.006,
+    zenith:'#09122e',horizon:'#415483',below:'#18203b',glow:'#c1d9ff',rim:'#b8ddff',rimK:.84,shadow:[.53,.62,.87],env:.24,bright:.84 },
+  dawn: { label:'Dawn',sunDir:[.85,.22,.12],sun:'#ffb994',sunK:2.8,sky:'#beaadd',ground:'#725161',hemi:1.08,fog:'#eab6bb',fogK:.0067,
+    zenith:'#5c75b8',horizon:'#ffc4a6',below:'#ad8690',glow:'#ffbf9c',rim:'#ffdbab',rimK:.68,shadow:[.64,.58,.8],env:.38,bright:1.24 },
   gold: { label: 'Golden hour', sunDir: [-0.86, 0.36, 0.2], sun: '#ffc583', sunK: 3.7, sky: '#c9d3ea', ground: '#6f6a3a', hemi: 0.95, fog: '#e3c8a4', fogK: 0.0052,
     zenith: '#5d8fc4', horizon: '#ffd3a8', below: '#c9b08c', glow: '#ffc08a', rim: '#ffd6a0', rimK: 0.6, shadow: [0.66, 0.63, 0.8], env: 0.5, bright: 1.75 },
   day: { label: 'Midday', sunDir: [-0.55, 0.62, 0.56], sun: '#fff0d6', sunK: 3.1, sky: '#c3ddff', ground: '#5f7537', hemi: 1.05, fog: '#b4d2ea', fogK: 0.0042,
@@ -17,9 +23,18 @@ export const MOODS = {
   dusk: { label: 'Dusk', sunDir: [-0.9, 0.2, -0.1], sun: '#ff9c66', sunK: 2.7, sky: '#9aa6d6', ground: '#4b4a3c', hemi: 1.0, fog: '#b79ba6', fogK: 0.0062,
     zenith: '#2c437c', horizon: '#eba27c', below: '#7a6a66', glow: '#ff9d6a', rim: '#ffb98c', rimK: 0.7, shadow: [0.62, 0.6, 0.86], env: 0.42, bright: 1.45 },
 };
-const moodOf = (m) => ({ dir: new THREE.Vector3(...m.sunDir).normalize(), sun: new THREE.Color(m.sun), sky: new THREE.Color(m.sky), ground: new THREE.Color(m.ground), fog: new THREE.Color(m.fog),
+const moodOf = (m) => ({ night:m.night||0, dir: new THREE.Vector3(...m.sunDir).normalize(), sun: new THREE.Color(m.sun), sky: new THREE.Color(m.sky), ground: new THREE.Color(m.ground), fog: new THREE.Color(m.fog),
   zenith: new THREE.Color(m.zenith), horizon: new THREE.Color(m.horizon), below: new THREE.Color(m.below), glow: new THREE.Color(m.glow), rim: new THREE.Color(m.rim),
   shadow: new THREE.Color(...m.shadow), sunK: m.sunK, hemi: m.hemi, fogK: m.fogK, rimK: m.rimK, env: m.env, bright: m.bright });
+
+const keyframes=Object.fromEntries(Object.entries(MOODS).map(([name,m])=>[name,moodOf(m)]));
+function blendMood(m,a,b,k){
+  for(const key in b){
+    if(b[key].isColor)m[key].copy(a[key]).lerp(b[key],k);
+    else if(key==='dir')m.dir.copy(a.dir).lerp(b.dir,k).normalize();
+    else m[key]=a[key]+(b[key]-a[key])*k;
+  }
+}
 
 // The rock the menu fighters stand on, at the south-west edge of the meadow. Behind it lie the
 // arena, the cliffs and the waterfall. Scenery keeps clear
@@ -105,37 +120,43 @@ float fbm3(vec2 p){ float s=0., a=.5; for(int i=0;i<3;i++){ s+=a*vn(p); p=p*2.03
 
 function makeSky(sunDir) {
   const uniforms = {
-    uSun: { value: sunDir.clone() }, uTime: { value: 0 },
+    uNight:{value:0}, uStorm:{value:0}, uSun: { value: sunDir.clone() }, uTime: { value: 0 },
     uGlow: { value: new THREE.Color(1.0, 0.86, 0.62) }, uZenith: { value: new THREE.Color('#2f6fd0') }, uHorizon: { value: new THREE.Color('#b9d8f2') }, uGround: { value: new THREE.Color('#8fa889') },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }',
     fragmentShader: /* glsl */`
-      uniform vec3 uSun; uniform float uTime; uniform vec3 uGlow; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround;
+      uniform float uNight,uStorm; uniform vec3 uSun; uniform float uTime; uniform vec3 uGlow; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGround;
       varying vec3 vDir;
       ${NOISE_GLSL}
       void main(){
         vec3 d = normalize(vDir);
         float h = d.y;
         vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.5));
-        col = mix(col, uGround, smoothstep(0.0, -0.08, h));
+        col = mix(col, uGround, (1.0-smoothstep(-0.08,0.0,h)));
+        if(uNight>.01 && h>.06){
+          vec2 st=d.xz/(h+.55)*63.;
+          float star=step(.968,h21(floor(st)))*(1.-smoothstep(.025,.17,length(fract(st)-.5)));
+          col+=vec3(.79,.86,1.)*star*uNight*(1.-uStorm)*smoothstep(.06,.32,h);
+        }
         float sd = max(dot(d, normalize(uSun)), 0.0);
-        col += uGlow * pow(sd, 10.0) * 0.35 + mix(uGlow, vec3(1.0), 0.6) * smoothstep(0.99955, 0.9998, sd) * 6.0;
+        col += uGlow * pow(sd, 10.0) * 0.35 + mix(uGlow, vec3(1.0), 0.6) * smoothstep(0.99955, 0.9998, sd) * 6.0 * (1.-.94*uStorm);
         col += uGlow * pow(sd, 3.0) * 0.12 * (1.0 - clamp(h * 1.6, 0.0, 1.0));
         if (h > 0.0) {
           vec2 p = d.xz / (h + 0.09) * 0.9 + uTime * vec2(0.006, 0.0025);
           float n = fbm5(p * 1.4);
           float n2 = fbm3(p * 1.4 + normalize(uSun.xz) * 0.06);
-          float cov = smoothstep(0.5, 0.78, n) * smoothstep(0.0, 0.18, h);
+          float cov = smoothstep(0.5, 0.78, n+uStorm*.26) * smoothstep(0.0, 0.18, h);
           float shade = clamp(0.72 + (n - n2) * 4.0, 0.5, 1.15);
           vec3 cc = mix(vec3(0.62, 0.68, 0.8), vec3(1.0, 0.99, 0.97), shade);
           cc = mix(cc, cc * mix(uHorizon, vec3(1.0), 0.35) * 1.12, 0.75);
           cc += uGlow * pow(sd, 5.0) * 0.4;
+          cc *= mix(vec3(1.),vec3(.092,.14,.26),uNight)*(1.-uStorm*.5);
           col = mix(col, cc, cov * 0.95);
           // thin high streaks
           float s = smoothstep(0.62, 0.8, fbm3(vec2(p.x * 0.35, p.y * 3.0) + 20.0)) * 0.25 * smoothstep(0.1, 0.5, h);
-          col = mix(col, vec3(1.0), s);
+          col = mix(col, vec3(1.0), s*(1.-uNight));
         }
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -334,6 +355,7 @@ export class Valley {
     // sun: warm mid-afternoon light from the south-west
     this.mood = moodOf(MOODS.gold); this.moodTo = this.mood; this.moodName = 'gold';
     this.sunDir = this.mood.dir.clone();
+    this.weather=new Weather(scene,q);
     this.buildLights();
     this.renderer = renderer;
     this.buildSky(renderer);
@@ -376,7 +398,7 @@ export class Valley {
     if (!this.moodFrom) return;
     this.moodT = Math.min(1, this.moodT + dt / this.moodDur);
     const k = this.moodT * this.moodT * (3 - 2 * this.moodT), a = this.moodFrom, b = this.moodTo, m = this.mood;
-    for (const key in b) { if (b[key].isColor) m[key].copy(a[key]).lerp(b[key], k); else if (key === 'dir') m.dir.copy(a.dir).lerp(b.dir, k).normalize(); else m[key] = a[key] + (b[key] - a[key]) * k; }
+    blendMood(m,a,b,k);
     if (this.moodT >= 1) this.moodFrom = null;
     this.applyMood();
   }
@@ -388,6 +410,43 @@ export class Valley {
     u.uSun.value.copy(m.dir); u.uGlow.value.copy(m.glow); u.uZenith.value.copy(m.zenith); u.uHorizon.value.copy(m.horizon); u.uGround.value.copy(m.below);
     TOON.rimColor.value.copy(m.rim); TOON.rimStrength.value = m.rimK; TOON.shadowTint.value.copy(m.shadow);
     lightLandscape(this, TOON);
+    // Fade the daylight-specific palette at night, keeping silhouettes readable.
+    const dark=m.night, rain=this.climate?.strength||0;
+    u.uNight.value=dark;u.uStorm.value=rain;
+    u.uZenith.value.lerp(m.zenith,dark).lerp(this.weather.haze,rain*.46);
+    u.uHorizon.value.lerp(m.horizon,dark).lerp(this.weather.haze,rain*.72);
+    u.uGround.value.lerp(m.below,dark);
+    this.scene.fog.color.lerp(m.fog,dark).lerp(this.weather.haze,rain*.75);
+    this.scene.fog.density*=1+rain*1.25;
+    this.sun.color.lerp(m.sun,dark);
+    this.sun.intensity*=1-rain*.39;
+    this.hemi.color.lerp(m.sky,dark);
+    this.hemi.groundColor.lerp(m.ground,dark*.8);
+    this.scene.backgroundIntensity*=1-rain*.24;
+  }
+
+  endWeather(){
+    if(!this.climate)return;
+    this.climate=null;
+    this.weather.mesh.visible=false;
+    this.moodName='';
+    this.setMood('gold',0);
+  }
+
+  syncWeather(snap,scale=1,clock=snap?.t){
+    if(!Number.isInteger(snap?.wx)||!Number.isFinite(snap.t))return;
+    const old=this.climate, next=conditions(snap.wx,clock);
+    this.climate=next;
+    this.moodFrom=null;
+    this.moodName='cycle';
+    blendMood(this.mood,keyframes[next.from],keyframes[next.to],next.mix);
+    this.weather.update(this.field?.id||'valley',next,scale);
+    this.applyMood();
+    this.sky.material.uniforms.uTime.value=next.time;
+    // Refresh all six faces after a time cut. During play amortize the sky
+    // across frames using the usual cube camera.
+    if(this.renderer&&(!old||Math.abs(next.time-old.time)>1))
+      this.cubeCam.update(this.renderer,this.skyScene);
   }
 
   refreshSky() {
@@ -701,9 +760,11 @@ export class Valley {
   lightning() { this.flashT = 0.25; }
   setCalm(on) { this.calm = on; }
 
-  update(dt, snap, camPos) {
+  update(dt, snap, camPos, scale=1,clock=snap?.t) {
     this.time += dt;
     this.stepMood(dt);
+    this.syncWeather(snap,scale,clock);
+    const skyTime=this.climate?.time??this.time;
     if(snap?.cv){
       const id=this.field?.id||'valley';
       this.damage.sync(snap.scars||[],id);
@@ -712,10 +773,10 @@ export class Valley {
     if(this.field){
       this.field.update(dt,snap);
       for(const o of this.group.children)if(!o.isLight&&o!==this.sun.target){o.visible=false;o.userData.fieldHidden=true}
-      this.sky.material.uniforms.uTime.value=this.time;this.refreshSky();return;
+      this.sky.material.uniforms.uTime.value=skyTime;this.refreshSky();return;
     }
-    WIND.uTime.value = this.time;
-    this.sky.material.uniforms.uTime.value = this.time;
+    WIND.uTime.value = skyTime;
+    this.sky.material.uniforms.uTime.value = skyTime;
     this.refreshSky();
     if (this.fallMat) this.fallMat.uniforms.uTime.value = this.time;
     // fighters push the grass aside
@@ -745,6 +806,7 @@ export class Valley {
 
   dispose() {
     this.damage.clear();
+    this.weather.dispose();
     this.field?.dispose();
     for(const c of this.covers){c.rubble?.dispose();c.rubble?.material.dispose()}
     this.disposed = true;

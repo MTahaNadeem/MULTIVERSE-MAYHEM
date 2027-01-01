@@ -85,7 +85,7 @@ const Turn=require('node-turn'),assert=require('node:assert/strict');
     await page.getByText('Export report').click();
     const file=await (await download).path();
     const report=JSON.parse(require('node:fs').readFileSync(file,'utf8'));
-    assert.equal(report.version,"3.0");
+    assert.equal(report.version,"3.1");
     assert.deepEqual(report.players,result.rows);
     assert.equal(report.players.length,5);
     assert(report.players.every(p=>p.samples>=8 && p.pingMs!==null));
