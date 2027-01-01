@@ -141,6 +141,26 @@ export async function directRoom(name, hosting, options = {}, {signal,progress} 
     const wire=c=>{
       let accepted=false, retired=false;
       c.retire=()=>{drop();c.close()};
+      // PeerJS can keep the data channel open while ICE has lost its route.
+      // Give short disruptions a chance to heal, then use the existing ticket
+      // handshake. Only the guest dials, even when both ends notice the loss.
+      const pc=c.peerConnection;
+      let iceTimer;
+      function checkRoute(){
+        if(!accepted || retired || closed)return;
+        const state=pc?.iceConnectionState;
+        if(state==='failed' || state==='closed')return c.retire();
+        if(state==='disconnected'){
+          iceTimer ??= setTimeout(()=>{
+            iceTimer=null;
+            if(!retired && !closed && pc.iceConnectionState==='disconnected')c.retire();
+          },1200);
+        }else{
+          clearTimeout(iceTimer);
+          iceTimer=null;
+        }
+      }
+      pc?.addEventListener('iceconnectionstatechange',checkRoute);
       if(!hosting)pending=c;
       const expires=setTimeout(()=>{if(!accepted)c.retire()},hosting?15000:joined?6000:8000);
       c.on('open',()=>{if(!hosting&&!closed&&!retired)send(c,{invite:name,ticket})});
@@ -166,6 +186,7 @@ export async function directRoom(name, hosting, options = {}, {signal,progress} 
             }else seats.set(c.peer,{ticket:invite()+invite()});
           }else if(!packet.welcome){fail(packet.error||'Could not enter the room.');return}
           clearTimeout(expires);accepted=true;links.set(c.peer,c);
+          queueMicrotask(checkRoute);
           if(!hosting||!users.has(c.peer))users.set(c.peer,{peer:c.peer,presence:{}});
           users.get(c.peer).offline=false;
           if(hosting){
@@ -206,7 +227,8 @@ export async function directRoom(name, hosting, options = {}, {signal,progress} 
         }
       });
       function drop(){
-        clearTimeout(expires);clearTimeout(c.flushState);
+        clearTimeout(expires);clearTimeout(c.flushState);clearTimeout(iceTimer);
+        pc?.removeEventListener('iceconnectionstatechange',checkRoute);
         if(retired||closed)return;
         retired=true;
         if(!hosting){

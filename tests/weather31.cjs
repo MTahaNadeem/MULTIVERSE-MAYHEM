@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(-450))});
   await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));Object.defineProperty(window,'__app',{set(a){window.app=a;a.frame=()=>{}},get(){return window.app}})});
-  await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.2.html')+'#menu');
+  await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.2.1.html')+'#menu');
   await p.waitForSelector('.featured',{timeout:150000});
   const wx=forecastCode({seed:0,mood:'day',weather:'Dynamic'});
   for(const [id,kind] of Object.entries({grass:1,summit:2,mesa:4,volcano:3,shrine:0,court:4,valley:0})){

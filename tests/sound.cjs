@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
     localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'lite',attract:false}));
     Object.defineProperty(window,'__app',{get(){return window.app},set(a){window.app=a;a.frame=()=>{}}});
   });
-  await page.goto('file://'+path.resolve('Multiverse-Mayhem-3.2.html')+'#menu');
+  await page.goto('file://'+path.resolve('Multiverse-Mayhem-3.2.1.html')+'#menu');
   await page.waitForSelector('.featured',{timeout:150000});
   const ids=Object.keys((await import('../src/data/voice-lines.js')).VOICE_LINES);
   const result=await page.evaluate(async ids=>{

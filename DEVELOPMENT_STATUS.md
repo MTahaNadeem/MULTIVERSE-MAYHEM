@@ -1,6 +1,19 @@
-# Multiverse Mayhem 3.2 | Battle dialogue
+# Multiverse Mayhem 3.2.1 | Private room recovery
 
-Use **Multiverse-Mayhem-3.2.html** on all five laptops. Export your career from the previous build before switching, then import it in 3.2. [Dialogue controls](README.md#battle-dialogue-in-32)
+Use **Multiverse-Mayhem-3.2.1.html** on all five laptops. Export your old career before switching files. [How recovery works](README.md#connection-recovery-in-321)
+
+During the stalled relay test, Chromium reported a disconnected ICE route while the data channel still appeared open. The game now allows 1.2 seconds for a transient disconnection to clear, then replaces a stalled channel using the guest's seat ticket. Failed routes trigger immediate retirement. The 30-second seat reservation still applies.
+
+## Verification for 3.2.1
+
+- One host and four local WebRTC guests sent 2,700 updates through a forced TURN relay. Each guest reconnected twice, kept the same seat and reached the final input and snapshot. The longest observed gap was 2,716 ms. The underlying route drops still occurred. Moves and speech during a gap can be missed.
+- The shorter test delivered all 756 updates and all 126 cues to every guest. The packaged sound test decoded 119 fighter clips. Simulated microphones passed ten voice connections, push-to-talk, mute, rejoin and cleanup checks.
+- Tests cover short interruptions, failed connections, retry cancellation and the original traffic and dialogue checks. The sustained test is in tests/sustained321.cjs. Five physical laptops on separate networks remain untested.
+- Sasuke remains caption-only. His recording is pending.
+
+## 3.2 | Battle dialogue
+
+[Dialogue controls](README.md#battle-dialogue-in-32)
 
 - All 18 fighters have seven scripted English lines. Seventeen fighters have bundled synthetic recordings. Sasuke's seven lines are caption-only pending a recording.
 - Each match preloads the selected cast. The host sends the fighter slot, line category and timing in repeated snapshots. Guests use the same local clips and captions even when the original event was missed. Old cues are skipped after 650 ms. This synchronizes decisions and match time. Audible playback can differ with latency and device settings.
@@ -239,7 +252,8 @@ Run `CHROME=/path/to/chromium node tests/sound.cjs` and the network and performa
 | 3.0 | Cinematic menu, selection, inspection and shared interface | 18 selections, four layouts and five local clients tested |
 | 3.1 | Dynamic weather and day/night cycles | 140 forecast combinations and five local clients tested |
 | 3.2 | Shared battle dialogue and English fighter voices | 18 scripts, 17 voice packs, Sasuke audio pending |
-| Next | Investigate sustained relay interruptions and finish Sasuke audio | Open |
+| 3.2.1 | Recover stalled WebRTC connections and retain seats | Passed five local endpoints, interruptions still possible |
+| Next | Sasuke recording and real-world recovery timing | Open |
 | Next | Five-laptop internet playtest, real microphones and high-ping combat timing | Physical test pending |
 | 3.3 | Adaptive AI | Proposed |
 | 3.4 | Cooperative missions and bosses | Proposed |

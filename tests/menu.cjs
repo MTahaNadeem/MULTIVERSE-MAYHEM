@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  p.on('pageerror',e=>errors.push(e.message));
  p.setDefaultTimeout(120000);
  await p.addInitScript(()=>{localStorage.setItem('mm.v1.settings',JSON.stringify({quality:'low',attract:false}));Object.defineProperty(window,'__app',{set(a){window.app=a;a.frame=()=>{}},get(){return window.app}})});
- await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.2.html')+'#menu');
+ await p.goto('file://'+require('path').resolve('Multiverse-Mayhem-3.2.1.html')+'#menu');
  await p.waitForSelector('.featured');
  const click=s=>p.evaluate(sel=>document.querySelector(sel).click(),s);
  const shot=async name=>{
@@ -17,7 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    console.log(name);
  };
  await p.waitForFunction(()=>app.view.stage.shotName==='play');await shot('home30');
- assert.match(await p.locator('.fine').innerText(),/18 fighters +\/ +7 arenas +\/ +v3.2/i);
+ assert.match(await p.locator('.fine').innerText(),/18 fighters +\/ +7 arenas +\/ +v3.2.1/i);
  assert.equal(await p.locator('.nav svg').count(),10);
  await p.keyboard.press('ArrowDown');
  assert.equal(await p.locator('.nav.chosen').textContent(),'Private multiplayer');
