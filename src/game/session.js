@@ -145,7 +145,7 @@ export class Session {
     if (m.phase === 'intro') this.introT += dt * (this.paused ? 0 : 1);
     // The host can send the current state before waiting on the GPU.
     this.o.beforeDraw?.();
-    this.view.frame(this.paused ? 0 : dt, Math.min(1, this.acc / DT));
+    this.view.frame(this.paused ? 0 : dt, this.paused||m.done?1:Math.min(1, this.acc / DT));
     if (!this.paused) this.footsteps(m);
     if (m.done && !this.ended) { this.ended = true; if (this.o.onEnd) this.o.onEnd(this.result()); }
   }
@@ -164,6 +164,7 @@ export class Session {
 
   drawHud(g, W, H, extra = {}) {
     const t = this.match.time;
+    if(this.playback?.clean){g.clearRect(0,0,W,H);return}
     this.hud.draw(g, W, H, this.view.snap || this.view.cur, this.view, {
       time: t, featured: this.view.director.featured, introT: this.introT, lines: this.dialogue.active(t), calm: this.view.director.playerCam, ...extra,
     });
@@ -194,8 +195,10 @@ export class Session {
       else if (m.time >= t - 5 || ev.some(e => e.type === 'roundEnd' || e.type === 'roundStart'))
         this.cinema.capture(m.snapshot(), ev);
     }
-    this.view.prev = null;
+    this.view.vfx.clear();
     this.push(m.snapshot(), last);
+    this.view.prev=this.view.cur;
+    this.introT=Math.min(m.time,this.settings.introTime||0);
     this.view.director.cut(null); this.view.director.shot = null; this.view.director.snapNext = true;
     this.acc = 0; this.ended = m.done;
   }

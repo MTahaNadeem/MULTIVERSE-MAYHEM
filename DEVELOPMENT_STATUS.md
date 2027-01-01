@@ -1,3 +1,19 @@
+# Multiverse Mayhem 2.7 | Shared replays and cinematic highlights
+
+Use **Multiverse-Mayhem-2.7.html** on all five laptops. Export your career from the old file and import it in the new one. [Replay controls and shortcuts](README.md#replay-and-highlights-in-27)
+
+- Choose **Watch highlights** from results or **Watch together** in the host lobby. The lobby retains every bout of the latest completed series in memory. Leaving the room or finishing a new series replaces that list.
+- The host reconstructs the bout from the recorded seed and inputs. Each guest receives the current scene, camera selection, playback position, pause state, speed and HUD visibility. Guests watch without fighter input. Returning to the lobby keeps the room open.
+- Gold timeline markers jump to highlights. The reel plays up to eight moments in order with slow motion around the peak. Use comma and period to pause and step by one frame.
+- Replays do not write match history or award progression. **Replay verified** compares the winner, round scores, duration and damage after continuous playback or a seek to the final frame.
+
+## Verification for 2.7
+
+- Twelve scripted matches replayed with identical outcomes. Highlight scoring, clip ordering and timing bounds passed. The combat, arena, ranked, career, connection and cinema regression suites passed.
+- The [standalone browser test](docs/replay-2.7.jpg) replayed a seeded duel, reached its verified final frame, restarted, completed four highlights and left career data unchanged.
+- Five local Chromium clients shared a replay after a ranked 2v3 bout. Guests followed highlight selection, rewind, frame steps, speed, camera selection and HUD visibility, then returned to the lobby with unchanged saves. The run also checked Last Man Standing, a four-bout tournament and connection recovery. Room tests used accelerated endings and simulated microphones.
+- Pending on separate hardware. During the [five-laptop test](README.md#five-laptop-internet-playtest), pause and seek a room replay, switch cameras, then compare the room state and career totals after returning to the lobby.
+
 # Multiverse Mayhem 2.6 | Private ranked matches
 
 Export your career before changing files. Open **Multiverse-Mayhem-2.6.html** on every laptop, then import the save. Previous ratings, mastery and progression carry over. The separate ranked record starts from zero because old results did not distinguish opted-in ranked matches.
@@ -128,8 +144,8 @@ Run `CHROME=/path/to/chromium node tests/sound.cjs` and the network and performa
 | 2.4 | Combat chains, dodge cancels and animation polish for 18 fighters | 18 rigs and five local clients passed |
 | 2.5 | Ember Caldera, Tide Shrine and Sun Court | Seven arenas tested, three interactions synced with five local clients |
 | 2.6 | Ranked private matches and fighter statistics | Nine formats scored, five local clients tested |
-| Next | Five-laptop internet, ranked, arena, combat and voice playtest | Physical test pending |
-| 2.7 | Replay controls and cinematic highlights | Proposed |
+| 2.7 | Replay controls and cinematic highlights | Solo replay and five local clients passed |
+| Next | Five-laptop internet, shared replays, ranked, arena, combat and voice playtest | Physical test pending |
 
 # Multiverse Mayhem 2.0 | Private room release
 

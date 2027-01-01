@@ -281,3 +281,13 @@ input[type=text], input[type=number], input[type=search], select, textarea { bac
 .voice-body>button:hover,.voice-body>button:focus-visible { background:var(--ink); color:var(--coal); }
 .voice-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; border-top:1px solid var(--line); padding-top:8px; overflow-wrap:anywhere; }
 .voice-row button { margin:0; flex-shrink:0; }
+
+.review{background:linear-gradient(115deg,#101914f5,#251f17ed);border:1px solid #d6b46b66;border-radius:10px;padding:12px 18px;box-shadow:0 8px 32px #0006}
+.review .row{gap:8px;flex-wrap:wrap}
+.review b,.replay-note{color:var(--gold)}
+.review select{width:auto;max-width:175px;padding:5px 8px;font-size:16px}
+.review .scrub{position:relative;margin:0 8px;padding-top:9px}
+.review input[type=range]{width:100%;margin:0;accent-color:var(--gold);padding:0;cursor:pointer}
+.review .cue{position:absolute;top:0;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:var(--gold);border:1px solid #352e1b;cursor:pointer;padding:0}
+.review .cue:hover,.review .cue:focus-visible{background:white}
+@media(max-height:550px){.review{padding:5px 10px;gap:3px;bottom:5px}.review .btn.small{padding:4px 7px}}

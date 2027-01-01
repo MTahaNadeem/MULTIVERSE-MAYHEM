@@ -1,3 +1,4 @@
+import {replay} from './replay.js';
 import {career,card,record,collect} from '../game/career.js';
 // The game shell: render loop, the background match behind the menus, and the main screens
 // (home, battle setup, fighter picker, fight, pause, results, replay, settings).
@@ -433,8 +434,9 @@ export class App {
         h('div', { style: { marginTop: '10px' } }, s.rounds.map((r) => h('div', { class: 'muted' }, `Round ${r.round}: ${r.winner >= 0 ? teams[r.winner] : 'Draw'} · ${r.method.toLowerCase()} · ${fmtTime(r.time)}${r.comeback ? ' · comeback' : ''}`)))),
       h('div', { class: 'row' },
         h('button', { class: 'btn hot', onclick: () => this.replayScreen(result, 0, back) }, 'Watch replay'),
+        best.length?h('button',{class:'btn',onclick:()=>this.replayScreen(result,0,back,true)},'Watch highlights'):null,
         this.lastCfg && !this.lastCfg.onEnd && !this.lastCfg.remote ? h('button', { class: 'btn', onclick: () => this.startMatch({ ...this.lastCfg, settings: { ...this.lastCfg.settings, seed: undefined } }) }, 'Rematch') : null,
-        h('button', { class: 'btn', onclick: () => this.setupScreen() }, 'Battle setup'),
+        this.net?null:h('button', { class: 'btn', onclick: () => this.setupScreen() }, 'Battle setup'),
         h('button', { class: 'btn ghost', onclick: goBack }, back ? 'Back' : 'Main menu')),
       h('div', { class: 'panel' }, h('h3', {}, 'Highlights'),
         best.length ? best.map((x) => h('div', { class: 'hl' }, h('time', {}, fmtTime(x.peak)), h('span', {}, x.label), h('button', { class: 'btn small', onclick: () => this.replayScreen(result, Math.max(0, x.t0 - 0.5), back) }, 'Watch'))) : h('p', { class: 'sub' }, 'No standout moments were detected.')),
@@ -453,46 +455,8 @@ export class App {
   }
 
   // ---- replay -------------------------------------------------------------------------------
-  async replayScreen(result, t0 = 0, back) {
-    const rp = result.replay;
-    this.endSession();
-    this.audio.start();
-    this.mode = 'loading';
-    const token = this.loadToken = {};
-    await this.view.preload(rp.slots.map((x) => x.def)).catch(() => {});
-    if (this.loadToken !== token) return;
-    this.mode = 'replay';
-    const s = this.session = new Session({ slots: rp.slots, settings: rp.settings, view: this.view, audio: this.audio, devices: rp.devices, replay: { inputs: rp.inputs }, hudSettings: this.hudSettings() });
-    this.view.director.shakeScale = this.settings.shake;
-    if (t0 > 0) s.seek(t0);
-    const dur = result.summary.duration;
-    const pos = h('div', { class: 'pos' });
-    const marks = result.highlights.map((x) => h('div', { class: 'mk', title: x.label, style: { left: (x.peak / dur) * 100 + '%' } }));
-    const tl = h('div', { class: 'timeline', role: 'slider', 'aria-label': 'Replay position', tabindex: 0, onclick: (e) => { const r = tl.getBoundingClientRect(); s.seek(((e.clientX - r.left) / r.width) * dur); } }, marks, pos);
-    const clock = h('span', { class: 'kbd' }, '0:00');
-    const check = h('span', { class: 'muted' });
-    let checked = false;
-    const playBtn = h('button', { class: 'btn small', onclick: () => { s.paused = !s.paused; playBtn.textContent = s.paused ? 'Play' : 'Pause'; } }, 'Pause');
-    tl.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') s.seek(Math.min(dur, s.match.time + 5)); if (e.key === 'ArrowLeft') s.seek(Math.max(0, s.match.time - 5)); });
-    const leave = () => { this.endSession(); this.mode = 'menu'; this.resultsScreen(result, back); };
-    this.show(h('div', { class: 'rbar live' },
-      tl,
-      h('div', { class: 'row' }, playBtn,
-        chips([[0.25, '¼×'], [0.5, '½×'], [1, '1×'], [2, '2×']], 1, (v) => (s.speed = v), 'Replay speed'),
-        clock, check, h('div', { style: { flex: 1 } }),
-        h('button', { class: 'btn small ghost', onclick: leave }, 'Back to results'))), { ingame: true });
-    this.screenTick = () => {
-      const t = s.match.time;
-      pos.style.left = Math.min(100, (t / dur) * 100) + '%';
-      clock.textContent = `${fmtTime(t)} / ${fmtTime(dur)}`;
-      if (s.match.done && !checked) {
-        checked = true;
-        const a = s.match.summary(), b = result.summary;
-        const same = a.winner === b.winner && a.wins.join() === b.wins.join() && Math.abs(a.duration - b.duration) < 1e-6 && a.stats.every((x, i) => Math.abs(x.dmgDealt - b.stats[i].dmgDealt) < 1e-6);
-        check.textContent = same ? 'Replay check: identical to the original match' : 'Replay check: this replay differs from the original match';
-        if (!same) console.warn('Replay mismatch', a, b);
-      }
-    };
+  replayScreen(result,t0=0,back,reel=false) {
+    return replay(this,result,t0,back,reel);
   }
 
   // ---- settings -----------------------------------------------------------------------------
